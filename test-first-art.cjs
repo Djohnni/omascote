@@ -367,11 +367,12 @@ async function run() {
     });
     assert.ok(signup.bottom <= orders.top && orders.bottom <= help.top && help.bottom < title.top,
       `header buttons stack above the title at ${page.viewportSize().width}px`);
-    assert.equal(signup.left,orders.left);
-    assert.equal(signup.left,help.left);
-    assert.equal(signup.width,help.width);
-    assert.equal(signup.height,help.height);
-    assert.deepEqual(signup.appearance,help.appearance);
+    for (const button of [orders,help]) {
+      assert.equal(signup.left,button.left);
+      assert.equal(signup.width,button.width);
+      assert.equal(signup.height,button.height);
+      assert.deepEqual(signup.appearance,button.appearance);
+    }
   }
 
   try {

@@ -9,7 +9,6 @@ body[data-vitrine="true"] .vitrineHeader { display:flex; align-items:center; jus
 .vitrineCrown { color:#088342; width:24px; height:18px; position:absolute; left:16px; top:-17px; }
 .vitrineHeader nav { display:flex; flex-direction:column; gap:4px; }
 .vitrineHeader nav button { min-height:44px; font-size:15px; }
-.vitrineHeader nav [data-vitrine-orders] { align-self:flex-start; }
 body[data-vitrine="true"] .vitrineHeader nav .vitrinePromo {
   display:flex; align-items:center; justify-content:center;
   min-height:44px; padding:6px 14px; border:2px solid #008747;
