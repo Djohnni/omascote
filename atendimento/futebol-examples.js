@@ -9,6 +9,7 @@
   const notify = () => listeners.forEach(listener => listener());
   let catalog, pilot, closeGallery, request, lastToken, galleryDocument;
   let available = false;
+  let galleryRequest = 0;
 
   async function load() {
     const token = localStorage.getItem('omascote_token') || '';
@@ -71,7 +72,10 @@
     return {...option, cents:catalog.quote(product,fields,uploads)};
   }
   async function open(product, info, done) {
-    if (!await load()) { done({}); return; }
+    const id = ++galleryRequest;
+    const loaded = await load();
+    if (id !== galleryRequest) return;
+    if (!loaded) { done({}); return; }
     const rows = catalog.catalog.filter(row => row.product === product);
     if (!rows.length) { done({}); return; }
     closeGallery?.();
@@ -196,7 +200,11 @@
       box.focus?.({preventScroll:true}); box.scrollIntoView?.({behavior:motion(),block:'start'});
     }));
   }
-  window.OmascoteFutebol = {supports:id => products.has(id),open,selection,money,load,minimum,subscribe};
+  function cancel() {
+    galleryRequest++;
+    closeGallery?.();
+  }
+  window.OmascoteFutebol = {supports:id => products.has(id),open,cancel,selection,money,load,minimum,subscribe};
   window.addEventListener('storage', event => {
     if (event.key === 'omascote_token' || event.key === null) void load();
   });

@@ -195,19 +195,24 @@ async function run() {
 
   async function compareGalleryStyles(page) {
     const home = page.locator('#vitrineHome');
+    const chat = page.locator('#integratedChatModal');
+    await verifyHeader(page);
     await home.locator('[data-vitrine-product="mascote_uniforme"]').click();
     const mascot = page.locator('#mascotVideoExamples');
     await mascot.waitFor({state:'visible'});
+    assert.equal(await chat.boundingBox(),null);
     const reference = await galleryAppearance(mascot);
     await mascot.locator('[data-mascot-close]').click();
     for (const product of ['proximo_jogo','escudo3d']) {
       await home.locator(`[data-vitrine-product="${product}"]`).click();
       const gallery = page.locator(product === 'proximo_jogo' ? '#futebolVideoExamples' : '#escudo3dExamples');
       await gallery.waitFor({state:'visible'});
+      assert.equal(await chat.boundingBox(),null,`${product} leaves no space above the gallery for the chat frame`);
       assert.deepEqual(await galleryAppearance(gallery),reference,
         `${product} uses the Mascote gallery styling at ${page.viewportSize().width}px`);
-      await gallery.locator(':is(.escudoExamples__close,[data-close-examples])').click();
+      if (product === 'escudo3d') await gallery.locator('[data-close-examples]').click();
       await page.getByRole('button',{name:'O Mascote — início',exact:true}).click();
+      await gallery.waitFor({state:'hidden'});
     }
     console.log(`PASS estilo das galerias em ${page.viewportSize().width}px`);
   }
@@ -223,6 +228,7 @@ async function run() {
       product === 'escudo3d' ? '#escudo3dExamples' : '#futebolVideoExamples');
     const version = gallery.getByRole('combobox',{name:'Trocar versão'});
     await gallery.waitFor({state:'visible'});
+    assert.equal(await page.locator('#integratedChatModal').boundingBox(),null);
     await galleryAppearance(gallery);
     await start.waitFor({state:'hidden'});
     if (product === 'proximo_jogo') {
@@ -275,6 +281,7 @@ async function run() {
       await gallery.locator('[data-mascot-choice="image"], [data-delivery-choice="image"], [data-first-art-image-choice]').click();
     }
     await form.waitFor({state:'visible'});
+    assert.equal(await page.locator('#integratedChatModal').isVisible(),true);
     if (product === 'proximo_jogo') assert.equal(await form.getAttribute('data-first-art-photo'),'Não tenho mascote');
     const stages = [];
 
@@ -447,6 +454,7 @@ async function run() {
       await login.getByRole('button',{name:'Continuar com Google'}).click();
       await picker.waitFor();
       assert.equal(signIn(),true);
+      await page.locator('[data-vitrine-login]').waitFor({state:'hidden'});
       assert.notEqual(await picker.locator('#firstArtTitle').evaluate(node => getComputedStyle(node).clipPath),'none');
       assert.deepEqual(await picker.locator('.firstArtProducts button').allTextContents(), [
         'Mascote do Time','Escudo 3D','Próximo Jogo','Resultado do Jogo',
@@ -489,7 +497,9 @@ async function run() {
       assert.ok(played.includes('login.mp3'));
     });
     await withPage({width:1440,session:true,bonus:{...activeBonus,remaining:0}}, async ({page,start,picker}) => {
-      await verifyHeader(page);
+      await page.locator('#testerImageBonusBanner').getByText('0 artes grátis',{exact:true}).waitFor();
+      await page.locator('[data-vitrine-login]').waitFor({state:'hidden'});
+      await page.getByRole('button',{name:'Meus pedidos',exact:true}).waitFor();
       await start.click();
       await picker.waitFor();
       assert.equal(await page.locator('#authVisitanteModal').isVisible(),false);

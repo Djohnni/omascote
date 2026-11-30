@@ -30,6 +30,7 @@
     mascotPreview = false;
     clearPending();
     window.OmascoteMascotExamples?.close();
+    if (frame.contentDocument) frame.contentWindow?.OmascoteFutebol?.cancel?.();
     const close = document.querySelector('#escudo3dExamples:not([hidden]) [data-close-examples]');
     close?.click();
     window.fecharAtendimentoIntegrado?.();

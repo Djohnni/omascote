@@ -25,6 +25,16 @@ const { chromium } = require('playwright');
     });
     await page.addStyleTag({content:fs.readFileSync(path.join(__dirname,'tester-image-bonus.css'),'utf8')});
     await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'tester-image-bonus.js'),'utf8')});
+    const signup = page.getByRole('button',{name:'Ganhe 2 artes grátis',exact:true});
+    assert.equal(await signup.isVisible(),true);
+    for (const remaining of [2,1,0]) {
+      await page.evaluate(count=>window.OmascoteTesterBonus.setAccount({
+        tester_image_bonus:{granted:true,active:count > 0,limit:2,remaining:count}
+      }),remaining);
+      assert.equal(await signup.isVisible(),false);
+    }
+    await page.locator('#btnSair').click();
+    assert.equal(await signup.isVisible(),true);
     const summary={granted:true,active:true,limit:5,remaining:5};
     await page.evaluate(b=>window.OmascoteTesterBonus.setAccount({tester_image_bonus:b}),summary);
     assert.equal(await page.locator('#testerImageBonusBanner').innerText(),'5 artes grátis');

@@ -15,6 +15,7 @@ body[data-vitrine="true"] .vitrineHeader nav .vitrinePromo {
   border-radius:999px; background:#fff; color:#006b38; font-size:15px; font-weight:800; line-height:1.2;
 }
 body[data-vitrine="true"] .vitrineHeader nav .vitrinePromo:hover { background:#eaf7ee; }
+body[data-vitrine="true"] .vitrineHeader nav .vitrinePromo[hidden] { display:none; }
 body[data-vitrine="true"]:has(#vitrineHome[hidden]) .vitrineHeader .vitrineFirstArt { display:none; }
 .vitrineFirstArt:disabled { cursor:progress; opacity:.65; }
 .firstArtCatalog {
@@ -100,7 +101,7 @@ body[data-vitrine="true"] #tempoEstimadoBox { display:none !important; }
 body[data-vitrine="true"] #productsMenuAccordion { display:none !important; }
 body[data-vitrine="true"] #integratedChatModal { border:0; box-shadow:none; border-radius:0; background:#fff; width:100%; max-width:none; height:calc(100dvh - 150px); min-height:560px; margin:0 auto 28px; scroll-margin-top:18px; }
 body[data-vitrine="true"]:not(.vitrineChatActive) #integratedChatModal:not(.is-expanded) { display:none; }
-body[data-vitrine="true"]:has(#escudo3dExamples:not([hidden]), #mascotVideoExamples:not([hidden])) #integratedChatModal { display:none; }
+body[data-vitrine="true"]:has(#escudo3dExamples:not([hidden]), #mascotVideoExamples:not([hidden]), #futebolVideoExamples:not([hidden])) #integratedChatModal { display:none; }
 body[data-vitrine="true"] #integratedChatModal.is-expanded { height:100dvh; min-height:0; }
 body[data-vitrine="true"].vitrineProductActive #integratedChatModal:not(.is-expanded) { min-height:0; }
 body[data-vitrine="true"] .integratedChatFrame { background:#fff; }

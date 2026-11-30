@@ -4,6 +4,7 @@
   const header = document.querySelector('.vitrineHeader');
   const panel = document.getElementById('accountMenuPanel');
   if (!header || !panel) return;
+  const signup = header.querySelector('[data-vitrine-login]');
   const api = typeof API_BASE === 'string' ? API_BASE : 'https://api.omascote.com.br';
   const banner = document.createElement('section');
   banner.className = 'testerBonusBanner';
@@ -54,6 +55,7 @@
     const summary = account?.tester_image_bonus;
     const granted = isGranted(summary);
     const count = remaining(summary);
+    if (signup) signup.hidden = granted;
     banner.hidden = !granted;
     banner.querySelector('[data-tester-remaining]').textContent = count + (count === 1 ? ' arte grátis' : ' artes grátis');
     node('[data-tester-account-summary]').hidden = !granted;
