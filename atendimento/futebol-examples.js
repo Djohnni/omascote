@@ -140,6 +140,7 @@
       const imageAmount=element('strong',imagePrice); imageAmount.className='escudoExamples__price' + (imagePrice === 'GRÁTIS' ? ' imagePrice--free' : '');
       const imageChoice=choice('Escolher imagem',() => finish({...seed,futebol_gallery:'image',delivery_mode:'image'}));
       imageChoice.className='escudoExamples__choose';
+      imageChoice.dataset.firstArtImageChoice = '';
       first.append(element('h3','Somente imagem'),imageAmount,imageMedia,imageChoice);
       cards.append(first);
       picks.forEach((option,rank) => {

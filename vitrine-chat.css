@@ -10,13 +10,53 @@ body[data-vitrine="true"] .vitrineHeader { display:flex; align-items:center; jus
 .vitrineHeader nav { display:flex; gap:20px; align-items:center; }
 .vitrineHeader nav button { min-height:44px; font-size:15px; }
 body[data-vitrine="true"] .vitrineHeader nav .vitrineSignup {
-  display:flex; flex-direction:column; align-items:center; justify-content:center;
-  gap:2px; min-height:48px; padding:6px 16px; border:2px solid #008747;
+  display:flex; align-items:center; justify-content:center;
+  min-height:44px; padding:6px 14px; border:2px solid #008747;
   border-radius:999px; background:#fff; color:#006b38; line-height:1.2;
 }
-.vitrineSignup span { font-size:12px; }
 .vitrineSignup strong { font-size:15px; font-weight:800; }
 body[data-vitrine="true"] .vitrineHeader nav .vitrineSignup:hover { background:#eaf7ee; }
+body[data-vitrine="true"] .vitrineHeader .vitrineFirstArt {
+  min-height:44px; padding:8px 14px; border-radius:8px; background:#e9f6ee;
+  color:#006b38; font-size:14px; font-weight:800; text-align:left;
+}
+body[data-vitrine="true"] .vitrineHeader .vitrineFirstArt:hover { background:#d7efdf; }
+.vitrineFirstArt:disabled { cursor:progress; opacity:.65; }
+.firstArtCatalog {
+  width:min(480px,calc(100% - 28px)); max-height:calc(100dvh - 28px); padding:16px;
+  border:1px solid #cfdfd4; border-radius:16px; background:#fff; color:#10342d;
+}
+.firstArtCatalog::backdrop { background:rgb(16 52 45 / .52); }
+.firstArtCatalogHeader { display:flex; align-items:center; gap:6px; margin-bottom:10px; }
+.firstArtCatalogHeader h2 { flex:1; margin:0; color:inherit; font-size:clamp(17px,4.5vw,22px); text-align:left; }
+.firstArtCatalogHeader :is(form,button),.firstArtGuide button { margin:0; }
+.firstArtCatalogHeader button,.firstArtGuide button {
+  min-width:40px; min-height:40px; padding:4px; border:0; border-radius:8px;
+  background:#e9f6ee; color:#006b38; font-size:18px; font-weight:700;
+}
+.firstArtProducts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.firstArtProducts[hidden] { display:none; }
+.firstArtProducts button,.firstArtCatalog [data-first-art-retry] {
+  min-height:46px; padding:8px 10px; border:1px solid #cfdfd4; border-radius:8px;
+  background:#f4f9f5; color:#10342d; font-size:14px; font-weight:700; text-align:left;
+}
+.firstArtProducts button:hover { background:#e3f3e8; }
+.firstArtGuide {
+  position:sticky; top:8px; z-index:8; display:flex; align-items:center; gap:6px;
+  width:min(100%,580px); margin:0 auto 10px; padding:6px 8px 6px 12px;
+  border:1px solid #8cbfa0; border-radius:12px; background:#fff; color:#10342d;
+}
+.firstArtGuide[hidden],.firstArtLoginReplay[hidden] { display:none !important; }
+.firstArtGuide p { flex:1; margin:0; font-size:15px; font-weight:700; line-height:1.35; }
+.firstArtLoginReplay { min-height:40px; margin:7px auto; color:#006b38; }
+.firstArtCatalog button:focus-visible,.firstArtGuide button:focus-visible,.firstArtLoginReplay:focus-visible {
+  outline:3px solid #2473d8; outline-offset:2px;
+}
+@media(max-width:600px) {
+  body[data-vitrine="true"] .vitrineHeader { flex-wrap:wrap; }
+  body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) .vitrineHeader { flex-wrap:nowrap; }
+  body[data-vitrine="true"] .vitrineHeader .vitrineFirstArt { white-space:nowrap; }
+}
 .vitrineAccount { width:44px; padding:8px; }
 .vitrineAccount svg { display:block; width:25px; height:25px; }
 .vitrineHome { max-width:980px; margin:0 auto; }

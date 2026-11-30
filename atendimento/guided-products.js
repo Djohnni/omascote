@@ -431,6 +431,7 @@
       'aria-label':isLast ? 'Enviar pedido' : 'Continuar',onClick:isLast ? send : next},
       isLast ? 'Enviar pedido →' : 'Continuar →');
     return h('section',{className:'lab-form guided-product','data-step':step,'data-stage-key':effectiveKey,
+      'data-first-art-product':draft.flow,
       'data-final':String(isLast),'aria-label':`Informações para ${props.product.name}`,ref:container},
       h('div',{className:'guided-progress',role:'progressbar','aria-label':'Etapas do pedido',
         'aria-valuemin':0,'aria-valuemax':total,'aria-valuenow':step,'aria-valuetext':`Etapa ${step} de ${total}`,

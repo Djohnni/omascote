@@ -26,6 +26,7 @@
     window.abrirAtendimentoIntegrado?.();
   }
   function showHome() {
+    window.OmascoteFirstArt?.stopProduct();
     mascotPreview = false;
     clearPending();
     window.OmascoteMascotExamples?.close();
@@ -111,6 +112,14 @@
       retryLoad = window.carregarAtendimentoIntegrado?.({retry:!ready && retryLoad}) === false;
     } catch { retryLoad = !ready; }
   }
+  window.OmascoteVitrine = Object.freeze({
+    openProduct(button, productId) {
+      if (pending || busy) return false;
+      if (productId === 'mascote_uniforme') openMascot(button);
+      else request(button, 'omascote-chat:select-product', productId);
+      return Boolean(pending || mascotPreview);
+    }
+  });
   window.addEventListener('message', event => {
     if (event.source !== frame.contentWindow || event.origin !== location.origin) return;
     if (mascotPreview && ['omascote-chat:guided-stage', 'omascote-chat:guided-home',
@@ -119,7 +128,10 @@
       document.body.classList.toggle('vitrineGuidedActive', viewMode === 'product' && event.data.active === true);
     }
     if (viewMode === 'product' && event.data?.type === 'omascote-chat:guided-home') showHome();
-    if (viewMode === 'product' && event.data?.type === 'omascote-chat:guided-help') showChat('chat');
+    if (viewMode === 'product' && event.data?.type === 'omascote-chat:guided-help') {
+      window.OmascoteFirstArt?.stopProduct();
+      showChat('chat');
+    }
     if (viewMode === 'product' && event.data?.type === 'omascote-chat:guided-scroll') {
       chat.scrollIntoView({behavior:motion(), block:'start'});
     }
@@ -157,7 +169,10 @@
   }));
   document.querySelectorAll('[data-vitrine-options]').forEach(button => button.addEventListener('click', () => request(button, 'omascote-chat:open-catalog')));
   document.querySelectorAll('[data-vitrine-home]').forEach(button => button.addEventListener('click', showHome));
-  document.querySelectorAll('[data-vitrine-chat]').forEach(button => button.addEventListener('click', () => showChat('chat')));
+  document.querySelectorAll('[data-vitrine-chat]').forEach(button => button.addEventListener('click', () => {
+    window.OmascoteFirstArt?.stopProduct();
+    showChat('chat');
+  }));
   document.querySelectorAll('[data-vitrine-account]').forEach(button => button.addEventListener('click', () => window.abrirMinhaContaPeloAtendimento?.()));
   document.querySelectorAll('[data-vitrine-orders]').forEach(button => button.addEventListener('click', () => window.abrirPedidosPeloAtendimento?.()));
   frame.addEventListener('load', () => {

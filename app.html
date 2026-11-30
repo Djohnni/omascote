@@ -81,10 +81,11 @@
   <link rel="stylesheet" href="/admin-orders.css?v=20261126-admin-pedidos-1">
   <script defer src="/admin-orders.js?v=20261126-admin-pedidos-1"></script>
   <link rel="stylesheet" href="/social-browser-help.css?v=20261126-google-topo-5">
-  <script defer src="/social-browser-help.js?v=20261126-google-topo-5"></script>
-  <link rel="stylesheet" href="/vitrine-chat.css?v=20261126-cadastro-bonus-1">
-  <link rel="stylesheet" href="/product-gallery.css?v=20261126-gratis-video-1">
-  <script defer src="/vitrine-chat.js?v=gmail-2-imagens-1"></script>
+  <script defer src="/social-browser-help.js?v=20261130-primeira-arte-1"></script>
+  <link rel="stylesheet" href="/vitrine-chat.css?v=20261130-primeira-arte-1">
+  <link rel="stylesheet" href="/product-gallery.css?v=20261130-primeira-arte-1">
+  <script defer src="/vitrine-chat.js?v=20261130-primeira-arte-1"></script>
+  <script defer src="/first-art.js?v=20261130-primeira-arte-1"></script>
   <script defer src="/analytics-tabs.js?v=20261126-galerias-social-1"></script>
   <!-- favicon atualizado -->
 
@@ -15758,8 +15759,9 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
       <button type="button" class="vitrineBrand" data-vitrine-home aria-label="O Mascote — início">O Mascote<svg class="vitrineCrown" viewBox="0 0 30 22" fill="currentColor" aria-hidden="true"><path d="M3 7l5 4 7-8 7 8 5-4-3 12H6Z"/><circle cx="3" cy="5" r="2"/><circle cx="15" cy="2" r="2"/><circle cx="27" cy="5" r="2"/></svg></button>
       <nav aria-label="Sua conta">
         <button type="button" data-vitrine-orders>Meus pedidos</button>
-        <button type="button" class="vitrineSignup" data-vitrine-login aria-label="Cadastre e ganhe 2 artes grátis — entrar ou criar conta" onclick="if(token){abrirMinhaContaPeloAtendimento();}else{fecharAtendimentoIntegrado();abrirLoginVisitanteModal();}"><span>Cadastre e ganhe</span> <strong>2 artes grátis</strong></button>
+        <button type="button" class="vitrineSignup" data-vitrine-login onclick="if(token){abrirMinhaContaPeloAtendimento();}else{fecharAtendimentoIntegrado();abrirLoginVisitanteModal();}"><strong>Ganhe 2 artes grátis</strong></button>
       </nav>
+      <button type="button" class="vitrineFirstArt" id="firstArtStart" aria-haspopup="dialog">Ajuda na primeira arte</button>
     </header>
     <section class="vitrineHome" id="vitrineHome" aria-labelledby="vitrineMascotTitle">
       <div class="vitrineHero">
@@ -15793,6 +15795,21 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
       </section>
     </section>
     <div class="vitrineChatNav" id="vitrineChatNav" hidden><button type="button" data-vitrine-home>← Voltar ao início</button></div>
+    <dialog class="firstArtCatalog" id="firstArtCatalog" aria-labelledby="firstArtTitle">
+      <div class="firstArtCatalogHeader">
+        <h2 id="firstArtTitle" tabindex="-1">Qual dessas artes você quer fazer?</h2>
+        <button type="button" data-first-art-replay aria-label="Ouvir a pergunta">🔊</button>
+        <form method="dialog"><button type="submit" aria-label="Fechar ajuda">×</button></form>
+      </div>
+      <p data-first-art-status role="status" hidden></p>
+      <button type="button" data-first-art-retry hidden>Tentar novamente</button>
+      <div class="firstArtProducts"></div>
+    </dialog>
+    <aside class="firstArtGuide" id="firstArtGuide" aria-label="Ajuda na primeira arte" hidden>
+      <p role="status"></p>
+      <button type="button" data-first-art-replay aria-label="Ouvir a instrução">🔊</button>
+      <button type="button" data-first-art-stop aria-label="Fechar a instrução">×</button>
+    </aside>
     <section class="accountAccordion" id="accountAccordion" aria-label="Minha conta">
       <button class="accountMenuToggle" id="accountMenuToggle" type="button" aria-expanded="false" aria-controls="accountMenuPanel">
         <span class="accountMenuToggleIcon" aria-hidden="true">👤</span>
@@ -15937,7 +15954,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
         class="integratedChatFrame"
         id="integratedChatFrame"
         title="Atendimento O Mascote"
-        data-src="/atendimento/index.html?integrado=1&v=forms-v6"
+        data-src="/atendimento/index.html?integrado=1&v=20261130-primeira-arte-1"
         allow="clipboard-write"
       ></iframe>
       <div class="integratedChatLoading" id="integratedChatLoading" hidden>
@@ -16645,6 +16662,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
       <div class="googleLoginBox" id="googleLoginBox">
         <div><p style="margin:0 0 8px;text-align:center">Entre com seu Gmail pelo Google e ganhe 2 artes de imagem por conta.</p><div id="googleLoginModal"></div></div>
       </div>
+      <button type="button" class="firstArtLoginReplay" data-first-art-login-replay hidden>🔊 Ouvir instrução</button>
 
       <div id="googleLoginSeparator" style="display:flex;align-items:center;gap:10px;margin:16px 0 8px;">
         <div style="height:1px;background:#d1d5db;flex:1;"></div>
@@ -18140,7 +18158,8 @@ const IA4_ENTRADA_CHAVES_PERMITIDAS = new Set([
   "utm_creative_format",
   "utm_marketing_tactic",
   "produto",
-  "cadastro"
+  "cadastro",
+  "primeira_arte"
 ]);
 const IA4_CONTROLES_RE = /[\u0000-\u001f\u007f]/;
 
@@ -18208,6 +18227,7 @@ function ia4ValorEntradaSeguro(chave, valorOriginal){
   if(!valor || valor.length > limite || IA4_CONTROLES_RE.test(valorBruto)) return "";
   if(chave === "produto" && !/^[a-z0-9_-]+$/i.test(valor)) return "";
   if(chave === "cadastro" && valor !== "google") return "";
+  if(chave === "primeira_arte" && valor !== "1") return "";
   return valor;
 }
 
@@ -19242,7 +19262,8 @@ async function entrarComGoogle(response){
     fecharCadastroVisitanteModal();
 
     applyLocal();
-    refreshMe();
+    const contaAtualizada = refreshMe();
+    window.OmascoteFirstArt?.resumeAfterGoogle(contaAtualizada);
     iniciarAtualizacaoHistorico();
 
     const btnSairEl = document.getElementById("btnSair");
@@ -29907,7 +29928,7 @@ if(escudoPromo){
   }
 }
 if(typeof ia4AtualizarModoAppUi === "function") ia4AtualizarModoAppUi();
-    return { ok:true, saldo };
+    return { ok:true, saldo, testerImageBonus:data.tester_image_bonus };
   }catch(e){
     ia4SetSaldoFalhaTemporaria("Não foi possível atualizar a conta agora.");
     console.warn("[refreshMe] erro de rede ao atualizar conta", {
@@ -31239,8 +31260,8 @@ function abrirFinalizacaoContaAutoAposPix(){
   if(authCriarContaBtn) authCriarContaBtn.textContent = "Salvar login e senha";
 }
 
-function abrirLoginVisitanteModal(){
-  window.OmascoteSignupUI?.prepare({ primary: !authFinalizacaoAutoAposPix && !omascoteChatAuthPending && !fotoJogosTemRetomadaAuthPendente() });
+function abrirLoginVisitanteModal({ firstArt = false } = {}){
+  window.OmascoteSignupUI?.prepare({ firstArt, primary: firstArt || (!authFinalizacaoAutoAposPix && !omascoteChatAuthPending && !fotoJogosTemRetomadaAuthPendente()) });
   inicializarLoginGoogle();
   fluxoEscudo3dCadastro = false;
   escudo3dCadastroFile = null;

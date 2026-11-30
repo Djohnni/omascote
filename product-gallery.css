@@ -21,3 +21,7 @@
 .videoPreviewPlay:focus-visible > .videoPreviewPlay__icon { background:#d40000; }
 .videoPreviewPlay:focus-visible { outline:3px solid #205eff; outline-offset:-4px; }
 :is(.escudoExamples,.mascotExamples) .videoPreviewPlay[hidden] { display:none; }
+[data-first-art-target] {
+  outline:3px solid #167c47 !important;
+  outline-offset:4px;
+}

@@ -211,7 +211,7 @@
       });
     }
     const shield = draft.files.find(file => file.field === 'team_crest');
-    return h('section', {className:'lab-form guided-mascot', 'data-step':step,
+    return h('section', {className:'lab-form guided-mascot', 'data-step':step, 'data-first-art-product':draft.flow,
       'data-stage-key':step === total ? 'final' : current.key,'data-final':String(step === total),
       'aria-label':'Informações para Mascote do Time', ref:container},
       h('div', {className:'guided-progress', role:'progressbar', 'aria-label':'Etapas do pedido',

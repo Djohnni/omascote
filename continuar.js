@@ -16,7 +16,8 @@ const CONTINUAR_CHAVES_PERMITIDAS = new Set([
   "utm_creative_format",
   "utm_marketing_tactic",
   "produto",
-  "cadastro"
+  "cadastro",
+  "primeira_arte"
 ]);
 
 const continueStatus = document.getElementById("continueStatus");
@@ -48,6 +49,7 @@ function continuarValorSeguro(chave, valorOriginal){
   if(!valor || valor.length > limite || CONTINUAR_CONTROLES_RE.test(valorBruto)) return "";
   if(chave === "produto" && !/^[a-z0-9_-]+$/i.test(valor)) return "";
   if(chave === "cadastro" && valor !== "google") return "";
+  if(chave === "primeira_arte" && valor !== "1") return "";
   return valor;
 }
 
