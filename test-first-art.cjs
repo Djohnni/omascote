@@ -477,7 +477,9 @@ async function run() {
       const login = page.locator('#authVisitanteModal');
       await login.getByRole('link',{name:'Entre com o Google',exact:true}).waitFor();
       await page.waitForFunction(() => window.dataLayer.some(event => event[1] === 'campanha_oferta'));
-      assert.equal(await page.evaluate(() => window.dataLayer.filter(event => event[1] === 'campanha_oferta').length),1);
+      const events = await page.evaluate(() => window.dataLayer
+        .map(event => event[1]).filter(name => ['campanha_vitrine','campanha_primeira_acao','campanha_oferta'].includes(name)));
+      assert.deepEqual(events,['campanha_vitrine','campanha_primeira_acao','campanha_oferta']);
       await login.locator('.modalClose').click();
       await start.click();
       await login.getByText('Clique no som para ouvir',{exact:true}).waitFor();

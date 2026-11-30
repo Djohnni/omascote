@@ -125,6 +125,7 @@
 
   function action(target) {
     if (visit.action) return;
+    recordStorefront();
     visit.action = true;
     track('primeira_acao',{alvo:target},{stage:false,immediate:true});
   }
@@ -162,9 +163,10 @@
   else save();
 
   const home = document.getElementById('vitrineHome');
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  function recordStorefront() {
     if (home && !home.hidden && home.getClientRects().length) track('vitrine',{}, {once:'vitrine',stage:false});
-  }));
+  }
+  requestAnimationFrame(() => requestAnimationFrame(recordStorefront));
   document.addEventListener('click', event => {
     if (!event.isTrusted || !(event.target instanceof Element)) return;
     const button = event.target.closest('button, a, select, summary');
