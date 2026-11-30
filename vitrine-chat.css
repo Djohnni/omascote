@@ -7,20 +7,15 @@ body[data-vitrine="true"] .vitrineHeader { display:flex; align-items:center; jus
 .vitrineHeader button,.vitrineChatNav button,.vitrineAll,.vitrineHelp { border:0; background:none; color:#10342d; cursor:pointer; font:inherit; }
 .vitrineBrand { position:relative; padding:0; font-size:30px !important; font-weight:850 !important; letter-spacing:-1.4px; }
 .vitrineCrown { color:#088342; width:24px; height:18px; position:absolute; left:16px; top:-17px; }
-.vitrineHeader nav { display:flex; gap:20px; align-items:center; }
+.vitrineHeader nav { display:flex; flex-direction:column; gap:4px; }
 .vitrineHeader nav button { min-height:44px; font-size:15px; }
-body[data-vitrine="true"] .vitrineHeader nav .vitrineSignup {
+.vitrineHeader nav [data-vitrine-orders] { align-self:flex-start; }
+body[data-vitrine="true"] .vitrineHeader nav .vitrinePromo {
   display:flex; align-items:center; justify-content:center;
   min-height:44px; padding:6px 14px; border:2px solid #008747;
-  border-radius:999px; background:#fff; color:#006b38; line-height:1.2;
+  border-radius:999px; background:#fff; color:#006b38; font-size:15px; font-weight:800; line-height:1.2;
 }
-.vitrineSignup strong { font-size:15px; font-weight:800; }
-body[data-vitrine="true"] .vitrineHeader nav .vitrineSignup:hover { background:#eaf7ee; }
-body[data-vitrine="true"] .vitrineHeader .vitrineFirstArt {
-  min-height:44px; padding:8px 14px; border-radius:8px; background:#e9f6ee;
-  color:#006b38; font-size:14px; font-weight:800; text-align:left;
-}
-body[data-vitrine="true"] .vitrineHeader .vitrineFirstArt:hover { background:#d7efdf; }
+body[data-vitrine="true"] .vitrineHeader nav .vitrinePromo:hover { background:#eaf7ee; }
 body[data-vitrine="true"]:has(#vitrineHome[hidden]) .vitrineHeader .vitrineFirstArt { display:none; }
 .vitrineFirstArt:disabled { cursor:progress; opacity:.65; }
 .firstArtCatalog {
@@ -58,7 +53,6 @@ body[data-vitrine="true"]:has(#vitrineHome[hidden]) .vitrineHeader .vitrineFirst
 @media(max-width:600px) {
   body[data-vitrine="true"] .vitrineHeader { flex-wrap:wrap; }
   body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) .vitrineHeader { flex-wrap:nowrap; }
-  body[data-vitrine="true"] .vitrineHeader .vitrineFirstArt { white-space:nowrap; }
 }
 .vitrineAccount { width:44px; padding:8px; }
 .vitrineAccount svg { display:block; width:25px; height:25px; }
@@ -134,7 +128,7 @@ body[data-vitrine="true"] .vitrineHeader button:focus-visible,body[data-vitrine=
 /* Home only: move the existing hero upward without changing its image size. */
 body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) > main > .wrap { position:relative; }
 body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) .vitrineHeader { position:absolute; z-index:4; top:36px; left:max(28px,calc((100% - 980px)/2)); width:43%; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:12px; padding:0; }
-body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) .vitrineHeader nav { gap:4px; width:max-content; }
+body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) .vitrineHeader nav { width:max-content; }
 body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) .vitrineHeader nav button { flex-shrink:0; white-space:nowrap; }
 body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) .vitrineAccount { background:#fff; border-radius:50%; }
 body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) .vitrineHome { padding-top:12px; }
@@ -144,7 +138,6 @@ body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) .vitrineHero__image { 
   body[data-vitrine="true"] > main > .wrap { padding:0 20px 26px !important; }
   body[data-vitrine="true"] .vitrineHeader { padding:23px 0 14px; gap:8px; }
   .vitrineBrand { font-size:25px !important; }
-  .vitrineHeader nav { gap:8px; }
   .vitrineHeader nav button { font-size:13px; }
   .vitrineHero { min-height:450px; }
   .vitrineHero__image { width:76%; right:-8px; height:100%; border-radius:0; object-fit:contain; }

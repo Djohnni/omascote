@@ -348,16 +348,35 @@ async function run() {
     console.log(`PASS ${product} | ${stages.join(' → ')} | ${edits.length} ações Editar`);
   }
 
+  async function verifyHeader(page) {
+    const header = page.locator('.vitrineHeader');
+    assert.deepEqual(await header.locator('nav button').allTextContents(), [
+      'Ganhe 2 artes grátis','Meus pedidos','Ajuda na primeira arte'
+    ]);
+    const [signup,orders,help,title] = await header.evaluate(element => {
+      const buttonSelectors = ['[data-vitrine-login]','[data-vitrine-orders]','#firstArtStart'];
+      const buttons = buttonSelectors.map(selector => element.querySelector(selector));
+      return [...buttons,document.querySelector('.vitrineHero h1')].map(node => {
+        const {top,bottom,left,width,height} = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        return {top,bottom,left,width,height,appearance:[
+          style.fontFamily,style.fontSize,style.fontWeight,style.color,style.backgroundColor,
+          style.borderTopWidth,style.borderTopColor,style.borderRadius
+        ]};
+      });
+    });
+    assert.ok(signup.bottom <= orders.top && orders.bottom <= help.top && help.bottom < title.top,
+      `header buttons stack above the title at ${page.viewportSize().width}px`);
+    assert.equal(signup.left,orders.left);
+    assert.equal(signup.left,help.left);
+    assert.equal(signup.width,help.width);
+    assert.equal(signup.height,help.height);
+    assert.deepEqual(signup.appearance,help.appearance);
+  }
+
   try {
     await withPage({width:390}, async ({page,start,picker,played,signIn}) => {
-      assert.equal(await page.locator('[data-vitrine-login]').innerText(),'Ganhe 2 artes grátis');
-      const positions = await page.locator('.vitrineHeader').evaluate(header => {
-        const orders = header.querySelector('[data-vitrine-orders]').getBoundingClientRect();
-        const help = header.querySelector('#firstArtStart').getBoundingClientRect();
-        const title = document.querySelector('.vitrineHero h1').getBoundingClientRect();
-        return [orders.bottom,help.top,help.bottom,title.top];
-      });
-      assert.ok(positions[0] <= positions[1] && positions[2] < positions[3], `help belongs in the header gap: ${positions}`);
+      await verifyHeader(page);
       await start.click();
       const login = page.locator('#authVisitanteModal');
       await login.getByRole('button',{name:/Ouvir instrução/}).waitFor();
@@ -407,6 +426,7 @@ async function run() {
       assert.ok(played.includes('login.mp3'));
     });
     await withPage({width:1440,session:true,bonus:{...activeBonus,remaining:0}}, async ({page,start,picker}) => {
+      await verifyHeader(page);
       await start.click();
       await picker.waitFor();
       assert.equal(await page.locator('#authVisitanteModal').isVisible(),false);
@@ -427,6 +447,7 @@ async function run() {
       await start.waitFor({state:'hidden'});
     });
     await withPage({width:320,session:true,bonus:inactiveBonus}, async ({page,start,picker}) => {
+      await verifyHeader(page);
       await start.click();
       await page.locator('#authVisitanteModal').getByRole('button',{name:'Continuar com Google'}).waitFor();
       assert.equal(await picker.isVisible(),false);
