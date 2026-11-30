@@ -106,20 +106,6 @@ body[data-vitrine="true"].vitrineProductActive #integratedChatModal:not(.is-expa
 body[data-vitrine="true"] .integratedChatFrame { background:#fff; }
 body[data-vitrine="true"] .artReviewSection { width:100%; border:0; border-top:1px solid #e3ebe6; background:#fff; box-shadow:none; border-radius:0; margin:36px auto 0; padding:28px 0; }
 body[data-vitrine="true"] .artReviewCard { border:0; background:#f8faf8; box-shadow:none; border-radius:6px; }
-body[data-vitrine="true"] .escudoExamples { max-width:980px; background:#fff; border:0; border-radius:0; box-shadow:none; margin:0 auto 28px; padding:0; scroll-margin-top:16px; }
-body[data-vitrine="true"] .escudoExamples h2 { font-size:36px; line-height:1.1; letter-spacing:-1px; color:#10342d; }
-body[data-vitrine="true"] .escudoExamples__heading p { font-size:18px; margin:8px 0 24px; }
-body[data-vitrine="true"] .escudoExamples__close { border:0; background:#f5f8f5; }
-body[data-vitrine="true"] .escudoExamples__grid { gap:24px; }
-body[data-vitrine="true"] .escudoExamples__card { padding:0; border:0; background:none; border-radius:0; display:flex; flex-direction:column; text-align:center; }
-body[data-vitrine="true"] .escudoExamples__media { order:-2; width:100%; max-width:360px; border-radius:6px; }
-body[data-vitrine="true"] .escudoExamples__card h3 { font-size:17px; margin:14px 0 5px; }
-body[data-vitrine="true"] .escudoExamples__price { font-size:26px; color:#10342d; margin:0; }
-body[data-vitrine="true"] .escudoExamples__choose { margin:14px auto 0; max-width:360px; font-size:15px; }
-body[data-vitrine="true"] .escudoExamples__image { border-top:1px solid #e0e9e3; border-radius:0; background:transparent; width:100%; text-align:left; padding:20px 0; margin:24px 0 0; font-size:17px; text-decoration:none; font-weight:700; }
-body[data-vitrine="true"] .escudoExamples__included { font-size:14px; color:#657c70; margin:0; }
-body[data-vitrine="true"] .escudoExamples__play { align-items:center; background:#0001; padding:0; }
-body[data-vitrine="true"] .escudoExamples__play span { background:#ffffffeb; color:#123d28; }
 body[data-vitrine="true"] .championshipFeatureCard { width:calc(100% - 40px); max-width:980px; margin:24px auto; padding:20px 0; box-shadow:none; border:0; border-top:1px solid #e3ebe6; border-radius:0; background:#fff; color:#10342d; text-decoration:none; }
 body[data-vitrine="true"] .championshipFeatureCopy strong,body[data-vitrine="true"] .championshipFeatureCopy small,body[data-vitrine="true"] .championshipFeatureCopy>span { color:#365e4e; text-shadow:none; }
 body[data-vitrine="true"] .championshipFeatureIcon { background:#f2f7f4; box-shadow:none; border:0; }
@@ -152,13 +138,5 @@ body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) .vitrineHero__image { 
   body[data-vitrine="true"]:has(#vitrineHome:not([hidden])) .vitrineHeader { top:32px; left:20px; gap:8px; }
 
   body[data-vitrine="true"] #integratedChatModal { min-height:600px; height:calc(100dvh - 120px); }
-  body[data-vitrine="true"] .escudoExamples__grid { grid-template-columns:1fr; gap:12px; }
-  body[data-vitrine="true"] .escudoExamples h2 { font-size:30px; }
-  body[data-vitrine="true"] .escudoExamples__heading p { font-size:16px; }
-  body[data-vitrine="true"] .escudoExamples__card h3 { font-size:13px; }
-  body[data-vitrine="true"] .escudoExamples__price { font-size:22px; }
-  body[data-vitrine="true"] .escudoExamples__choose { font-size:13px; padding:8px 4px; min-height:48px; }
-  body[data-vitrine="true"] .escudoExamples__play span { font-size:13px; padding:10px 12px; }
-  body[data-vitrine="true"] .escudoExamples__image { font-size:15px; }
 }
 @media(prefers-reduced-motion:reduce) { .vitrineHome *, .vitrineChatNav * { scroll-behavior:auto; } }

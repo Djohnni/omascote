@@ -126,7 +126,7 @@
         const opt = element('option',row.title); opt.value=row.code; select.append(opt);
       }
     }
-    const cards = element('div'); cards.className='escudoExamples__grid modelos'; box.append(cards);
+    const cards = element('div'); cards.className='escudoExamples__grid'; box.append(cards);
     const draw = () => {
       const row = rows.find(r => r.code === select.value) || rows[0];
       box.dataset.versionKind = row.kind;
@@ -147,7 +147,7 @@
         imageMedia.setAttribute('aria-label','Selecionar ' + row.title);
       }
       imageMedia.append(image);
-      const first=element('article'); first.className='escudoExamples__card';
+      const first=element('article'); first.className='escudoExamples__card escudoExamples__card--image';
       const imageAmount=element('strong',imagePrice); imageAmount.className='escudoExamples__price' + (imagePrice === 'GRÁTIS' ? ' imagePrice--free' : '');
       const imageChoice=choice('Escolher imagem',selectImage);
       imageChoice.className='escudoExamples__choose';
@@ -180,7 +180,9 @@
         const videoChoice=choice('Escolher vídeo',() =>
           finish({...seed,futebol_gallery:'video',futebol_rank:String(rank),futebol_scene:option.id,delivery_mode:'image_video',video_model:'omni'}));
         videoChoice.className='escudoExamples__choose';
-        card.append(element('p','Imagem + vídeo · 10 s · 720p'),videoChoice);
+        const details = element('p','Imagem + vídeo · 10 s · 720p');
+        details.className = 'futebol-models__details';
+        card.append(details,videoChoice);
         cards.append(card);
       });
     };

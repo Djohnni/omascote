@@ -154,6 +154,64 @@ async function run() {
     }
   }
 
+  async function galleryAppearance(gallery) {
+    const layout = await gallery.evaluate(section => {
+      const grid = section.querySelector(':is(.mascotExamples__grid,.escudoExamples__grid)');
+      const card = grid.querySelector('article');
+      const preview = card.querySelector(':is(.mascotExamples__media,.escudoExamples__media)');
+      const choose = card.querySelector(':is(.mascotExamples__choose,.escudoExamples__choose)');
+      const play = grid.querySelector('.videoPreviewPlay');
+      const properties = (node,names) => {
+        const style = getComputedStyle(node);
+        return names.map(name=>style[name]);
+      };
+      const everyCardInOrder = [...grid.querySelectorAll('article')].every(item => {
+        const title = item.querySelector('h3').getBoundingClientRect();
+        const price = item.querySelector('strong').getBoundingClientRect();
+        const media = item.querySelector(':is(.mascotExamples__media,.escudoExamples__media)').getBoundingClientRect();
+        const action = item.querySelector(':is(.mascotExamples__choose,.escudoExamples__choose)').getBoundingClientRect();
+        return title.bottom <= price.top && price.bottom <= media.top && media.bottom <= action.top;
+      });
+      return {
+        everyCardInOrder,
+        shell:properties(section,['paddingTop','borderRadius','backgroundColor']),
+        card:properties(card,['paddingTop','borderTopWidth','borderRadius','textAlign','backgroundColor']),
+        preview:properties(preview,['width','height','maxWidth','aspectRatio','borderRadius']),
+        choose:properties(choose,['backgroundColor','borderRadius','minHeight','fontSize','fontWeight']),
+        title:properties(card.querySelector('h3'),['fontSize','minHeight']),
+        price:properties(card.querySelector('strong'),['fontSize','fontWeight']),
+        play:properties(play,['display','justifyContent','alignItems']),
+        sourceLoaded:[...grid.querySelectorAll('video')].some(video => video.hasAttribute('src'))
+      };
+    });
+    assert.equal(layout.everyCardInOrder,true,'title and price precede the preview and its action');
+    assert.equal(layout.sourceLoaded,false,'gallery previews load videos only on request');
+    assert.equal(layout.card[2],'18px');
+    assert.equal(layout.preview[3],'9 / 16');
+    assert.equal(layout.preview[4],'12px');
+    assert.equal(layout.choose[2],'48px');
+    return layout;
+  }
+
+  async function compareGalleryStyles(page) {
+    const home = page.locator('#vitrineHome');
+    await home.locator('[data-vitrine-product="mascote_uniforme"]').click();
+    const mascot = page.locator('#mascotVideoExamples');
+    await mascot.waitFor({state:'visible'});
+    const reference = await galleryAppearance(mascot);
+    await mascot.locator('[data-mascot-close]').click();
+    for (const product of ['proximo_jogo','escudo3d']) {
+      await home.locator(`[data-vitrine-product="${product}"]`).click();
+      const gallery = page.locator(product === 'proximo_jogo' ? '#futebolVideoExamples' : '#escudo3dExamples');
+      await gallery.waitFor({state:'visible'});
+      assert.deepEqual(await galleryAppearance(gallery),reference,
+        `${product} uses the Mascote gallery styling at ${page.viewportSize().width}px`);
+      await gallery.locator(':is(.escudoExamples__close,[data-close-examples])').click();
+      await page.getByRole('button',{name:'O Mascote — início',exact:true}).click();
+    }
+    console.log(`PASS estilo das galerias em ${page.viewportSize().width}px`);
+  }
+
   async function verifyProduct({page,start,picker,played,getDraft}, [product,name]) {
     await start.click();
     await picker.getByRole('button',{name,exact:true}).click();
@@ -165,6 +223,7 @@ async function run() {
       product === 'escudo3d' ? '#escudo3dExamples' : '#futebolVideoExamples');
     const version = gallery.getByRole('combobox',{name:'Trocar versão'});
     await gallery.waitFor({state:'visible'});
+    await galleryAppearance(gallery);
     await start.waitFor({state:'hidden'});
     if (product === 'proximo_jogo') {
       await version.waitFor({state:'visible'});
@@ -376,6 +435,9 @@ async function run() {
   }
 
   try {
+    for (const width of [390,768,1440]) {
+      await withPage({width,useCatalog:true}, ({page}) => compareGalleryStyles(page));
+    }
     await withPage({width:390}, async ({page,start,picker,played,signIn}) => {
       await verifyHeader(page);
       await start.click();

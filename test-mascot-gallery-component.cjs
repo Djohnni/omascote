@@ -7,7 +7,8 @@ const {chromium} = require('playwright');
 const root = __dirname;
 const script = fs.readFileSync(path.join(root,'mascot-video-examples.js'),'utf8');
 const options = fs.readFileSync(path.join(root,'mascot-video-options.js'),'utf8');
-const css = fs.readFileSync(path.join(root,'mascot-video-examples.css'),'utf8');
+const css = ['mascot-video-examples.css','product-gallery.css']
+  .map(file=>fs.readFileSync(path.join(root,file),'utf8')).join('\n');
 const fixture = `<!doctype html><html lang="pt-BR"><head><base href="https://gallery.test/"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body><div id="integratedChatModal"><iframe id="integratedChatFrame" title="Atendimento"></iframe></div><section id="escudo3dExamples" hidden></section><script>${options}</script><script>${script}</script></body></html>`;
 
 async function run() {
