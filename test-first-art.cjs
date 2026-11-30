@@ -29,8 +29,46 @@ async function run() {
     let state = structuredClone(initialState);
     let signedIn = false;
     const played = [], errors = [], orders = [];
-    const context = await browser.newContext({viewport:{width,height:850},reducedMotion:'reduce'});
+    const context = await browser.newContext({
+      viewport:{width,height:850}, reducedMotion:'reduce',
+      ...(width < 600 ? {isMobile:true,hasTouch:true} : {})
+    });
     try {
+      await context.addInitScript(() => {
+        const downloads = new WeakMap();
+        const decoded = new WeakMap();
+        const stopped = new WeakSet();
+        const read = Response.prototype.arrayBuffer;
+        const decode = AudioContext.prototype.decodeAudioData;
+        const start = AudioBufferSourceNode.prototype.start;
+        const stop = AudioBufferSourceNode.prototype.stop;
+        window.firstArtPlayback = [];
+        Response.prototype.arrayBuffer = async function () {
+          const bytes = await read.call(this);
+          const clip = this.url.match(/\/media\/primeira-arte\/([^/]+)\.mp3$/)?.[1];
+          if (clip) downloads.set(bytes, clip);
+          return bytes;
+        };
+        AudioContext.prototype.decodeAudioData = async function (bytes) {
+          const audio = await decode.call(this, bytes);
+          if (downloads.has(bytes)) decoded.set(audio, downloads.get(bytes));
+          return audio;
+        };
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          const clip = decoded.get(this.buffer);
+          if (clip) {
+            window.firstArtPlayback.push(['start',clip,this.context.currentTime,this.buffer.duration]);
+            this.addEventListener('ended', () => {
+              window.firstArtPlayback.push([stopped.has(this) ? 'stopped' : 'ended',clip]);
+            }, {once:true});
+          }
+          return start.apply(this,args);
+        };
+        AudioBufferSourceNode.prototype.stop = function (...args) {
+          stopped.add(this);
+          return stop.apply(this,args);
+        };
+      });
       if (session) await context.addInitScript(() => localStorage.setItem('omascote_token','existing-session'));
       const page = await context.newPage();
       page.on('pageerror', error => errors.push(error.message));
@@ -101,23 +139,37 @@ async function run() {
       await start.click();
       const login = page.locator('#authVisitanteModal');
       await login.getByRole('button',{name:/Ouvir instrução/}).waitFor();
-      const loginAudio = page.waitForResponse(response => response.ok() && response.url().endsWith('/login.mp3'));
-      await login.getByRole('button',{name:/Ouvir instrução/}).click();
-      await loginAudio;
+      await page.waitForFunction(() => window.firstArtPlayback.some(([event,clip]) => event === 'start' && clip === 'login'));
       await login.getByRole('button',{name:'Continuar com Google'}).click();
       await picker.waitFor();
       assert.equal(signIn(),true);
-      assert.equal(await picker.locator('.firstArtProducts button').count(),10);
+      assert.deepEqual(await picker.locator('.firstArtProducts button').allTextContents(), [
+        'Mascote do Time','Escudo 3D','Próximo Jogo','Resultado do Jogo',
+        'Jogador + Escudo','Contratação ou Renovação','Escalação','Patrocinadores'
+      ]);
       assert.equal(await picker.locator('img, video').count(),0);
+      await page.waitForFunction(() => window.firstArtPlayback.some(([event,clip]) => event === 'start' && clip === 'choose-v2'));
       const mascotTarget = page.locator('#mascotVideoExamples [data-mascot-choice="image"][data-first-art-target]');
       await picker.getByRole('button',{name:'Mascote do Time',exact:true}).click();
       await mascotTarget.waitFor();
-      assert.match(await page.locator('#firstArtGuide p').innerText(),/somente imagem/);
+      assert.equal(await page.locator('#firstArtGuide p').innerText(),'Aqui estão as imagens e os vídeos do Mascote do Time.');
       await mascotTarget.click();
       const frame = page.frameLocator('#integratedChatFrame');
       const animal = frame.locator('.guided-mascot [data-field="mascot_animal"] input');
       await frame.locator('.guided-mascot [data-field="mascot_animal"] [data-first-art-target]').waitFor();
-      assert.match(await page.locator('#firstArtGuide p').innerText(),/Clique aqui/);
+      assert.match(await page.locator('#firstArtGuide p').innerText(),/digite o nome do animal/);
+      await page.waitForFunction(() => window.firstArtPlayback.some(([event,clip]) => event === 'ended' && clip === 'mascot-start'), null, {timeout:20000});
+      const protectedClips = ['choose-v2','gallery-mascote_uniforme','mascot-start'];
+      const playback = await page.evaluate(() => window.firstArtPlayback);
+      const relevantClips = playback.filter(([,clip]) => protectedClips.includes(clip));
+      const starts = relevantClips.filter(([event]) => event === 'start');
+      assert.deepEqual(starts.map(([,clip]) => clip), protectedClips);
+      assert.deepEqual(relevantClips.filter(([event]) => event !== 'start'),
+        protectedClips.map(clip => ['ended',clip]));
+      for (let index = 1; index < starts.length; index++) {
+        const [,previous,startedAt,duration] = starts[index - 1];
+        assert.ok(starts[index][2] >= startedAt + duration - 0.025, `${previous} terminou antes da próxima fala`);
+      }
       await animal.fill('Lobo');
       await animal.press('Tab');
       await frame.locator('.guided-mascot [data-field="sport"] [data-first-art-target]').waitFor();
@@ -125,6 +177,7 @@ async function run() {
       await frame.locator('.guided-mascot .guided-primary[data-first-art-target]').click();
       await frame.locator('.guided-mascot[data-step="2"] [data-field="team_crest"] [data-first-art-target]').waitFor();
       assert.match(await page.locator('#firstArtGuide p').innerText(),/envie o arquivo/);
+      await page.waitForFunction(() => window.firstArtPlayback.some(([event,clip]) => event === 'ended' && clip === 'upload'));
       await start.waitFor();
       assert.ok(played.includes('login.mp3'));
     });
@@ -134,7 +187,7 @@ async function run() {
       assert.equal(await page.locator('#authVisitanteModal').isVisible(),false);
       await picker.getByRole('button',{name:'Escudo 3D',exact:true}).click();
       await page.locator('#escudo3dExamples [data-delivery-choice="image"][data-first-art-target]').waitFor();
-      assert.equal(await page.locator('#firstArtGuide p').innerText(),'Clique aqui para escolher somente imagem.');
+      assert.equal(await page.locator('#firstArtGuide p').innerText(),'Aqui estão as imagens e os vídeos do Escudo 3D.');
       await page.getByRole('button',{name:'Fechar a instrução'}).click();
       assert.equal(await page.locator('[data-first-art-target]').count(),0);
     });

@@ -19,14 +19,20 @@
     ['mascote_uniforme', 'Mascote do Time'], ['escudo3d', 'Escudo 3D'],
     ['proximo_jogo', 'Próximo Jogo'], ['resultado', 'Resultado do Jogo'],
     ['jogador_escudo', 'Jogador + Escudo'], ['contratacao', 'Contratação ou Renovação'],
-    ['escalacao', 'Escalação'], ['patrocinador', 'Patrocinadores'],
-    ['proximo_jogo_jogador', 'Próximo Jogo — Atleta'], ['resultado_jogo_jogador', 'Resultado — Atleta']
+    ['escalacao', 'Escalação'], ['patrocinador', 'Patrocinadores']
   ];
+  const galleryNames = {
+    mascote_uniforme:'do Mascote do Time', escudo3d:'do Escudo 3D',
+    proximo_jogo:'de Próximo Jogo', resultado:'de Resultado do Jogo',
+    jogador_escudo:'de Jogador com Escudo', contratacao:'de Contratação ou Renovação',
+    escalacao:'de Escalação', patrocinador:'de Patrocinadores'
+  };
   const phrases = {
     login: 'Faça o login com Gmail e ganhe duas artes grátis.',
-    choose: question.textContent,
+    'choose-v2': question.textContent,
+    'mascot-start': 'Agora, digite o nome do animal que você quer transformar em mascote.',
     click: 'Clique aqui.',
-    image: 'Escolha somente imagem para usar sua arte grátis.',
+    'image-v2': 'Para usar sua arte grátis, escolha somente imagem.',
     fill: 'Preencha o campo destacado.',
     option: 'Escolha uma opção.',
     upload: 'Clique aqui e envie o arquivo pedido.',
@@ -35,7 +41,11 @@
     orders: 'Acompanhe sua arte em Meus pedidos.'
   };
   const media = '/media/primeira-arte/';
-  const audio = new Audio();
+  const audioBuffers = new Map();
+  let audioContext;
+  let audioQueue = [];
+  let currentAudio = null;
+  let audioSource = null;
   let waitingForGoogle = false;
   let hasFreeImage = false;
   let product = '';
@@ -43,20 +53,70 @@
   let cue = '';
   let cueLocation = '';
   let seenInputs = new WeakSet();
-  let firstTarget = true;
   let scheduled = false;
 
-  function stopAudio() {
-    audio.pause();
+  function unlockAudio() {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    audioContext ??= new Context();
+    if (audioContext.state !== 'running') void audioContext.resume().catch(() => {});
   }
 
-  function play(key) {
-    if (!phrases[key]) return;
-    stopAudio();
-    const source = media + key + '.mp3';
-    if (audio.getAttribute('src') === source) audio.currentTime = 0;
-    else audio.src = source;
-    void audio.play().catch(() => {}); // The replay buttons cover browsers that block autoplay.
+  function stopAudio() {
+    audioQueue = [];
+    currentAudio = null;
+    audioSource?.stop();
+    audioSource = null;
+  }
+
+  function getAudio(key) {
+    if (!audioBuffers.has(key)) {
+      const decoded = fetch(media + key + '.mp3').then(response => {
+        if (!response.ok) throw new Error('Áudio indisponível.');
+        return response.arrayBuffer();
+      }).then(buffer => audioContext.decodeAudioData(buffer));
+      audioBuffers.set(key, decoded);
+      void decoded.catch(() => audioBuffers.delete(key));
+    }
+    return audioBuffers.get(key);
+  }
+
+  async function playNext() {
+    if (currentAudio || !audioContext || !audioQueue.length) return;
+    const clip = audioQueue.shift();
+    currentAudio = clip;
+    const finish = () => {
+      if (currentAudio !== clip) return;
+      currentAudio = null;
+      audioSource = null;
+      void playNext();
+    };
+    try {
+      const buffer = await getAudio(clip.key);
+      if (currentAudio !== clip) return;
+      const source = audioContext.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audioContext.destination);
+      source.addEventListener('ended', finish, {once:true});
+      audioSource = source;
+      source.start();
+    } catch {
+      finish();
+    }
+  }
+
+  function play(key, {replay = false} = {}) {
+    if (!key) return;
+    if (replay) {
+      unlockAudio();
+      stopAudio();
+    }
+    // Keep the question, the gallery introduction and the start of the mascot form in order,
+    // even when someone clicks ahead while a sentence is still playing.
+    audioQueue = audioQueue.filter(clip => clip.keepWhenAdvancing);
+    audioQueue.push({key, keepWhenAdvancing:key === 'choose-v2' || key === 'mascot-start' || key.startsWith('gallery-')});
+    void playNext();
+    if (audioContext) void getAudio(key).catch(() => {});
   }
 
   function showCatalog(message = '') {
@@ -67,7 +127,7 @@
     catalogReplay.hidden = Boolean(message);
     if (!catalog.open) catalog.showModal();
     (message ? retry : question).focus();
-    if (!message) play('choose');
+    if (!message) play('choose-v2');
   }
 
   function openGoogle() {
@@ -110,7 +170,9 @@
 
   function start() {
     if (startButton.disabled || waitingForGoogle) return;
+    unlockAudio();
     stopProduct();
+    stopAudio();
     if (catalog.open) catalog.close();
     const currentToken = accountToken();
     if (currentToken) void checkAccount(window.refreshMe(), currentToken, false);
@@ -183,11 +245,15 @@
   function refreshGuide() {
     scheduled = false;
     if (!product) return;
-    const gallery = firstVisible(document, '#mascotVideoExamples [data-mascot-choice="image"], ' +
-      '#escudo3dExamples [data-delivery-choice="image"], #futebolVideoExamples [data-first-art-image-choice]');
+    const gallerySelectors = {
+      mascote_uniforme:'#mascotVideoExamples [data-mascot-choice="image"]',
+      escudo3d:'#escudo3dExamples [data-delivery-choice="image"]'
+    };
+    const gallery = firstVisible(document, gallerySelectors[product] ||
+      '#futebolVideoExamples[data-product-id="' + product + '"] [data-first-art-image-choice]');
     if (gallery) {
       const openingGallery = !highlighted?.closest('#mascotVideoExamples, #escudo3dExamples, #futebolVideoExamples');
-      pointTo(hasFreeImage ? 'image' : 'click', gallery, hasFreeImage ? 'Clique aqui e escolha somente imagem para usar sua arte grátis.' : 'Clique aqui para escolher somente imagem.');
+      pointTo('gallery-' + product, gallery, 'Aqui estão as imagens e os vídeos ' + galleryNames[product] + '.');
       if (openingGallery) requestAnimationFrame(() => requestAnimationFrame(() => {
         if (highlighted !== gallery || !visible(gallery)) return;
         const bounds = gallery.getBoundingClientRect();
@@ -211,15 +277,11 @@
       const fields = form.dataset.stageKey === 'optional' ? [] : nextField(form);
       if (fields.length && form.querySelector('.guided-fields:not([disabled])')) {
         const [key, control] = fields;
-        if (firstTarget) {
-          pointTo('click', control, 'Clique aqui para começar.');
-        } else {
-          pointTo(key, control);
-        }
+        pointTo(control.closest('[data-field="mascot_animal"]') ? 'mascot-start' : key, control);
         return;
       }
       if (hasFreeImage && chooseImage) {
-        pointTo('image', chooseImage.labels[0] || chooseImage);
+        pointTo('image-v2', chooseImage.labels[0] || chooseImage);
         return;
       }
       if (primary) {
@@ -245,21 +307,22 @@
     if (!doc?.body) return;
     frameObserver.observe(doc.body, {subtree:true, childList:true, attributes:true,
       attributeFilter:['disabled','hidden','data-step','data-stage-key']});
-    doc.addEventListener('click', event => {
-      if (firstTarget && highlighted?.contains(event.target)) firstTarget = false;
+    doc.addEventListener('click', () => {
+      if (product) unlockAudio();
       scheduleGuide();
-    });
+    }, true);
     doc.addEventListener('change', event => {
       const field = event.target.closest?.('.guided-field');
       if (field && !event.target.matches('input[type="file"]')) seenInputs.add(event.target);
       scheduleGuide();
     });
+    scheduleGuide();
   }
 
   function chooseProduct(button, productId) {
+    unlockAudio();
     stopProduct();
     product = productId;
-    firstTarget = true;
     seenInputs = new WeakSet();
     if (!window.OmascoteVitrine?.openProduct(button, productId)) {
       stopProduct();
@@ -267,7 +330,6 @@
       return;
     }
     catalog.close();
-    stopAudio();
     scheduleGuide();
   }
 
@@ -280,9 +342,9 @@
   }
   startButton.addEventListener('click', start);
   retry.addEventListener('click', start);
-  catalogReplay.addEventListener('click', () => play('choose'));
-  loginReplay.addEventListener('click', () => play('login'));
-  guide.querySelector('[data-first-art-replay]').addEventListener('click', () => play(cue));
+  catalogReplay.addEventListener('click', () => play('choose-v2', {replay:true}));
+  loginReplay.addEventListener('click', () => play('login', {replay:true}));
+  guide.querySelector('[data-first-art-replay]').addEventListener('click', () => play(cue, {replay:true}));
   guide.querySelector('[data-first-art-stop]').addEventListener('click', stopProduct);
   catalog.addEventListener('cancel', stopAudio);
   catalog.querySelector('form').addEventListener('submit', stopAudio);
@@ -299,9 +361,12 @@
   });
   frame.addEventListener('load', bindFrame);
   bindFrame();
+  window.addEventListener('focus', () => { if (currentAudio) unlockAudio(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && currentAudio) unlockAudio(); });
   document.addEventListener('click', event => {
+    if (waitingForGoogle || product) unlockAudio();
     if (event.target.closest('#futebolVideoExamples .escudoExamples__close, #escudo3dExamples [data-close-examples]')) stopProduct();
-  });
+  }, true);
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && event.target.closest('#futebolVideoExamples, #escudo3dExamples')) stopProduct();
   });
