@@ -117,8 +117,11 @@
     heading.append(title,closeButton); box.append(heading);
     const select = element('select');
     if (rows.length > 1) {
-      const label = element('label','Escolha a versão da arte'); label.className='futebol-models__version';
-      label.append(select); box.append(label);
+      const label = element('label'); label.className='futebol-models__version';
+      const labelText = element('span','Trocar versão');
+      labelText.className = 'futebol-models__version-label';
+      select.dataset.firstArtVersion = '';
+      label.append(labelText,select); box.append(label);
       for (const row of rows) {
         const opt = element('option',row.title); opt.value=row.code; select.append(opt);
       }
@@ -126,6 +129,7 @@
     const cards = element('div'); cards.className='escudoExamples__grid modelos'; box.append(cards);
     const draw = () => {
       const row = rows.find(r => r.code === select.value) || rows[0];
+      box.dataset.versionKind = row.kind;
       const picks = sorted(row); pauseAll(); videos.length=0; cards.replaceChildren();
       const photo = {mask:'Mascote',desc:'Não tenho mascote',person:'Jogador',team:'Time',bare:'Sem foto'};
       const seed = {futebol_version:row.code,

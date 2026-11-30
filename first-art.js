@@ -37,8 +37,44 @@
     option: 'Escolha uma opção.',
     upload: 'Clique aqui e envie o arquivo pedido.',
     next: 'Clique em continuar.',
+    review: 'Revise as informações da sua arte. Para corrigir uma resposta, toque em Editar ao lado dela.',
+    edit: 'Altere a resposta destacada. Depois, volte à revisão para conferir.',
+    optional: 'Os campos desta etapa são opcionais. Preencha apenas o que quiser incluir.',
+    correction: 'Confira a mensagem na tela e corrija o campo indicado antes de continuar.',
     send: 'Confira os dados e clique em enviar pedido quando estiver pronto.',
     orders: 'Acompanhe sua arte em Meus pedidos.'
+  };
+  const fieldPhrases = {
+    sport:'Escolha o esporte da sua arte.',
+    other_sport:'Digite o nome da modalidade.',
+    sport_context:'Descreva o local e os elementos que identificam esse esporte.',
+    matchup:'Digite o nome dos dois times do confronto.',
+    score:'Informe os dois times e o placar do jogo.',
+    match_datetime:'Informe a data e o horário do jogo.',
+    competition:'Digite o nome da competição.',
+    venue:'Informe onde o jogo vai acontecer.',
+    team_crest:'Adicione a imagem do escudo do seu time.',
+    home_crest:'Adicione o escudo do time A.',
+    away_crest:'Adicione o escudo do time B.',
+    players:'Preencha os dados dos atletas nos campos desta etapa.',
+    contract_players:'Informe o nome e a posição de cada atleta.',
+    player_photos:'Envie as fotos na mesma ordem em que informou os atletas.',
+    sponsor_logos:'Adicione os logotipos dos patrocinadores.',
+    title:'Digite o título que vai aparecer na arte.',
+    headline:'Digite o texto que você quer incluir na arte.',
+    mascot_description:'Descreva o animal ou personagem que você quer usar como mascote.',
+    photo_mode:'Escolha se a arte vai usar mascote, foto de jogador, foto do time ou somente os escudos.',
+    match_photo:'Adicione a imagem que vai aparecer na arte.',
+    shirt:'Adicione a imagem da camiseta do time.',
+    team_photo:'Se quiser incluir a foto do time, envie a imagem aqui.',
+    scorers:'Se quiser incluir os autores dos gols, informe os nomes aqui.'
+  };
+  const nextMatchVersions = {
+    mask:'Está selecionado Próximo Jogo com mascote. Se quiser mudar, toque em Trocar versão, acima da imagem.',
+    person:'Próximo Jogo com foto do jogador selecionado.',
+    team:'Próximo Jogo com foto do time selecionado.',
+    bare:'Próximo Jogo somente com escudos selecionado.',
+    desc:'Próximo Jogo com mascote por descrição selecionado.'
   };
   const media = '/media/primeira-arte/';
   const audioBuffers = new Map();
@@ -54,6 +90,7 @@
   let cueLocation = '';
   let seenInputs = new WeakSet();
   let scheduled = false;
+  let announcedGallery = null;
 
   function unlockAudio() {
     const Context = window.AudioContext || window.webkitAudioContext;
@@ -62,11 +99,15 @@
     if (audioContext.state !== 'running') void audioContext.resume().catch(() => {});
   }
 
-  function stopAudio() {
-    audioQueue = [];
+  function stopCurrentAudio() {
     currentAudio = null;
     audioSource?.stop();
     audioSource = null;
+  }
+
+  function stopAudio() {
+    audioQueue = [];
+    stopCurrentAudio();
   }
 
   function getAudio(key) {
@@ -113,8 +154,10 @@
     }
     // Keep the question, the gallery introduction and the start of the mascot form in order,
     // even when someone clicks ahead while a sentence is still playing.
-    audioQueue = audioQueue.filter(clip => clip.keepWhenAdvancing);
-    audioQueue.push({key, keepWhenAdvancing:key === 'choose-v2' || key === 'mascot-start' || key.startsWith('gallery-')});
+    const isVariant = key.startsWith('variant-');
+    audioQueue = audioQueue.filter(clip => clip.keepWhenAdvancing && !(isVariant && clip.key.startsWith('variant-')));
+    if (isVariant && currentAudio?.key.startsWith('variant-') && currentAudio.key !== key) stopCurrentAudio();
+    audioQueue.push({key, keepWhenAdvancing:isVariant || key === 'choose-v2' || key === 'mascot-start' || key.startsWith('gallery-')});
     void playNext();
     if (audioContext) void getAudio(key).catch(() => {});
   }
@@ -198,8 +241,13 @@
     if (instruction.textContent !== text) instruction.textContent = text;
     const step = target?.closest('[data-step]')?.dataset.step || '';
     const field = target?.closest('[data-field]')?.dataset.field || '';
-    const location = step + '/' + field;
+    const variant = target?.matches('[data-first-art-version]') ? target.value : '';
+    const location = step + '/' + field + '/' + variant;
     if (cue !== key || cueLocation !== location) {
+      const editVoice = ['edit','correction'];
+      if (cue !== key && (editVoice.includes(cue) || editVoice.includes(key)) && currentAudio && !currentAudio.keepWhenAdvancing) {
+        stopCurrentAudio();
+      }
       cue = key;
       cueLocation = location;
       play(key);
@@ -210,6 +258,7 @@
     if (!product) return;
     product = '';
     cue = '';
+    announcedGallery = null;
     highlighted?.removeAttribute('data-first-art-target');
     highlighted = null;
     guide.hidden = true;
@@ -218,28 +267,58 @@
 
   const visible = element => element?.getClientRects().length && !element.closest('[hidden]');
   const firstVisible = (root, selector) => [...(root?.querySelectorAll(selector) || [])].find(visible);
-  const fieldInput = 'input:not([type="hidden"],[type="file"],[disabled]), textarea:not([disabled]), select:not([disabled]), [role="combobox"]:not([disabled])';
+  const fieldInput = 'input:not([type="hidden"],[type="file"],[disabled]), textarea:not([disabled]), select:not([disabled]), [role="combobox"]:not([disabled]), [role="radio"]:not([disabled])';
+  const uploadControl = '.upload-button, .lab-mascot-shirt-add';
+  const choiceControl = 'select, input[type="radio"], input[type="checkbox"], [role="combobox"], [role="radio"]';
 
-  function nextField(form) {
-    for (const field of form.querySelectorAll('.guided-field')) {
-      if (!visible(field)) continue;
-      const upload = firstVisible(field, '.upload-button');
-      if (upload && !field.querySelector('.lab-thumbnails img')) {
-        return ['upload', upload];
+  function nextField(form, fields) {
+    for (const field of fields) {
+      const key = field.dataset.field;
+      if (key === 'photo_mode') {
+        const mode = form.dataset.firstArtPhoto;
+        const foto = ['Mascote','Jogador','Time'].includes(mode) &&
+          firstVisible(field, 'label:has(input[aria-label="Adicionar foto: ' + mode + '"])');
+        if (foto && !field.querySelector('.lab-thumbnails img')) return ['upload',foto,'match_photo'];
+        continue;
       }
-      const inputs = [...field.querySelectorAll(fieldInput)].filter(visible);
+      if (field.dataset.firstArtRequired !== 'true') continue;
+      const upload = firstVisible(field, uploadControl);
+      if (upload && !field.querySelector('.lab-thumbnails img')) {
+        return ['upload',upload,key];
+      }
+      const controls = [...field.querySelectorAll(fieldInput)].filter(visible);
+      const inputs = key === 'players' && controls.some(input => input.required)
+        ? controls.filter(input => input.required) : controls;
       const target = inputs.find(input => {
         if (seenInputs.has(input)) return false;
-        if (input.type === 'radio' || input.type === 'checkbox') return !inputs.some(option => option.checked);
+        if (input.matches('input[type="radio"], input[type="checkbox"], [role="radio"]')) {
+          return !inputs.some(option => option.checked || option.getAttribute('aria-checked') === 'true');
+        }
         if (input.matches('[role="combobox"]')) return !input.querySelector('[data-selected]');
         return !input.value?.trim();
       });
       if (target) {
-        const isChoice = target.matches('select, input[type="radio"], input[type="checkbox"], [role="combobox"]');
-        return [isChoice ? 'option' : 'fill', isChoice && target.labels?.[0] || target];
+        const isChoice = target.matches(choiceControl);
+        return [isChoice ? 'option' : 'fill', isChoice && target.labels?.[0] || target,key];
       }
     }
     return [];
+  }
+
+  function guideField(key, control, fallback) {
+    if (key === 'mascot_animal') {
+      pointTo('mascot-start',control);
+      return;
+    }
+    const voice = key === 'players' && product === 'contratacao' ? 'contract_players' :
+      ['uniform_image','jersey_reference'].includes(key) ? 'shirt' : key;
+    const text = fieldPhrases[voice];
+    if (text) {
+      pointTo('field-' + voice,control,text);
+      return;
+    }
+    const label = control.closest('.guided-field')?.querySelector('.guided-label')?.textContent;
+    pointTo(fallback,control,label ? phrases[fallback] + ' ' + label + '.' : phrases[fallback]);
   }
 
   function refreshGuide() {
@@ -252,13 +331,27 @@
     const gallery = firstVisible(document, gallerySelectors[product] ||
       '#futebolVideoExamples[data-product-id="' + product + '"] [data-first-art-image-choice]');
     if (gallery) {
-      const openingGallery = !highlighted?.closest('#mascotVideoExamples, #escudo3dExamples, #futebolVideoExamples');
-      pointTo('gallery-' + product, gallery, 'Aqui estão as imagens e os vídeos ' + galleryNames[product] + '.');
-      if (openingGallery) requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (highlighted !== gallery || !visible(gallery)) return;
-        const bounds = gallery.getBoundingClientRect();
+      const section = gallery.closest('#mascotVideoExamples, #escudo3dExamples, #futebolVideoExamples');
+      const version = section.querySelector('[data-first-art-version]');
+      const openingGallery = announcedGallery !== section;
+      const description = 'Aqui estão as imagens e os vídeos ' + galleryNames[product] + '.';
+      if (openingGallery) announcedGallery = section;
+      if (version) {
+        if (openingGallery && product !== 'proximo_jogo') play('gallery-' + product);
+        const kind = section.dataset.versionKind;
+        const explicit = product === 'proximo_jogo' && nextMatchVersions[kind];
+        const variation = version.selectedOptions[0]?.textContent || '';
+        pointTo(explicit ? 'variant-' + kind : 'variant-picker',version,
+          explicit && kind === 'mask' ? explicit : 'A versão selecionada é ' + variation + '. Toque em Trocar versão, acima da imagem, para mudar.');
+      } else {
+        pointTo('gallery-' + product,gallery,description);
+      }
+      const firstControl = version || gallery;
+      if (openingGallery && !version) requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (highlighted !== firstControl || !visible(firstControl)) return;
+        const bounds = firstControl.getBoundingClientRect();
         if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
-          gallery.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+          firstControl.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
         }
       }));
       return;
@@ -272,16 +365,45 @@
     }
     const form = firstVisible(doc, '.lab-form[data-first-art-product="' + product + '"]');
     if (form) {
+      const fields = [...form.querySelectorAll('.guided-field')].filter(visible);
       const primary = firstVisible(form, '.guided-primary:not([disabled])');
+      const error = firstVisible(form,'.guided-error, .mascot-video-pending');
+      const focus = doc.activeElement;
+      const focusField = focus?.closest('.guided-field');
+      if (error) {
+        pointTo('correction',focusField && form.contains(focusField) ? focus : error,phrases.correction + ' ' + error.textContent);
+        return;
+      }
+      if (form.dataset.firstArtEditing) {
+        const field = fields.find(item => item.dataset.field === form.dataset.firstArtEditing);
+        const control = field?.contains(focus) ? focus : firstVisible(field, uploadControl + ', ' + fieldInput) || field;
+        const name = field?.querySelector('[id^="guided-"]')?.textContent;
+        pointTo('edit',control || primary,name ? 'Edite ' + name.toLocaleLowerCase('pt-BR') + '. Depois, toque em Voltar à revisão.' : phrases.edit);
+        return;
+      }
       const chooseImage = firstVisible(form, '.guided-delivery input[value="image"]:not(:checked,[disabled])');
-      const fields = form.dataset.stageKey === 'optional' ? [] : nextField(form);
-      if (fields.length && form.querySelector('.guided-fields:not([disabled])')) {
-        const [key, control] = fields;
-        pointTo(control.closest('[data-field="mascot_animal"]') ? 'mascot-start' : key, control);
+      const [fallback, control, key] = nextField(form,fields);
+      if (control && form.querySelector('.guided-fields:not([disabled])')) {
+        guideField(key,control,fallback);
+        return;
+      }
+      if (focusField && fields.includes(focusField) && focusField.dataset.firstArtRequired === 'false') {
+        const fieldKey = focusField.dataset.field;
+        guideField(fieldKey,focus,focus.matches(choiceControl) ? 'option' : focus.matches(uploadControl) ? 'upload' : 'fill');
         return;
       }
       if (hasFreeImage && chooseImage) {
         pointTo('image-v2', chooseImage.labels[0] || chooseImage);
+        return;
+      }
+      const review = firstVisible(form,'.guided-review');
+      if (review && focus !== primary) {
+        const optional = fields.length > 0 && fields.every(field => field.dataset.firstArtRequired === 'false');
+        pointTo(optional ? 'optional-review' : 'review',review,optional ? phrases.optional + ' ' + phrases.review : phrases.review);
+        return;
+      }
+      if (form.dataset.stageKey === 'optional' && fields.length && focus !== primary) {
+        pointTo('optional',fields[0]);
         return;
       }
       if (primary) {
@@ -306,7 +428,8 @@
     const doc = frame.contentDocument;
     if (!doc?.body) return;
     frameObserver.observe(doc.body, {subtree:true, childList:true, attributes:true,
-      attributeFilter:['disabled','hidden','data-step','data-stage-key']});
+      attributeFilter:['disabled','hidden','aria-checked','data-step','data-stage-key','data-first-art-editing','data-first-art-photo']});
+    doc.addEventListener('focusin',scheduleGuide);
     doc.addEventListener('click', () => {
       if (product) unlockAudio();
       scheduleGuide();
@@ -360,6 +483,9 @@
     childList:true, subtree:true, attributes:true, attributeFilter:['hidden']
   });
   frame.addEventListener('load', bindFrame);
+  document.addEventListener('change',event => {
+    if (event.target.matches('select[data-first-art-version]')) scheduleGuide();
+  });
   bindFrame();
   window.addEventListener('focus', () => { if (currentAudio) unlockAudio(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && currentAudio) unlockAudio(); });

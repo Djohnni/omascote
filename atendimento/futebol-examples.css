@@ -4,8 +4,11 @@
 .futebol-models h2 {margin:0 0 8px;font-size:24px;color:#123d28;}
 .futebol-models p {margin:0 0 18px;color:#42614e;line-height:1.5;}
 .futebol-models .escudoExamples__close {border:1px solid #c8dacf;border-radius:50%;background:#fff;color:#123d28;min-width:44px;height:44px;font-size:26px;cursor:pointer;}
-.futebol-models__version {display:block;margin:0 0 20px;font-weight:650;}
-.futebol-models select {display:block;box-sizing:border-box;width:100%;margin-top:8px;padding:12px;border:1px solid #c8dacf;border-radius:8px;background:#fff;color:#123d28;font:inherit;}
+.futebol-models__version {display:block;position:relative;margin:0 0 20px;font-weight:750;}
+.futebol-models__version-label {display:block;margin-bottom:6px;color:#123d28;font-size:15px;}
+.futebol-models__version::after {content:"";position:absolute;right:18px;bottom:23px;width:9px;height:9px;border:solid #105e35;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none;}
+.futebol-models select[data-first-art-version] {appearance:none;display:block;box-sizing:border-box;width:100%;min-height:54px;margin:0;padding:12px 42px 12px 14px;border:2px solid #168747;border-radius:10px;background:#ebf8ee;color:#123d28;font:inherit;text-align:left;cursor:pointer;}
+.futebol-models select[data-first-art-version]:hover {background:#dff2e4;}
 .futebol-models .modelos {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;}
 .futebol-models .escudoExamples__card {min-width:0;padding:14px;border:1px solid #d3e3da;border-radius:18px;background:#fff;display:flex;flex-direction:column;}
 .futebol-models .escudoExamples__card h3 {margin:0 0 4px;color:#123d28;font-size:18px;}

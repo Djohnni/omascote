@@ -61,6 +61,7 @@
     const imagePriceContent = h('span',{className:imagePrice === 'GRÁTIS' ? 'imagePrice--free' : undefined},imagePrice);
     const preparedVideo = videoSelected && selectedVideo.orderEnabled !== true;
     const [error, setError] = React.useState('');
+    const [editingField, setEditingField] = React.useState('');
     const [sportsOpen, setSportsOpen] = React.useState(false);
     const container = React.useRef(null);
     const submitLock = React.useRef(false);
@@ -121,12 +122,17 @@
     function focusField(key) {
       requestAnimationFrame(() => {
         const field = container.current?.querySelector(`[data-field="${key}"]`);
-        (field?.querySelector('input:not([type="file"]), textarea, [role="radio"], summary') || field)?.focus();
+        (field?.querySelector('input:not([type="file"]), textarea, [role="radio"], .upload-button, summary') || field)?.focus();
       });
     }
-    function navigate(next) {
+    function navigate(next, editKey = '') {
       setError('');
+      setEditingField(editKey);
       setStep(next);
+      if (editKey) {
+        focusField(editKey);
+        return;
+      }
       requestAnimationFrame(() => {
         container.current?.querySelector('.guided-title')?.focus();
         notify({type:'omascote-chat:guided-scroll'});
@@ -135,6 +141,18 @@
     function issuesFor(group) {
       return props.validate(draft).filter(issue => group.some(field => issue.includes(field.label)) ||
         (group.some(field => field.key === 'other_sport') && issue === 'Informe o nome da modalidade.'));
+    }
+    function finishEditing() {
+      const index = groups.findIndex(group => issuesFor(group.fields).length);
+      if (index < 0) {
+        navigate(total);
+        return;
+      }
+      const group = groups[index];
+      const issue = issuesFor(group.fields)[0];
+      const field = group.fields.find(item => issue.includes(item.label)) || group.fields[0];
+      navigate(index + 1,field.key);
+      setError(issue);
     }
     function next() {
       const group = currentFields;
@@ -174,7 +192,8 @@
       if (field.key === 'sport' && !sportsOpen) {
         visibleField = {...field, options:field.options.filter(option => ['Futebol','Futsal','Vôlei',draft.values.sport].includes(option))};
       }
-      return h('div', {className:`guided-field${needsUpload(field) ? ' guided-upload-pending' : ''}`, 'data-field':field.key, key:field.key, tabIndex:-1},
+      return h('div', {className:`guided-field${needsUpload(field) ? ' guided-upload-pending' : ''}`, 'data-field':field.key, key:field.key, tabIndex:-1,
+        'data-first-art-required':isOptional(field) ? 'false' : 'true'},
         h('div', {className:'guided-label', id:`guided-label-${field.key}`}, optionalLocal ? 'Local da imagem (opcional)' : labels[field.key] || field.label),
         field.hint && ['sport_context'].includes(field.key) ? h('p', {className:'guided-hint'}, field.hint) : null,
         h('div', {role:'group', 'aria-labelledby':`guided-label-${field.key}`}, accessibleUpload(props.renderField(visibleField))),
@@ -212,7 +231,7 @@
     }
     const shield = draft.files.find(file => file.field === 'team_crest');
     return h('section', {className:'lab-form guided-mascot', 'data-step':step, 'data-first-art-product':draft.flow,
-      'data-stage-key':step === total ? 'final' : current.key,'data-final':String(step === total),
+      'data-first-art-editing':editingField || undefined,'data-stage-key':step === total ? 'final' : current.key,'data-final':String(step === total),
       'aria-label':'Informações para Mascote do Time', ref:container},
       h('div', {className:'guided-progress', role:'progressbar', 'aria-label':'Etapas do pedido',
         style:{gridTemplateColumns:`repeat(${total},minmax(0,1fr))`},
@@ -228,7 +247,7 @@
       draft.stage !== 'collect' ? h('div', {className:'lab-submit-status', role:'status'}, 'Enviando pedido…') :
       h('fieldset', {className:'guided-fields', disabled:props.busy},
         currentFields.map(field),
-        step === total ? h(React.Fragment, null,
+        step === total && !editingField ? h(React.Fragment, null,
           h('fieldset', {className:'guided-delivery', 'aria-label':'Como você quer receber?'},
             gallery() ? h(React.Fragment, null,
               h('p', null, videoSelected ? `Imagem + vídeo · ${selectedVideo.name}` : 'Somente imagem',
@@ -245,13 +264,16 @@
           h('div', {className:'guided-review'},
             h('span', null, [draft.values.mascot_animal, draft.values.sport === 'Outro esporte'
               ? draft.values.other_sport : draft.values.sport].filter(Boolean).join(' · ')),
-            h('button', {type:'button', className:'guided-text-button', onClick:()=>navigate(1)}, 'Editar'),
+            h('button', {type:'button', className:'guided-text-button', 'aria-label':'Editar mascote e esporte',
+              onClick:()=>navigate(1,'mascot_animal')}, 'Editar'),
             shield ? h('div', {className:'guided-review-shield'},
               h('img', {src:shield.url, alt:'Escudo enviado', width:36, height:36}),
               h('span', null, '✓ Escudo'),
-              h('button', {type:'button', className:'guided-text-button', 'aria-label':'Editar escudo', onClick:()=>navigate(2)}, 'Editar')) : null),
+              h('button', {type:'button', className:'guided-text-button', 'aria-label':'Editar escudo',
+                onClick:()=>navigate(2,'team_crest')}, 'Editar')) : null),
           null) : null,
-        step !== total && error ? h('p', {className:'guided-error', role:'alert'}, error) : null,
+        (step !== total || editingField) && error ? h('p', {className:'guided-error', role:'alert'}, error) : null,
+        editingField ? h('button',{type:'button',className:'guided-primary',disabled:props.busy,onClick:finishEditing},'Voltar à revisão →') :
         step !== total ? h('button', {type:'button', className:`guided-primary${uploadPending ? ' guided-continue-pending' : ''}`, disabled:props.busy,
           'aria-label':'Continuar', onClick:next}, 'Continuar →') : null),
       h('button', {type:'button', className:'guided-help', disabled:props.busy,

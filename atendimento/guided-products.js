@@ -56,7 +56,7 @@
   function PlayerFields({react:React, value, change, disabled,contract=false,defaults={}}) {
     const h = React.createElement, rows = playerRows(value,contract,defaults);
     const container = React.useRef(null);
-    const columns = contract ? [[0,'Nome'],[2,'Número (opcional)'],[1,'Posição (opcional)']] :
+    const columns = contract ? [[0,'Nome'],[2,'Número (opcional)'],[1,'Posição']] :
       [[0,'Nome'],[1,'Posição (opcional)'],[2,'Número (opcional)']];
     function save(next) {
       change(next.map(row => (contract ? [row[0],row[1],row[3],row[4],row[2]] : row).join('|')).join('\n'));
@@ -75,7 +75,7 @@
       rows.map((row, index) => h('fieldset', {key:index, disabled},
         h('legend', {className:rows.length === 1 ? 'sr-only' : undefined}, 'Atleta ' + (index + 1)),
         columns.map(([column,label]) => h('label', {key:column}, label,
-          h('input', {type:'text', value:row[column], required:column === 0,
+          h('input', {type:'text', value:row[column], required:column === 0 || (contract && column === 1),
             inputMode:column === 2 ? 'numeric' : undefined,
             onChange:event => edit(index, column, event.target.value)}))))),
       h('div', {className:'player-crest-actions'},
@@ -179,6 +179,7 @@
     const [delivery,setDelivery] = React.useState(saved?.delivery ||
       (draft.values.delivery_mode === 'image_video' ? 'image_video' : 'image'));
     const [error,setError] = React.useState('');
+    const [editingField,setEditingField] = React.useState('');
     const [sportsOpen,setSportsOpen] = React.useState(false);
     const container = React.useRef(null), submitLock = React.useRef(false);
     const lastRank = React.useRef(saved?.rank || 0);
@@ -236,13 +237,20 @@
     function focusField(key) {
       requestAnimationFrame(() => {
         const field = container.current?.querySelector(`[data-field="${key}"]`);
-        (field?.querySelector('input:not([type="file"]),textarea,[role="radio"],[tabindex="0"]') || field)?.focus();
+        const photo = key === 'photo_mode' && ['Mascote','Jogador','Time'].includes(draft.values.photo_mode)
+          ? field?.querySelector(`label:has(input[aria-label="Adicionar foto: ${draft.values.photo_mode}"])`) : null;
+        (photo || field?.querySelector('input:not([type="file"]),textarea,[role="radio"],select,[tabindex="0"],button') || field)?.focus();
       });
     }
-    function navigate(key) {
+    function navigate(key, editKey = '') {
       if (props.busy) return;
       setError('');
+      setEditingField(editKey);
       setStageKey(key);
+      if (editKey) {
+        focusField(editKey);
+        return;
+      }
       requestAnimationFrame(() => {
         container.current?.querySelector('.guided-title')?.focus();
         notify({type:'omascote-chat:guided-scroll'});
@@ -265,6 +273,17 @@
     function blockingIssues() {
       // Artwork date/time is free text; the original validator still checks required fields.
       return props.validate(draft);
+    }
+    function finishEditing() {
+      const issues = blockingIssues();
+      const invalid = groups.find(group => group.fields.some(field => issues.some(issue => issueKey(issue) === field.key)));
+      if (invalid) {
+        const issue = issues.find(message => invalid.fields.some(field => issueKey(message) === field.key));
+        navigate(invalid.id,issueKey(issue));
+        setError(issue);
+        return;
+      }
+      navigate(groups.at(-1).id);
     }
     function next() {
       if (props.busy || !current) return;
@@ -372,7 +391,8 @@
       const hint = draft.flow === 'jogador_escudo' && field.key === 'player_photos' && playerRows(draft.values.players).length > 1
         ? 'Envie as fotos na mesma ordem dos atletas.' : field.hint;
       const hideLabel = ['contract-athlete','mascot-shirt'].includes(field.presentationPart);
-      return h('div',{className:'guided-field','data-field':field.key,key:field.key,tabIndex:-1},
+      return h('div',{className:'guided-field','data-field':field.key,key:field.key,tabIndex:-1,
+        'data-first-art-required':field.required ? 'true' : 'false'},
         h('div',{className:hideLabel ? 'sr-only' : 'guided-label',id:`guided-product-label-${field.key}`},shortLabel(field)),
         needsHint && hint ? h('p',{className:'guided-hint'},hint) : null,
         h('div',{role:'group','aria-labelledby':`guided-product-label-${field.key}`},accessibleUpload(originalPart(visible), uploadLabel)),
@@ -421,17 +441,18 @@
                 h('div',{key:index},[name.trim(),position.trim(),number.trim() && 'Nº ' + number.trim(),announcement,
                   jersey && 'Camiseta: ' + jersey].filter(Boolean).join(' · '))) : h('span',null,value)),
           h('button',{type:'button',className:'guided-text-button','aria-label':`Editar ${shortLabel(item)}`,
-            onClick:()=>navigate(group.id)},'Editar'));
+            onClick:()=>navigate(group.id,related)},'Editar'));
       }).filter(Boolean);
       return h('div',{className:'guided-review','aria-label':'Revisão do pedido'},
         h('h3',null,'Revisão'),...rows);
     }
     const problem = error; // Backend/upload failures keep their original form-error outside this presentation.
+    const action = editingField ? 'Voltar à revisão' : isLast ? 'Enviar pedido' : 'Continuar';
     const button = h('button',{type:'button',className:'guided-primary',disabled:props.busy,
-      'aria-label':isLast ? 'Enviar pedido' : 'Continuar',onClick:isLast ? send : next},
-      isLast ? 'Enviar pedido →' : 'Continuar →');
+      'aria-label':action,onClick:editingField ? finishEditing : isLast ? send : next},action + ' →');
     return h('section',{className:'lab-form guided-product','data-step':step,'data-stage-key':effectiveKey,
-      'data-first-art-product':draft.flow,
+      'data-first-art-product':draft.flow,'data-first-art-editing':editingField || undefined,
+      'data-first-art-photo':draft.values.photo_mode,
       'data-final':String(isLast),'aria-label':`Informações para ${props.product.name}`,ref:container},
       h('div',{className:'guided-progress',role:'progressbar','aria-label':'Etapas do pedido',
         'aria-valuemin':0,'aria-valuemax':total,'aria-valuenow':step,'aria-valuetext':`Etapa ${step} de ${total}`,
@@ -447,7 +468,7 @@
         h('fieldset',{className:'guided-fields',disabled:props.busy},
           current?.fields.map(field),isLast ? deliveryOptions() : null,
           problem ? h('p',{className:'guided-error',role:'alert'},problem) : null,
-          button,isLast ? h(PurchaseSafety,{React}) : null,isLast ? review() : null),
+          button,isLast && !editingField ? h(PurchaseSafety,{React}) : null,isLast && !editingField ? review() : null),
       h('button',{type:'button',className:'guided-help',disabled:props.busy,
         onClick:()=>notify({type:'omascote-chat:guided-help'})},'Ajuda'));
   }
