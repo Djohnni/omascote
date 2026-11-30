@@ -55,7 +55,7 @@
     const summary = account?.tester_image_bonus;
     const granted = isGranted(summary);
     const count = remaining(summary);
-    if (signup) signup.hidden = granted;
+    if (signup) signup.hidden = granted || (!account && Boolean(token()));
     banner.hidden = !granted;
     banner.querySelector('[data-tester-remaining]').textContent = count + (count === 1 ? ' arte grátis' : ' artes grátis');
     node('[data-tester-account-summary]').hidden = !granted;

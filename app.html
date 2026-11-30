@@ -77,7 +77,7 @@
   <script defer src="/mascot-video-options.js?v=20261007-correct-preview-mapping"></script>
   <script defer src="/mascot-video-examples.js?v=20261126-gratis-video-1"></script>
   <link rel="stylesheet" href="/tester-image-bonus.css?v=20261122-selo-direita-2">
-  <script defer src="/tester-image-bonus.js?v=20261130-bonus-galeria-1"></script>
+  <script defer src="/tester-image-bonus.js?v=20261130-bonus-carregamento-1"></script>
   <link rel="stylesheet" href="/admin-orders.css?v=20261126-admin-pedidos-1">
   <script defer src="/admin-orders.js?v=20261126-admin-pedidos-1"></script>
   <link rel="stylesheet" href="/social-browser-help.css?v=20261126-google-topo-5">
@@ -15758,7 +15758,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
     <header class="vitrineHeader" aria-label="O Mascote">
       <button type="button" class="vitrineBrand" data-vitrine-home aria-label="O Mascote — início">O Mascote<svg class="vitrineCrown" viewBox="0 0 30 22" fill="currentColor" aria-hidden="true"><path d="M3 7l5 4 7-8 7 8 5-4-3 12H6Z"/><circle cx="3" cy="5" r="2"/><circle cx="15" cy="2" r="2"/><circle cx="27" cy="5" r="2"/></svg></button>
       <nav aria-label="Conta e ajuda">
-        <button type="button" class="vitrinePromo" data-vitrine-login onclick="if(token){abrirMinhaContaPeloAtendimento();}else{fecharAtendimentoIntegrado();abrirLoginVisitanteModal();}">Ganhe 2 artes grátis</button>
+        <button type="button" class="vitrinePromo" data-vitrine-login hidden onclick="if(token){abrirMinhaContaPeloAtendimento();}else{fecharAtendimentoIntegrado();abrirLoginVisitanteModal();}">Ganhe 2 artes grátis</button>
         <button type="button" class="vitrinePromo" data-vitrine-orders>Meus pedidos</button>
         <button type="button" class="vitrinePromo vitrineFirstArt" id="firstArtStart" aria-haspopup="dialog">Ajuda na primeira arte</button>
       </nav>
@@ -19025,6 +19025,8 @@ function ia4LimparSessaoInvalida(out, options = {}){
   }catch(e){}
 
   token = "";
+  window.omascoteTesterAccount = null;
+  window.OmascoteTesterBonus?.clear();
   try{ if(typeof pararPollingSaldoPix === "function") pararPollingSaldoPix(); }catch(e){}
   try{ if(typeof limparEstadoPlanoSemanal === "function") limparEstadoPlanoSemanal(); }catch(e){}
   document.body.classList.add("visitanteNaoLogado");

@@ -416,6 +416,7 @@ async function run() {
 
   async function verifyHeader(page) {
     const header = page.locator('.vitrineHeader');
+    await header.locator('[data-vitrine-login]').waitFor();
     assert.deepEqual(await header.locator('nav button').allTextContents(), [
       'Ganhe 2 artes grátis','Meus pedidos','Ajuda na primeira arte'
     ]);
@@ -498,7 +499,26 @@ async function run() {
     });
     await withPage({width:1440,session:true,bonus:{...activeBonus,remaining:0}}, async ({page,start,picker}) => {
       await page.locator('#testerImageBonusBanner').getByText('0 artes grátis',{exact:true}).waitFor();
-      await page.locator('[data-vitrine-login]').waitFor({state:'hidden'});
+      const signup = page.locator('[data-vitrine-login]');
+      await signup.waitFor({state:'hidden'});
+      const accountUrl = 'https://api.omascote.com.br/me';
+      let resumeAccountRequest;
+      const accountResponseGate = new Promise(resolve => { resumeAccountRequest = resolve; });
+      await page.route(accountUrl, async route => {
+        await accountResponseGate;
+        await route.fallback();
+      });
+      try {
+        const pendingAccountRequest = page.waitForRequest(accountUrl);
+        await page.reload({waitUntil:'domcontentloaded'});
+        await pendingAccountRequest;
+        await page.waitForFunction(() => Boolean(window.OmascoteTesterBonus));
+        assert.equal(await signup.isVisible(),false);
+      } finally {
+        resumeAccountRequest();
+      }
+      await page.locator('#testerImageBonusBanner').getByText('0 artes grátis',{exact:true}).waitFor();
+      assert.equal(await signup.isVisible(),false);
       await page.getByRole('button',{name:'Meus pedidos',exact:true}).waitFor();
       await start.click();
       await picker.waitFor();
