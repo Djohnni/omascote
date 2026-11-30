@@ -41,13 +41,13 @@ async function run() {
   const origin = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch({channel:'chrome',headless:true});
 
-  async function withPage({width, session, bonus, useCatalog = false, url = '/app.html'}, steps) {
+  async function withPage({width, session, bonus, useCatalog = false, url = '/app.html', userAgent}, steps) {
     let state = structuredClone(initialState);
     let signedIn = false;
     let uploadId = 0;
     const played = [], errors = [], orders = [];
     const context = await browser.newContext({
-      viewport:{width,height:850}, reducedMotion:'reduce',
+      viewport:{width,height:850}, reducedMotion:'reduce', userAgent,
       ...(width < 600 ? {isMobile:true,hasTouch:true} : {})
     });
     try {
@@ -420,10 +420,10 @@ async function run() {
     assert.deepEqual(await header.locator('nav button').allTextContents(), [
       'Ganhe 2 artes grátis','Meus pedidos','Ajuda na primeira arte'
     ]);
-    const [signup,orders,help,title] = await header.evaluate(element => {
-      const buttonSelectors = ['[data-vitrine-login]','[data-vitrine-orders]','#firstArtStart'];
+    const [brand,signup,orders,help,hero,title] = await header.evaluate(element => {
+      const buttonSelectors = ['.vitrineBrand','[data-vitrine-login]','[data-vitrine-orders]','#firstArtStart'];
       const buttons = buttonSelectors.map(selector => element.querySelector(selector));
-      return [...buttons,document.querySelector('.vitrineHero h1')].map(node => {
+      return [...buttons,document.querySelector('.vitrineHero'),document.querySelector('.vitrineHero h1')].map(node => {
         const {top,bottom,left,width,height} = node.getBoundingClientRect();
         const style = getComputedStyle(node);
         return {top,bottom,left,width,height,appearance:[
@@ -432,6 +432,17 @@ async function run() {
         ]};
       });
     });
+    if (page.viewportSize().width <= 600) {
+      assert.ok(brand.left + brand.width <= orders.left && brand.top < orders.bottom && orders.top < brand.bottom);
+      assert.ok(orders.bottom <= signup.top && signup.bottom <= help.top && help.bottom <= hero.top && hero.top < title.top);
+      assert.equal(signup.left,hero.left);
+      assert.equal(signup.width,hero.width);
+      assert.equal(signup.appearance[3],'rgb(255, 255, 255)');
+      assert.equal(signup.appearance[4],'rgb(0, 115, 61)');
+      assert.ok(signup.height >= 48 && help.height >= 44);
+      await page.getByRole('button',{name:'Ver exemplos',exact:true}).waitFor();
+      return;
+    }
     assert.ok(signup.bottom <= orders.top && orders.bottom <= help.top && help.bottom < title.top,
       `header buttons stack above the title at ${page.viewportSize().width}px`);
     for (const button of [orders,help]) {
@@ -446,6 +457,33 @@ async function run() {
     for (const width of [390,768,1440]) {
       await withPage({width,useCatalog:true}, ({page}) => compareGalleryStyles(page));
     }
+    const instagram = 'Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36 Chrome/132.0.0.0 Mobile Safari/537.36 Instagram 355 Android';
+    await withPage({width:360,userAgent:instagram}, async ({page,start}) => {
+      await verifyHeader(page);
+      assert.equal(await page.locator('#ia4WebviewNotice').isVisible(),false);
+      const signup = page.getByRole('button',{name:'Ganhe 2 artes grátis',exact:true});
+      let resumeBonusScript;
+      const bonusScriptGate = new Promise(resolve => { resumeBonusScript = resolve; });
+      await page.route('**/tester-image-bonus.js?*', async route => {
+        await bonusScriptGate;
+        await route.continue();
+      });
+      try {
+        await page.reload({waitUntil:'commit'});
+        await signup.waitFor();
+        assert.equal(await page.evaluate(() => Boolean(window.OmascoteTesterBonus)),false);
+        await signup.click();
+      } finally { resumeBonusScript(); }
+      const login = page.locator('#authVisitanteModal');
+      await login.getByRole('link',{name:'Entre com o Google',exact:true}).waitFor();
+      await page.waitForFunction(() => window.dataLayer.some(event => event[1] === 'campanha_oferta'));
+      assert.equal(await page.evaluate(() => window.dataLayer.filter(event => event[1] === 'campanha_oferta').length),1);
+      await login.locator('.modalClose').click();
+      await start.click();
+      await login.getByText('Clique no som para ouvir',{exact:true}).waitFor();
+      await login.getByRole('button',{name:'Ouvir instrução'}).waitFor();
+      console.log('PASS vitrine móvel no Instagram, oferta imediata, rastreamento e login com áudio');
+    });
     await withPage({width:390}, async ({page,start,picker,played,signIn}) => {
       await verifyHeader(page);
       await start.click();

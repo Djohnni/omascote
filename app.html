@@ -76,14 +76,14 @@
   <link rel="stylesheet" href="/atendimento/futebol-examples.css?v=20261130-galerias-1">
   <script defer src="/mascot-video-options.js?v=20261007-correct-preview-mapping"></script>
   <script defer src="/mascot-video-examples.js?v=20261130-campanha-1"></script>
-  <link rel="stylesheet" href="/tester-image-bonus.css?v=20261122-selo-direita-2">
+  <link rel="stylesheet" href="/tester-image-bonus.css?v=20261130-vitrine-mobile-1">
   <script defer src="/tester-image-bonus.js?v=20261130-bonus-carregamento-1"></script>
   <link rel="stylesheet" href="/admin-orders.css?v=20261126-admin-pedidos-1">
   <script defer src="/admin-orders.js?v=20261130-campanha-1"></script>
-  <link rel="stylesheet" href="/social-browser-help.css?v=20261126-google-topo-5">
-  <script defer src="/campaign-analytics.js?v=20261130-campanha-1"></script>
+  <link rel="stylesheet" href="/social-browser-help.css?v=20261130-vitrine-mobile-1">
+  <script defer src="/campaign-analytics.js?v=20261130-vitrine-mobile-1"></script>
   <script defer src="/social-browser-help.js?v=20261130-campanha-1"></script>
-  <link rel="stylesheet" href="/vitrine-chat.css?v=20261130-bonus-galeria-1">
+  <link rel="stylesheet" href="/vitrine-chat.css?v=20261130-vitrine-mobile-1">
   <link rel="stylesheet" href="/product-gallery.css?v=20261130-galerias-1">
   <script defer src="/vitrine-chat.js?v=20261130-campanha-1"></script>
   <script defer src="/first-art.js?v=20261130-campanha-1"></script>
@@ -15759,16 +15759,47 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
     <header class="vitrineHeader" aria-label="O Mascote">
       <button type="button" class="vitrineBrand" data-vitrine-home aria-label="O Mascote — início">O Mascote<svg class="vitrineCrown" viewBox="0 0 30 22" fill="currentColor" aria-hidden="true"><path d="M3 7l5 4 7-8 7 8 5-4-3 12H6Z"/><circle cx="3" cy="5" r="2"/><circle cx="15" cy="2" r="2"/><circle cx="27" cy="5" r="2"/></svg></button>
       <nav aria-label="Conta e ajuda">
-        <button type="button" class="vitrinePromo" data-vitrine-login hidden onclick="if(token){abrirMinhaContaPeloAtendimento();}else{fecharAtendimentoIntegrado();abrirLoginVisitanteModal();}">Ganhe 2 artes grátis</button>
+        <button type="button" class="vitrinePromo" data-vitrine-login hidden>Ganhe 2 artes grátis</button>
         <button type="button" class="vitrinePromo" data-vitrine-orders>Meus pedidos</button>
         <button type="button" class="vitrinePromo vitrineFirstArt" id="firstArtStart" aria-haspopup="dialog">Ajuda na primeira arte</button>
       </nav>
     </header>
+    <script>
+      (() => {
+        const offer = document.querySelector('.vitrineHeader [data-vitrine-login]');
+        let ready = false;
+        let pendingClick;
+        try {
+          if (!localStorage.getItem('omascote_token')) offer.hidden = false;
+        } catch {}
+        function openOffer(trusted) {
+          if (offer.hidden) return;
+          if (trusted) {
+            window.OmascoteCampaign?.action('oferta');
+            window.OmascoteCampaign?.track('oferta');
+          }
+          if (token) {
+            abrirMinhaContaPeloAtendimento();
+          } else {
+            fecharAtendimentoIntegrado();
+            abrirLoginVisitanteModal();
+          }
+        }
+        offer.addEventListener('click', event => {
+          if (ready) openOffer(event.isTrusted);
+          else pendingClick = Boolean(pendingClick || event.isTrusted);
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+          ready = true;
+          if (pendingClick !== undefined) openOffer(pendingClick);
+        }, {once:true});
+      })();
+    </script>
     <section class="vitrineHome" id="vitrineHome" aria-labelledby="vitrineMascotTitle">
       <div class="vitrineHero">
         <div class="vitrineHero__copy">
           <h1 id="vitrineMascotTitle">Mascote<br>do Time</h1>
-          <button type="button" class="vitrinePrimary" data-vitrine-product="mascote_uniforme">Ver imagem e 3 vídeos do mascote <span aria-hidden="true">→</span></button>
+          <button type="button" class="vitrinePrimary" data-vitrine-product="mascote_uniforme"><span class="vitrineHeroLabel">Ver imagem e 3 vídeos do mascote</span><span class="vitrineHeroLabelMobile">Ver exemplos</span><span aria-hidden="true">→</span></button>
         </div>
         <picture style="display:contents"><source type="image/avif" srcset="/media/vitrine/estadio-fundo-vitrine-20261002.avif"><img class="vitrineHero__backdrop" src="/media/vitrine/estadio-fundo-vitrine-20261001.webp" width="1200" height="800" fetchpriority="high" alt="" aria-hidden="true"></picture>
         <picture style="display:contents"><source type="image/avif" srcset="/media/vitrine/mascote-lobos-recorte-20261002.avif"><img class="vitrineHero__image" src="/media/vitrine/mascote-lobos-recorte-20261001.webp" width="720" height="1279" fetchpriority="high" alt="Mascote lobo do Lobos da Serra com o uniforme e o escudo do time"></picture>

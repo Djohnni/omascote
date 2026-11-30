@@ -169,9 +169,8 @@
     if (!event.isTrusted || !(event.target instanceof Element)) return;
     const button = event.target.closest('button, a, select, summary');
     if (!button || button.disabled) return;
-    if (button.matches('[data-vitrine-login]')) {
-      action('oferta'); track('oferta');
-    } else if (button.id === 'firstArtStart') {
+    if (button.matches('[data-vitrine-login]')) return; // The early button handler also sees clicks before this script loads.
+    if (button.id === 'firstArtStart') {
       action('ajuda'); track('ajuda');
     } else if (button.matches('[data-vitrine-chat],[data-vitrine-options],[data-vitrine-orders]')) {
       action(button.matches('[data-vitrine-orders]') ? 'pedidos' : 'atendimento');
