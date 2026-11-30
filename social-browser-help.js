@@ -35,12 +35,12 @@
     while (node && node !== message) { const next = node.nextSibling; manual.append(node); node = next; }
   }
   let primary = true;
-  let updateWebviewLink;
+  let updateWebviewHelp;
   function prepare(options = {}) {
     primary = options.primary !== false;
     modal.classList.toggle('socialGoogleFirst', primary);
     details.open = !primary;
-    updateWebviewLink?.(options.firstArt === true);
+    updateWebviewHelp?.(options.firstArt === true);
     if (primary) modal.querySelector('.modalCard')?.setAttribute('aria-label', 'Cadastro com Google');
     else modal.querySelector('.modalCard')?.setAttribute('aria-label', 'Entrar ou criar conta');
   }
@@ -71,18 +71,20 @@
     const title = make('strong', headline, 'socialSignupTitle'); title.tabIndex = -1;
     const actions = make('div', '', 'socialSignupActions');
     const link = make('a', 'Entre com o Google', 'googleLoginWebviewOpen'); link.rel = 'noopener';
+    const modalNote = note();
     const destination = () => ia4DestinoContinuarSeguro(direct);
-    updateWebviewLink = firstArt => {
+    updateWebviewHelp = firstArt => {
       if (firstArt) direct.searchParams.set('primeira_arte', '1');
       else direct.searchParams.delete('primeira_arte');
+      modalNote.firstElementChild.textContent = firstArt ? 'Clique no som para ouvir' : explanation;
       const external = destination();
       link.href = environment.sistema === 'android' ? ia4IntentChromeParaUrl(external) : external.href;
     };
-    updateWebviewLink(false);
+    updateWebviewHelp(false);
     if (environment.sistema !== 'android') link.target = '_blank';
     const copy = make('button', 'Copiar link'); copy.type = 'button';
     const status = make('small', '', 'socialSignupStatus'); status.setAttribute('role', 'status');
-    actions.append(link, copy); box.append(title, actions, note(), footer(), status); googleBox.before(box);
+    actions.append(link, copy); box.append(title, actions, modalNote, footer(), status); googleBox.before(box);
     link.addEventListener('click', async event => {
       try { ia4Evento('abriu_navegador_externo_login', { aplicativo:environment.appSocial }); } catch (_) {}
       if (!localStorage.getItem('omascote_token')) return;
