@@ -12,7 +12,7 @@
   const dialog = document.createElement('dialog');
   dialog.id = 'adminOrdersDialog'; dialog.className = 'adminOrdersDialog'; dialog.setAttribute('aria-labelledby', 'adminOrdersTitle');
   dialog.innerHTML = `
-    <header class="adminOrdersHeader"><div><span>ACESSO DO ADMINISTRADOR</span><h2 id="adminOrdersTitle">Clientes e imagens</h2><p>Acompanhe os pedidos do site e da nuvem.</p></div><button type="button" data-admin-close>Fechar</button></header>
+    <header class="adminOrdersHeader"><div><span>ACESSO DO ADMINISTRADOR</span><h2 id="adminOrdersTitle">Clientes e imagens</h2><p>Acompanhe os pedidos do site e da nuvem.</p><a href="/campaign-dashboard.html">Análise de campanhas</a></div><button type="button" data-admin-close>Fechar</button></header>
     <div class="adminOrdersBody">
       <form class="adminOrdersFilters">
         <label>De<input type="date" name="desde" required></label><label>Até<input type="date" name="ate" required></label>

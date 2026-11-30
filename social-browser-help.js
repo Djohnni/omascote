@@ -72,7 +72,8 @@
     const actions = make('div', '', 'socialSignupActions');
     const link = make('a', 'Entre com o Google', 'googleLoginWebviewOpen'); link.rel = 'noopener';
     const modalNote = note();
-    const destination = () => ia4DestinoContinuarSeguro(direct);
+    const measuredDestination = () => window.OmascoteCampaign?.handoff(direct) || direct;
+    const destination = () => ia4DestinoContinuarSeguro(measuredDestination());
     updateWebviewHelp = firstArt => {
       if (firstArt) direct.searchParams.set('primeira_arte', '1');
       else direct.searchParams.delete('primeira_arte');
@@ -86,19 +87,24 @@
     const status = make('small', '', 'socialSignupStatus'); status.setAttribute('role', 'status');
     actions.append(link, copy); box.append(title, actions, modalNote, footer(), status); googleBox.before(box);
     link.addEventListener('click', async event => {
+      window.OmascoteCampaign?.action('google');
+      window.OmascoteCampaign?.track('navegador_saida',{alvo:'login'}, {immediate:true});
       try { ia4Evento('abriu_navegador_externo_login', { aplicativo:environment.appSocial }); } catch (_) {}
       if (!localStorage.getItem('omascote_token')) return;
       event.preventDefault();
-      const handoff = await ia4CriarBrowserHandoff(direct);
-      ia4NavegarParaDestinoExterno(handoff.ok ? handoff.destino : direct);
+      const target = measuredDestination();
+      const handoff = await ia4CriarBrowserHandoff(target);
+      ia4NavegarParaDestinoExterno(handoff.ok ? handoff.destino : target);
     });
     copy.addEventListener('click', async () => {
       let target = destination();
+      window.OmascoteCampaign?.action('copiar_link');
       if (localStorage.getItem('omascote_token')) {
-        const handoff = await ia4CriarBrowserHandoff(direct);
+        const handoff = await ia4CriarBrowserHandoff(measuredDestination());
         if (handoff.ok) target = handoff.destino;
       }
       const copied = await ia4CopiarTextoSeguro(target.href);
+      if (copied) window.OmascoteCampaign?.track('link_copiado',{alvo:'login'});
       status.textContent = copied ? 'Link copiado.' : 'Não foi possível copiar o link. Tente novamente.';
       try { ia4Evento('copiou_link_login_externo', { aplicativo:environment.appSocial, sucesso:copied }); } catch (_) {}
     });

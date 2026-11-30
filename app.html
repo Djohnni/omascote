@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="pt-br" translate="no">
 <head>
-  <!-- Google tag carregado com atraso para não travar a primeira tela -->
+  <!-- Google tag assíncrona, após a preparação da atribuição da visita. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
 
-  setTimeout(()=>{
+  document.addEventListener("DOMContentLoaded", ()=>{
     if(document.querySelector('meta[name="omascote-environment"]')?.content === "local-real") return;
     const s = document.createElement("script");
     s.async = true;
@@ -17,7 +17,7 @@
     gtag("config", "G-98RSV0WJ0J");
     window.OmascoteAnalyticsReady = true;
     window.dispatchEvent(new Event("omascote:analytics-ready"));
-  }, 3500);
+  }, {once:true});
 </script>
   <meta name="google" content="notranslate">
   <meta name="robots" content="index, follow">
@@ -71,22 +71,23 @@
   <link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
   <link rel="stylesheet" href="./radar-amistosos/radar-live.css">
   <link rel="stylesheet" href="/escudo3d-examples.css?v=20261130-galerias-1">
-  <script defer src="/escudo3d-examples.js?v=20261001"></script>
+  <script defer src="/escudo3d-examples.js?v=20261130-campanha-1"></script>
   <link rel="stylesheet" href="/mascot-video-examples.css?v=20261130-galerias-1">
   <link rel="stylesheet" href="/atendimento/futebol-examples.css?v=20261130-galerias-1">
   <script defer src="/mascot-video-options.js?v=20261007-correct-preview-mapping"></script>
-  <script defer src="/mascot-video-examples.js?v=20261126-gratis-video-1"></script>
+  <script defer src="/mascot-video-examples.js?v=20261130-campanha-1"></script>
   <link rel="stylesheet" href="/tester-image-bonus.css?v=20261122-selo-direita-2">
   <script defer src="/tester-image-bonus.js?v=20261130-bonus-carregamento-1"></script>
   <link rel="stylesheet" href="/admin-orders.css?v=20261126-admin-pedidos-1">
-  <script defer src="/admin-orders.js?v=20261126-admin-pedidos-1"></script>
+  <script defer src="/admin-orders.js?v=20261130-campanha-1"></script>
   <link rel="stylesheet" href="/social-browser-help.css?v=20261126-google-topo-5">
-  <script defer src="/social-browser-help.js?v=20261130-primeira-arte-som-1"></script>
+  <script defer src="/campaign-analytics.js?v=20261130-campanha-1"></script>
+  <script defer src="/social-browser-help.js?v=20261130-campanha-1"></script>
   <link rel="stylesheet" href="/vitrine-chat.css?v=20261130-bonus-galeria-1">
   <link rel="stylesheet" href="/product-gallery.css?v=20261130-galerias-1">
-  <script defer src="/vitrine-chat.js?v=20261130-bonus-galeria-1"></script>
-  <script defer src="/first-art.js?v=20261130-primeira-arte-4"></script>
-  <script defer src="/analytics-tabs.js?v=20261126-galerias-social-1"></script>
+  <script defer src="/vitrine-chat.js?v=20261130-campanha-1"></script>
+  <script defer src="/first-art.js?v=20261130-campanha-1"></script>
+  <script defer src="/analytics-tabs.js?v=20261130-campanha-1"></script>
   <!-- favicon atualizado -->
 
   <style>
@@ -15954,7 +15955,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
         class="integratedChatFrame"
         id="integratedChatFrame"
         title="Atendimento O Mascote"
-        data-src="/atendimento/index.html?integrado=1&v=20261130-bonus-galeria-1"
+        data-src="/atendimento/index.html?integrado=1&v=20261130-campanha-1"
         allow="clipboard-write"
       ></iframe>
       <div class="integratedChatLoading" id="integratedChatLoading" hidden>
@@ -18035,6 +18036,16 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
       salvarPedidoAtivoLocal(out.pedido_id, item.productKey);
     }
     ia4Track("pedido_chat_integrado", { produto:item.productKey, pedido_id:out.pedido_id || "" });
+    if(out.pedido_id){
+      const campaign = window.OmascoteCampaign;
+      const covered = out.coberto_pelo_bonus_testador === true;
+      campaign?.track("pedido_aceito", {
+        produto:item.productKey,
+        formato:modoProgressoPedido(item.order?.fields || item.values),
+        tipo_pedido:covered ? "bonus" : out.pagamento_pendente === true ? "pix_pendente" : "outro"
+      }, {once:"pedido:" + out.pedido_id, orderRef:out.pagamento_pendente === true ? out.pedido_id : ""});
+      if(covered) campaign?.track("bonus_usado", {produto:item.productKey}, {once:"bonus:" + out.pedido_id});
+    }
     if(out.brinde_escudo_login === true) ia4Track("escudo_brinde_resgatado", {produto:"escudo3d"});
     if(out.pagamento_pendente === true) break;
   }
@@ -18406,6 +18417,12 @@ function ia4InicializarAvisoNavegadorInterno(){
   }
 
   abrir.addEventListener("click", async (event)=>{
+    const campaign = window.OmascoteCampaign;
+    campaign?.action("navegador_externo");
+    campaign?.track("navegador_saida", {alvo:"aviso"}, {immediate:true});
+    const destinoComMedicao = campaign?.handoff(destinoDireto) || destinoDireto;
+    const destinoExternoMedido = ia4DestinoContinuarSeguro(destinoComMedicao);
+    abrir.href = IA4_AMBIENTE_NAVEGACAO.sistema === "android" ? ia4IntentChromeParaUrl(destinoExternoMedido) : destinoExternoMedido.href;
     try{ ia4Track("abriu_navegador_externo_aviso", { aplicativo:nomeApp.toLowerCase() }); }catch(e){}
     if(!IA4_BROWSER_HANDOFF_ENABLED || !token) return;
 
@@ -18413,25 +18430,29 @@ function ia4InicializarAvisoNavegadorInterno(){
     abrir.setAttribute("aria-busy", "true");
     const textoOriginal = abrir.textContent;
     abrir.textContent = "Preparando acesso seguro...";
-    const handoff = await ia4CriarBrowserHandoff(destinoDireto);
+    const handoff = await ia4CriarBrowserHandoff(destinoComMedicao);
     abrir.removeAttribute("aria-busy");
     abrir.textContent = textoOriginal;
 
     if(!handoff.ok && dica){
       dica.textContent = "Não foi possível levar a sessão automaticamente. O navegador será aberto para você entrar normalmente.";
     }
-    ia4NavegarParaDestinoExterno(handoff.ok ? handoff.destino : destinoDireto);
+    ia4NavegarParaDestinoExterno(handoff.ok ? handoff.destino : destinoComMedicao);
   });
 
   copiar?.addEventListener("click", async ()=>{
-    let destinoParaCopiar = destinoExterno;
+    const campaign = window.OmascoteCampaign;
+    const destinoComMedicao = campaign?.handoff(destinoDireto) || destinoDireto;
+    campaign?.action("copiar_link");
+    let destinoParaCopiar = ia4DestinoContinuarSeguro(destinoComMedicao);
     if(IA4_BROWSER_HANDOFF_ENABLED && token){
-      const handoff = await ia4CriarBrowserHandoff(destinoDireto);
+      const handoff = await ia4CriarBrowserHandoff(destinoComMedicao);
       if(handoff.ok) destinoParaCopiar = handoff.destino;
       else if(dica) dica.textContent = "Não foi possível levar a sessão automaticamente. Copie o link e entre normalmente no navegador.";
     }
 
     const ok = await ia4CopiarTextoSeguro(destinoParaCopiar.href);
+    if(ok) campaign?.track("link_copiado", {alvo:"aviso"});
     if(dica) dica.textContent = ok
       ? "Link copiado. Cole no Chrome ou Safari."
       : "Selecione e copie este link para abrir no navegador.";
@@ -19203,7 +19224,11 @@ async function inicializarLoginGoogle(){
         size: "large",
         text: "continue_with",
         shape: "pill",
-        width: 280
+        width: 280,
+        click_listener:()=>{
+          window.OmascoteCampaign?.action("google");
+          window.OmascoteCampaign?.track("google_iniciado", {}, {immediate:true});
+        }
       });
     });
 
@@ -19230,6 +19255,9 @@ async function entrarComGoogle(response){
   }
 
   try{
+    const campaign = window.OmascoteCampaign;
+    campaign?.action("google");
+    campaign?.track("google_credencial");
     const r = await fetch(`${API_BASE}/auth/google`, {
       method:"POST",
       headers:{ "Content-Type":"application/json" },
@@ -19245,6 +19273,7 @@ async function entrarComGoogle(response){
 
     const retomarAssistente = fotoJogosTemRetomadaAuthPendente();
     token = data.token;
+    campaign?.track("google_confirmado", {}, {immediate:true});
 
     localStorage.setItem("omascote_token", data.token);
     localStorage.setItem("omascote_nome_time", data.nome_time || "");
@@ -19266,6 +19295,12 @@ async function entrarComGoogle(response){
     applyLocal();
     const contaAtualizada = refreshMe();
     window.OmascoteFirstArt?.resumeAfterGoogle(contaAtualizada);
+    void contaAtualizada.then(conta=>{
+      const bonus = conta?.testerImageBonus;
+      if(token === data.token && bonus?.granted === true && Number(bonus.remaining) > 0){
+        campaign?.track("bonus_disponivel", {}, {once:"bonus_disponivel",stage:false});
+      }
+    });
     iniciarAtualizacaoHistorico();
 
     const btnSairEl = document.getElementById("btnSair");
@@ -19292,6 +19327,9 @@ async function entrarComGoogle(response){
 }
 
 function ia4Track(eventName, params = {}){
+  if(eventName === "download_enviado_navegador"){
+    window.OmascoteCampaign?.track("download", {}, {once:params.pedido_id ? "download:" + params.pedido_id : ""});
+  }
   try{
     if(typeof gtag === "function"){
       gtag("event", eventName, params);
@@ -27811,6 +27849,9 @@ function processarPedidosPagosParaProducao(pedidos){
 
   liberados.forEach(({ pedido, item }) => {
     salvarPedidoAtivoLocal(pedido.id, item.product_id || pedido.tipo || "");
+    if(pedido.pagamento_pendente === false){
+      window.OmascoteCampaign?.track("pix_confirmado", {produto:item.product_id || pedido.tipo}, {once:"pix:" + pedido.id});
+    }
   });
   if(liberados.length){
     atualizarTopoProducao(liberados.map(({ pedido }) => pedido));
@@ -32325,7 +32366,7 @@ document.querySelectorAll(".categoryBtn, .categoryMiniBtn").forEach(btn=>{
   });
 });
 
-function selectProduct(productKey){
+function selectProduct(productKey, {trackSelection = true} = {}){
   productKey = omascotePublicProductKey(productKey);
   const product = PRODUCTS[productKey];
   if(!product) return;
@@ -32340,7 +32381,7 @@ function selectProduct(productKey){
     categoriaSelecionada = categoriaInferida;
   }
 
-  ia4Track("selecionou_produto", {
+  if(trackSelection) ia4Track("selecionou_produto", {
     produto: productKey || "desconhecido",
     categoria: categoriaSelecionada || categoriaInferida || "desconhecida"
   });
@@ -34574,6 +34615,7 @@ function abrirModalPixQr(id, data) {
 
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
+  window.OmascoteCampaign?.track("pix_aberto", {}, {once:"pix_aberto:" + id});
 }
 
 function saldoPixModalAberto(){
@@ -36208,7 +36250,7 @@ if(!token && !fotoJogosTemRetomadaAuthPendente()){
   selectorStage?.classList.add("open");
 
   setTimeout(()=>{
-    selectProduct("jogador_escudo");
+    selectProduct("jogador_escudo", {trackSelection:false});
 
     document.querySelector(".categoryChoiceRow")?.style.setProperty("display", "none", "important");
     document.querySelector(".categoryMiniRow")?.style.setProperty("display", "none", "important");

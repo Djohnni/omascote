@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Análise de campanhas | O Mascote</title>
+  <script defer src="/campaign-dashboard.js?v=20261130-1"></script>
+  <style>
+    :root { color-scheme:light; font:16px/1.5 Arial,sans-serif; color:#123328; background:#f5f8f6; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    main { max-width:1120px; margin:auto; padding:28px 20px 48px; }
+    a { color:#07673b; }
+    h1 { margin:10px 0 24px; font-size:clamp(28px,5vw,40px); line-height:1.15; }
+    h2 { margin:0 0 14px; font-size:20px; }
+    form { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; align-items:end; }
+    label { display:grid; gap:4px; font-weight:700; font-size:14px; }
+    input, select, button { min-height:42px; width:100%; padding:8px 10px; border:1px solid #aabdb2; border-radius:8px; font:inherit; }
+    input, select { background:#fff; color:inherit; }
+    button { background:#09653e; color:#fff; border-color:#09653e; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:wait; }
+    #summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:12px; margin:18px 0; }
+    #summary div, section { border:1px solid #d3e2d8; background:#fff; border-radius:12px; padding:16px; }
+    #summary strong { display:block; font-size:26px; }
+    #summary p { margin:0; }
+    section { margin-top:16px; overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { padding:8px 12px 8px 0; text-align:left; border-bottom:1px solid #e5ede8; }
+    th { font-size:14px; }
+    th:last-child, td:last-child { padding-right:0; }
+    #status { margin:18px 0 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/app.html">← Voltar ao O Mascote</a>
+    <h1>Análise de campanhas</h1>
+    <form id="filters" hidden>
+      <label>De <input name="inicio" type="date" required></label>
+      <label>Até <input name="fim" type="date" required></label>
+      <label>Origem <input name="origem" list="origens" maxlength="96"></label>
+      <label>Mídia <input name="midia" list="midias" maxlength="96" placeholder="Ex. paid"></label>
+      <label>Campanha <input name="campanha" list="campanhas" maxlength="96"></label>
+      <label>Criativo <input name="criativo" list="criativos" maxlength="96"></label>
+      <label>Navegador de entrada
+        <select name="ambiente">
+          <option value="">Todos</option>
+          <option value="interno">Dentro do aplicativo</option>
+          <option value="externo">Navegador externo</option>
+        </select>
+      </label>
+      <label>Produto selecionado <select name="produto" id="product"></select></label>
+      <button type="submit">Aplicar filtros</button>
+    </form>
+    <datalist id="origens"></datalist>
+    <datalist id="midias"></datalist>
+    <datalist id="campanhas"></datalist>
+    <datalist id="criativos"></datalist>
+    <p id="status" role="status"></p>
+    <div id="report" hidden>
+      <div id="summary"></div>
+      <section>
+        <h2>Passagens entre etapas</h2>
+        <table>
+          <thead><tr><th>Passagem</th><th>Começaram</th><th>Avançaram</th><th>Encerraram sem avançar</th></tr></thead>
+          <tbody id="transitions"></tbody>
+        </table>
+      </section>
+      <section>
+        <h2>Última etapa nas visitas encerradas</h2>
+        <table><thead><tr><th>Etapa</th><th>Visitas</th></tr></thead><tbody id="last-stages"></tbody></table>
+      </section>
+      <section>
+        <h2>Origem das visitas</h2>
+        <table><thead><tr><th>Origem / mídia</th><th>Visitas</th><th>Só abriram</th><th>Pedidos aceitos</th></tr></thead><tbody id="sources"></tbody></table>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

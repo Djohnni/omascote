@@ -110,6 +110,8 @@
     box.addEventListener('keydown',event => {if (event.key === 'Escape') {event.preventDefault();close();}});
     const finish = seed => {
       if (closeGallery!==close) return;
+      hostWindow.OmascoteCampaign?.track('modelo', {produto:product,versao:seed.futebol_version,
+        formato:seed.futebol_gallery === 'image' ? 'imagem' : seed.futebol_gallery === 'video' ? 'video' : 'sem_modelo'});
       close(); done(seed);
     };
     const heading = element('div'); heading.className = 'escudoExamples__heading';
@@ -190,7 +192,11 @@
         cards.append(card);
       });
     };
-    select.onchange=draw; draw();
+    select.onchange=() => {
+      hostWindow.OmascoteCampaign?.track('versao',{produto:product,versao:select.value},{stage:false});
+      draw();
+    };
+    draw();
     const skip=choice('Continuar sem escolher modelo',() => finish({})); skip.className='escudoExamples__image'; box.append(skip);
     if (anchor) anchor.before(box); else host.body.append(box);
     chat?.classList?.remove('is-expanded'); host.body.classList?.remove('integratedChatOpen');

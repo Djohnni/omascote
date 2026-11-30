@@ -12,6 +12,7 @@ const CONTINUAR_CHAVES_PERMITIDAS = new Set([
   "utm_id",
   "utm_term",
   "utm_content",
+  "oa_j",
   "utm_source_platform",
   "utm_creative_format",
   "utm_marketing_tactic",
@@ -50,6 +51,7 @@ function continuarValorSeguro(chave, valorOriginal){
   if(chave === "produto" && !/^[a-z0-9_-]+$/i.test(valor)) return "";
   if(chave === "cadastro" && valor !== "google") return "";
   if(chave === "primeira_arte" && valor !== "1") return "";
+  if(chave === "oa_j" && !/^[a-f0-9]{32}\.[a-z0-9]{8,10}$/.test(valor)) return "";
   return valor;
 }
 

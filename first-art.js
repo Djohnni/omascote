@@ -173,7 +173,10 @@
     catalogReplay.hidden = Boolean(message);
     if (!catalog.open) catalog.showModal();
     (message ? retry : question).focus();
-    if (!message) play('choose-v2');
+    if (!message) {
+      window.OmascoteCampaign?.track('catalogo_guiado');
+      play('choose-v2');
+    }
   }
 
   function openGoogle() {

@@ -46,6 +46,7 @@
   function track(name, params) {
     try { window.ia4Evento?.(name, params); } catch (_) {}
     try { google(name, params); } catch (_) {}
+    try { window.OmascoteCampaign?.screen(name, params); } catch (_) {}
   }
   function flush() {
     if (!window.OmascoteAnalyticsReady || typeof window.gtag !== 'function') return;

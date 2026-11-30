@@ -116,6 +116,7 @@
   window.OmascoteVitrine = Object.freeze({
     openProduct(button, productId) {
       if (pending || busy) return false;
+      window.OmascoteCampaign?.track('produto',{produto:productId,alvo:'ajuda'});
       if (productId === 'mascote_uniforme') openMascot(button);
       else request(button, 'omascote-chat:select-product', productId);
       return Boolean(pending || mascotPreview);
@@ -165,6 +166,8 @@
     }
   });
   document.querySelectorAll('[data-vitrine-product]').forEach(button => button.addEventListener('click', () => {
+    window.OmascoteCampaign?.action('produto');
+    window.OmascoteCampaign?.track('produto',{produto:button.dataset.vitrineProduct,alvo:'vitrine'});
     if (button.dataset.vitrineProduct === 'mascote_uniforme') openMascot(button);
     else request(button, 'omascote-chat:select-product', button.dataset.vitrineProduct);
   }));

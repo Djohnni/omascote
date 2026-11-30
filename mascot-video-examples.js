@@ -147,7 +147,10 @@
   section.querySelectorAll('[data-mascot-choice]').forEach(button => button.addEventListener('click',() => {
     const choice = button.dataset.mascotChoice;
     if (!onSelect || (choice !== 'image' && !options.some(option => option.id === choice))) return;
-    if (onSelect(choice) !== false) close({returnToForm:true});
+    if (onSelect(choice) !== false) {
+      window.OmascoteCampaign?.track('modelo',{produto:'mascote_uniforme',formato:choice === 'image' ? 'imagem' : 'video',versao:choice});
+      close({returnToForm:true});
+    }
   }));
   section.querySelectorAll('[data-mascot-play]').forEach(button => {
     const card = button.closest('article'), video = card.querySelector('video'), status = card.querySelector('[role="status"]');

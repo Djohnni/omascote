@@ -43,7 +43,10 @@
     button.addEventListener('click', () => {
       const choice = button.dataset.deliveryChoice;
       if (!['image', 'fast', 'omni'].includes(choice) || !selectDelivery) return;
-      if (selectDelivery(choice) !== false) returnToChat();
+      if (selectDelivery(choice) !== false) {
+        window.OmascoteCampaign?.track('modelo',{produto:'escudo3d',formato:choice === 'image' ? 'imagem' : 'video',versao:choice});
+        returnToChat();
+      }
     });
   });
   section.querySelectorAll('[data-play-example]').forEach(button => {
