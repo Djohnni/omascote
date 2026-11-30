@@ -14,6 +14,7 @@
 .futebol-models .escudoExamples__card h3 {margin:0 0 4px;color:#123d28;font-size:18px;}
 .futebol-models .escudoExamples__price {display:block;margin-bottom:12px;font-size:26px;font-weight:800;color:#107b3d;}
 .futebol-models .escudoExamples__media {position:relative;width:100%;max-width:290px;margin:0 auto;aspect-ratio:9/16;overflow:hidden;border-radius:12px;background:#101812;}
+.futebol-models .futebol-models__image-button {display:block;padding:0;border:0;cursor:pointer;}
 .futebol-models img,.futebol-models video {display:block;width:100%;height:100%;object-fit:contain;}
 .futebol-models .escudoExamples__play {position:absolute;inset:0;width:100%;border:0;background:linear-gradient(transparent 45%,#0009);color:#fff;display:flex;align-items:end;justify-content:center;padding:24px 10px;cursor:pointer;font:inherit;font-weight:750;}
 .futebol-models .escudoExamples__play[hidden] {display:none;}

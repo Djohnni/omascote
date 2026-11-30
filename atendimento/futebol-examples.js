@@ -139,10 +139,17 @@
         deliveryMode:'image',unitPrice:info.price,regularLabel:info.priceLabel}) || info.priceLabel;
       const image = element('img'); image.src=pilot ? info.image : mediaUrl(row.code+'.jpg'); image.alt=row.title;
       image.className='escudoExamples__poster'; image.loading='lazy'; image.width=720; image.height=1280;
-      const imageMedia=element('div'); imageMedia.className='escudoExamples__media'; imageMedia.append(image);
+      const selectImage = () => finish({...seed,futebol_gallery:'image',delivery_mode:'image'});
+      const imageMedia = product === 'proximo_jogo' ? choice('',selectImage) : element('div');
+      imageMedia.className='escudoExamples__media';
+      if (product === 'proximo_jogo') {
+        imageMedia.classList.add('futebol-models__image-button');
+        imageMedia.setAttribute('aria-label','Selecionar ' + row.title);
+      }
+      imageMedia.append(image);
       const first=element('article'); first.className='escudoExamples__card';
       const imageAmount=element('strong',imagePrice); imageAmount.className='escudoExamples__price' + (imagePrice === 'GRÁTIS' ? ' imagePrice--free' : '');
-      const imageChoice=choice('Escolher imagem',() => finish({...seed,futebol_gallery:'image',delivery_mode:'image'}));
+      const imageChoice=choice('Escolher imagem',selectImage);
       imageChoice.className='escudoExamples__choose';
       imageChoice.dataset.firstArtImageChoice = '';
       first.append(element('h3','Somente imagem'),imageAmount,imageMedia,imageChoice);

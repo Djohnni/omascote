@@ -69,8 +69,9 @@
     team_photo:'Se quiser incluir a foto do time, envie a imagem aqui.',
     scorers:'Se quiser incluir os autores dos gols, informe os nomes aqui.'
   };
+  const nextMatchIntro = 'Abaixo estão as imagens e os vídeos do Próximo Jogo. Se quiser uma versão com jogador, com o time ou somente com os escudos, clique em Trocar versão.';
   const nextMatchVersions = {
-    mask:'Está selecionado Próximo Jogo com mascote. Se quiser mudar, toque em Trocar versão, acima da imagem.',
+    mask:'Próximo Jogo com mascote selecionado.',
     person:'Próximo Jogo com foto do jogador selecionado.',
     team:'Próximo Jogo com foto do time selecionado.',
     bare:'Próximo Jogo somente com escudos selecionado.',
@@ -91,6 +92,8 @@
   let seenInputs = new WeakSet();
   let scheduled = false;
   let announcedGallery = null;
+  let openingVersion = '';
+  let versionChanged = false;
 
   function unlockAudio() {
     const Context = window.AudioContext || window.webkitAudioContext;
@@ -335,14 +338,24 @@
       const version = section.querySelector('[data-first-art-version]');
       const openingGallery = announcedGallery !== section;
       const description = 'Aqui estão as imagens e os vídeos ' + galleryNames[product] + '.';
-      if (openingGallery) announcedGallery = section;
+      if (openingGallery) {
+        announcedGallery = section;
+        openingVersion = version?.value || '';
+        versionChanged = false;
+      }
       if (version) {
-        if (openingGallery && product !== 'proximo_jogo') play('gallery-' + product);
+        if (version.value !== openingVersion) versionChanged = true;
         const kind = section.dataset.versionKind;
-        const explicit = product === 'proximo_jogo' && nextMatchVersions[kind];
-        const variation = version.selectedOptions[0]?.textContent || '';
-        pointTo(explicit ? 'variant-' + kind : 'variant-picker',version,
-          explicit && kind === 'mask' ? explicit : 'A versão selecionada é ' + variation + '. Toque em Trocar versão, acima da imagem, para mudar.');
+        if (product === 'proximo_jogo' && !versionChanged) {
+          pointTo('gallery-proximo-jogo-v2',version,nextMatchIntro);
+        } else if (product === 'proximo_jogo' && nextMatchVersions[kind]) {
+          pointTo(kind === 'mask' ? 'variant-mask-v2' : 'variant-' + kind,version,nextMatchVersions[kind]);
+        } else {
+          if (openingGallery && product !== 'proximo_jogo') play('gallery-' + product);
+          const variation = version.selectedOptions[0]?.textContent || '';
+          pointTo('variant-picker',version,
+            'A versão selecionada é ' + variation + '. Toque em Trocar versão, acima da imagem, para mudar.');
+        }
       } else {
         pointTo('gallery-' + product,gallery,description);
       }
