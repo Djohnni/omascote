@@ -41,6 +41,37 @@ body.teste-engine:not(.teste-native) :is(#escudo3dExamples, #futebolVideoExample
   background: #0f1915;
   color: #eef6f2;
 }
+body.teste-engine :is(#escudo3dExamples, #futebolVideoExamples, #mascotVideoExamples)
+  :is(img, video, .escudoExamples__media, .escudoExamples__error, .escudoExamples__play,
+      .mascotExamples__media, .mascotExamples__placeholder, .mascotExamples__play, .mascotExamples__image-hint) {
+  display: none !important;
+}
+body.teste-engine:not(.teste-native) #futebolVideoExamples :is(.escudoExamples__heading, .escudoExamples__grid, .futebol-models__version) {
+  width: min(100%, 460px);
+  margin-inline: auto;
+}
+body.teste-engine:not(.teste-native) #futebolVideoExamples .escudoExamples__heading p {
+  display: none;
+}
+body.teste-engine:not(.teste-native) #futebolVideoExamples .escudoExamples__grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+body.teste-engine:not(.teste-native) #futebolVideoExamples .escudoExamples__card {
+  min-height: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+  background: #203128;
+  color: #eef6f2;
+}
+body.teste-engine:not(.teste-native) #futebolVideoExamples :is(h2, h3, .futebol-models__details, .futebol-models__version-label) {
+  color: #eef6f2;
+}
+body.teste-engine:not(.teste-native) #futebolVideoExamples .escudoExamples__price {
+  color: #a6f1bc;
+}
 body.teste-engine[data-teste-format="image"] :is(#escudo3dExamples, #futebolVideoExamples) .escudoExamples__card:not(.escudoExamples__card--image),
 body.teste-engine[data-teste-format="image_video"] :is(#escudo3dExamples, #futebolVideoExamples) .escudoExamples__card--image {
   display: none;
@@ -99,6 +130,17 @@ body.teste-chat .guided-mascot {
   background: var(--teste-panel) !important;
 }
 body.teste-chat .lab-frame.is-integrated .lab-bubble { padding: 10px 12px; }
+body.teste-chat .lab-frame.is-integrated .product-card {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--teste-panel);
+  color: var(--teste-ink);
+}
+body.teste-chat .lab-frame.is-integrated .product-card :is(h2, .product-card__prices, p) {
+  color: var(--teste-ink);
+}
+body.teste-chat :is(.product-card__media, .lab-products-list button > img) { display: none !important; }
 body.teste-chat .lab-frame.is-integrated .lab-message.is-user .lab-bubble {
   border-radius: 15px 15px 4px 15px !important;
   color: #103322 !important;

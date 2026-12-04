@@ -4,6 +4,9 @@
   const startup = document.getElementById('startup');
   const back = document.getElementById('back');
   const variants = document.getElementById('versions');
+  const modelOptions = document.getElementById('model-options');
+  const modelTitle = document.getElementById('model-options-title');
+  const modelList = document.getElementById('model-options-list');
   const notice = document.getElementById('notice');
   const generation = document.getElementById('generation');
   const generationStatus = document.getElementById('generation-status');
@@ -16,6 +19,7 @@
   const formatButtons = [...document.querySelectorAll('[data-format]')];
   const secondsPerBar = 50;
   const matchVersion = { Mascote: 'P1', Jogador: 'P2', Time: 'P3', 'Sem foto': 'P4' };
+  const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
   let nativeApp;
   let chatFrame;
@@ -23,6 +27,7 @@
   let selectedProduct = '';
   let requestedPhotoMode = '';
   let activeGeneration;
+  let cancelModelSelection;
 
   function showNotice(message = '') {
     notice.textContent = message;
@@ -48,16 +53,106 @@
     doc.body.classList.add('teste-chat');
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
-    install(doc, 'theme', '/app-teste/engine.css?v=2');
-    install(doc, 'skin', '/app-teste/form.js?v=3');
+    install(doc, 'theme', '/app-teste/engine.css?v=4');
+    install(doc, 'skin', '/app-teste/form.js?v=4');
     doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-format'));
   }
 
   function showVersions(open) {
+    if (open) closeModelOptions(true);
     variants.hidden = !open;
-    engine.inert = open;
+    engine.inert = open || !modelOptions.hidden;
     nextMatch.setAttribute('aria-expanded', String(open));
     if (open) variants.querySelector('[data-close-versions]').focus();
+  }
+
+  function closeModelOptions(cancel = false) {
+    const onCancel = cancelModelSelection;
+    cancelModelSelection = undefined;
+    modelOptions.hidden = true;
+    modelList.replaceChildren();
+    engine.inert = !variants.hidden;
+    if (cancel) onCancel?.();
+  }
+
+  function chooseModel(title, choices, select, onCancel) {
+    if (!choices.length) return false;
+    showVersions(false);
+    closeModelOptions(true);
+    cancelModelSelection = onCancel;
+    modelTitle.textContent = title;
+    choices.forEach(choice => {
+      const button = document.createElement('button');
+      const name = document.createElement('span');
+      const price = document.createElement('strong');
+      button.type = 'button';
+      name.textContent = choice.name;
+      price.textContent = choice.price;
+      button.append(name, price);
+      button.addEventListener('click', () => {
+        if (select(choice.id) === false) {
+          showNotice('Aguarde o atendimento atual.');
+          return;
+        }
+        closeModelOptions();
+        showNotice();
+      });
+      modelList.append(button);
+    });
+    engine.inert = true;
+    modelOptions.hidden = false;
+    modelList.querySelector('button').focus();
+    return true;
+  }
+
+  function installModelChoices(app) {
+    const mascotExamples = app.OmascoteMascotExamples;
+    const crestExamples = app.OmascoteEscudoExamples;
+    function open(product, title, choices, receive, onCancel) {
+      if (typeof receive !== 'function') return false;
+      const select = id => {
+        if (receive(id) === false) return false;
+        app.OmascoteCampaign?.track('modelo', { produto: product, formato: id === 'image' ? 'imagem' : 'video', versao: id });
+        return true;
+      };
+      if (format === 'image') {
+        // The live storefront sets its pending state before handling the choice.
+        queueMicrotask(() => select('image'));
+        return true;
+      }
+      return chooseModel(title, choices, select, onCancel);
+    }
+    if (mascotExamples) {
+      app.OmascoteMascotExamples = Object.freeze({
+        ...mascotExamples,
+        open(receive, settings) {
+          const choices = mascotExamples.options.filter(item => item.orderEnabled).map(item => ({
+            id: item.id, name: item.name, price: money.format(item.price)
+          }));
+          return open('mascote_uniforme', 'Mascote · Imagem + vídeo', choices, receive, settings?.onCancel);
+        },
+        close() {
+          closeModelOptions();
+          mascotExamples.close();
+        }
+      });
+    }
+    if (crestExamples) {
+      app.OmascoteEscudoExamples = Object.freeze({
+        open(receive) {
+          const choices = [...app.document.querySelectorAll('#escudo3dExamples [data-delivery-choice]')]
+            .filter(button => button.dataset.deliveryChoice !== 'image').map(button => {
+              const card = button.closest('article');
+              return {
+                id: button.dataset.deliveryChoice,
+                name: 'Vídeo de ' + card.querySelector('h3').textContent.trim(),
+                price: card.querySelector('.escudoExamples__price').textContent.trim()
+              };
+            });
+          return open('escudo3d', 'Escudo 3D · Imagem + vídeo', choices, receive);
+        }
+      });
+    }
   }
 
   function showNative(open) {
@@ -72,6 +167,7 @@
 
   function openProduct(button, photoMode = '') {
     if (!nativeApp) return showNotice('Aguarde o chat carregar.');
+    closeModelOptions(true);
     showVersions(false);
     openChat();
     requestedPhotoMode = photoMode;
@@ -86,6 +182,7 @@
   }
 
   function openAction(action) {
+    closeModelOptions(true);
     showVersions(false);
     if (!nativeApp) return showNotice('Aguarde o chat carregar.');
     showNotice();
@@ -204,7 +301,8 @@
     nativeApp = app;
     chatFrame = doc.getElementById('integratedChatFrame');
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=2');
+    install(doc, 'theme', '/app-teste/engine.css?v=4');
+    installModelChoices(app);
     const originalBonus = doc.querySelector('[data-vitrine-login]');
     if (originalBonus) {
       const syncBonus = () => { bonus.hidden = originalBonus.hidden; };
@@ -222,6 +320,7 @@
         picker.value = choice;
         picker.dispatchEvent(new app.Event('change', { bubbles: true }));
       }
+      if (gallery.dataset.productId === 'proximo_jogo') requestedPhotoMode = '';
     }).observe(doc.querySelector('main > .wrap'), { childList: true });
     syncChat();
     const orders = new Map();
@@ -237,6 +336,7 @@
     });
     const listenForResults = () => {
       syncChat();
+      chatFrame.contentWindow.addEventListener('omascote:teste-match-consumed', () => { requestedPhotoMode = ''; });
       chatFrame.contentWindow.addEventListener('message', event => {
         if (event.source !== app || event.origin !== location.origin || event.data?.type !== 'omascote-chat:order-result') return;
         const mode = orders.get(event.data.requestId);
@@ -253,6 +353,7 @@
 
   formatButtons.forEach(button => {
     button.addEventListener('click', () => {
+      if (format !== button.dataset.format) closeModelOptions(true);
       format = button.dataset.format;
       formatButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       syncChat();
@@ -273,6 +374,13 @@
   });
   variants.addEventListener('keydown', event => {
     if (event.key === 'Escape') variants.querySelector('[data-close-versions]').click();
+  });
+  document.querySelector('[data-close-models]').addEventListener('click', () => {
+    closeModelOptions(true);
+    engine.focus();
+  });
+  modelOptions.addEventListener('keydown', event => {
+    if (event.key === 'Escape') modelOptions.querySelector('[data-close-models]').click();
   });
   document.querySelectorAll('[data-action]').forEach(button => {
     button.addEventListener('click', () => openAction(button.dataset.action));

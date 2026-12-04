@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#0f1915">
   <title>O Mascote · Chat de teste</title>
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/app-teste/chat.css?v=1">
-  <script defer src="/app-teste/chat.js?v=3"></script>
+  <link rel="stylesheet" href="/app-teste/chat.css?v=4">
+  <script defer src="/app-teste/chat.js?v=4"></script>
 </head>
 <body>
   <main class="screen" aria-label="Chat de criação do O Mascote">
@@ -36,6 +36,13 @@
         <button type="button" data-match-style="Jogador">Com jogador <span aria-hidden="true">›</span></button>
         <button type="button" data-match-style="Time">Com o time <span aria-hidden="true">›</span></button>
         <button type="button" data-match-style="Sem foto">Só escudos <span aria-hidden="true">›</span></button>
+      </section>
+      <section id="model-options" class="versions model-options" aria-labelledby="model-options-title" hidden>
+        <div class="versions-title">
+          <button type="button" data-close-models aria-label="Voltar à conversa">←</button>
+          <h2 id="model-options-title"></h2>
+        </div>
+        <div id="model-options-list"></div>
       </section>
     </section>
     <footer class="footer">

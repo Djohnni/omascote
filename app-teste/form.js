@@ -11,9 +11,14 @@
   if (gallery?.open) {
     const openGallery = gallery.open;
     gallery.open = async (product, info, finish) => {
-      if (product === 'jogador_escudo' && document.body.dataset.testeFormat === 'image') {
-        // The live gallery's own "Continuar sem escolher modelo" uses this draft seed.
-        finish({});
+      if (document.body.dataset.testeFormat === 'image') {
+        // Use the official gallery's default flow, with the photo variant chosen in the chat.
+        const photo = document.body.dataset.testePhotoMode;
+        if (product === 'proximo_jogo' && photo) {
+          delete document.body.dataset.testePhotoMode;
+          window.dispatchEvent(new Event('omascote:teste-match-consumed'));
+        }
+        finish(product === 'proximo_jogo' && photo ? { photo_mode: photo } : {});
         return;
       }
       return openGallery(product, info, finish);
@@ -33,12 +38,6 @@
       window.addEventListener('omascote:teste-format', change);
       return () => window.removeEventListener('omascote:teste-format', change);
     }, []);
-    React.useEffect(() => {
-      const preferredPhoto = document.body.dataset.testePhotoMode;
-      if (draft.flow === 'proximo_jogo' && preferredPhoto && (!draft.values.photo_mode || draft.values.photo_mode === 'Sem foto')) {
-        props.changeField('photo_mode', preferredPhoto);
-      }
-    }, [draft.id]);
     React.useEffect(() => {
       const frame = requestAnimationFrame(() => {
         container.current?.closest('.lab-scroll')?.scrollTo({ top: 0, behavior: 'instant' });

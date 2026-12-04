@@ -79,7 +79,7 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   background: #0f1915;
 }
 .versions-title { display: flex; align-items: center; gap: 6px; }
-.versions-title h1 { margin: 0; font-size: 17px; }
+.versions-title :is(h1, h2) { margin: 0; font-size: 17px; }
 .versions button {
   display: flex;
   justify-content: space-between;
@@ -93,6 +93,9 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   font-size: 14px;
 }
 .versions-title button { width: 44px; padding: 0; justify-content: center; background: transparent; }
+#model-options-list { display: grid; gap: 5px; }
+#model-options-list button { gap: 8px; min-width: 0; }
+#model-options-list button strong { color: var(--green); white-space: nowrap; font-size: 12px; }
 @media (prefers-reduced-motion: no-preference) {
   .versions { animation: enter .23s ease-out; }
 }
