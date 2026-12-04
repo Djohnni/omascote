@@ -174,12 +174,11 @@ body.teste-chat .composer button[type="submit"] {
 }
 body.teste-chat .teste-form {
   box-sizing: border-box;
-  width: min(100%, 430px);
+  width: min(100%, 355px);
   padding: 12px !important;
 }
-body.teste-chat .teste-form-title { display: block; margin-bottom: 9px; }
 body.teste-chat .teste-fields,
-body.teste-chat .teste-optional {
+body.teste-chat .teste-optional-fields {
   display: grid;
   gap: 9px;
   min-width: 0;
@@ -187,9 +186,8 @@ body.teste-chat .teste-optional {
   padding: 0;
   border: 0;
 }
-body.teste-chat .teste-field { min-width: 0; display: grid; gap: 4px; }
-body.teste-chat .teste-label { color: #c9e9d5; font-size: 13px; }
-body.teste-chat .teste-form :is(input:not([type="file"]), textarea),
+body.teste-chat .teste-field { min-width: 0; }
+body.teste-chat .teste-form :is(input[type="text"], textarea, select),
 body.teste-chat .teste-form .upload-button {
   min-height: 44px;
   border: 1px solid #466754;
@@ -197,17 +195,20 @@ body.teste-chat .teste-form .upload-button {
   color: var(--teste-ink);
   background: #192c22;
 }
-body.teste-chat .teste-form :is(input:not([type="file"]), textarea) {
+body.teste-chat .teste-form :is(input[type="text"], textarea, select) {
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
-  max-width: 100%;
+  padding: 8px 10px;
   font-size: 16px;
   color: var(--teste-ink) !important;
 }
-body.teste-chat .teste-form--match { width: min(100%, 355px); }
-body.teste-chat .teste-match-heading { margin: 0 0 9px; font-size: 14px; }
-body.teste-chat .teste-match-attachments { display: flex; flex-wrap: wrap; gap: 6px; }
-body.teste-chat .teste-match-attachment { display: inline-flex; gap: 0; }
-body.teste-chat .teste-match-attachment .upload-button {
+body.teste-chat .teste-form textarea { resize: vertical; }
+body.teste-chat .teste-form :is(input[type="text"], textarea)::placeholder { color: #b6cbbd; font-size: 13px; }
+body.teste-chat .teste-heading { margin: 0 0 9px; font-size: 14px; }
+body.teste-chat .teste-attachments { display: flex; flex-wrap: wrap; gap: 6px; }
+body.teste-chat .teste-attachment { display: inline-flex; max-width: 100%; gap: 0; }
+body.teste-chat .teste-attachment .upload-button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -217,12 +218,12 @@ body.teste-chat .teste-match-attachment .upload-button {
   font-size: 12px;
   font-weight: 500;
 }
-body.teste-chat .teste-match-attachment .upload-button svg { width: 15px; height: 15px; flex: none; }
-body.teste-chat .teste-match-attachment:has(.teste-match-remove) .upload-button {
+body.teste-chat .teste-attachment .upload-button svg { width: 15px; height: 15px; flex: none; }
+body.teste-chat .teste-attachment:has(.teste-remove) .upload-button {
   border-radius: 8px 0 0 8px;
   border-right: 0;
 }
-body.teste-chat .teste-match-remove {
+body.teste-chat .teste-remove {
   min-height: 44px;
   width: 30px;
   padding: 0;
@@ -233,9 +234,6 @@ body.teste-chat .teste-match-remove {
   background: #1a3447;
   font-size: 18px;
 }
-body.teste-chat [data-teste-match-input] { box-sizing: border-box; width: 100%; padding: 8px 10px; resize: vertical; }
-body.teste-chat [data-teste-match-input]::placeholder { color: #b6cbbd; font-size: 13px; }
-body.teste-chat .teste-form--match .teste-send { font-size: 14px; }
 body.teste-chat .teste-send-price { font-size: 12px; font-weight: 550; }
 body.teste-chat .lab-frame.is-integrated :is(.lab-options label, .choice-grid > label) {
   color: var(--teste-ink);
@@ -245,29 +243,19 @@ body.teste-chat .lab-frame.is-integrated :is(.lab-options label, .choice-grid > 
   color: #103322;
   background: var(--teste-green);
 }
-body.teste-chat .teste-form .player-crest-actions button,
-body.teste-chat .teste-form .guided-purchase-safety summary {
-  color: var(--teste-green);
-}
-body.teste-chat .teste-optional legend { padding: 8px 0 3px; color: #f7df75; font-size: 12px; font-weight: 650; }
-body.teste-chat .teste-optional fieldset legend { color: inherit; }
-body.teste-chat [data-player-part="required"] fieldset > label:not(:first-of-type),
-body.teste-chat [data-player-part="optional"] fieldset > label:first-of-type,
-body.teste-chat [data-player-part="optional"] .player-crest-actions { display: none !important; }
-body.teste-chat .teste-text-action {
-  justify-self: start;
-  padding: 4px 0;
-  min-height: 38px;
-  color: var(--teste-green);
-  text-decoration: underline;
-}
+body.teste-chat .teste-optional summary { padding: 5px 0; color: #f7df75; font-size: 12px; font-weight: 650; cursor: pointer; }
+body.teste-chat .teste-optional-fields { margin-top: 4px; }
+body.teste-chat .teste-player-data { display: flex; gap: 6px; }
+body.teste-chat .teste-player-data > input { flex: 1 1 0; }
+body.teste-chat .teste-check { display: flex; align-items: center; gap: 7px; min-height: 36px; font-size: 13px; }
+body.teste-chat .teste-check input { accent-color: var(--teste-green); }
+body.teste-chat .teste-player-reset button { padding: 6px 0; color: var(--teste-green); text-decoration: underline; }
 body.teste-chat .teste-field[data-attached="true"] .upload-button,
 body.teste-chat .guided-field:has(.lab-thumbnails img) .upload-button {
   border-color: #5286a8;
   background: #1a3447;
   color: #cfebff;
 }
-body.teste-chat .teste-attached { color: var(--teste-blue); font-size: 12px; }
 body.teste-chat .teste-field[data-attached="true"] .upload-button svg,
 body.teste-chat .guided-field:has(.lab-thumbnails img) .upload-button svg { display: none; }
 body.teste-chat .teste-field[data-attached="true"] .upload-button::before,
@@ -279,9 +267,7 @@ body.teste-chat .guided-field:has(.lab-thumbnails img) .upload-button::before {
   background: var(--teste-blue);
   mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10v11M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z'/%3E%3C/svg%3E");
 }
-body.teste-chat .teste-price,
 body.teste-chat .teste-error { margin: 0; font-size: 12px; }
-body.teste-chat .teste-price { color: #c9e9d5; }
 body.teste-chat .teste-error { color: #ffc1b5; }
 body.teste-chat .teste-send {
   min-height: 44px;
@@ -289,6 +275,7 @@ body.teste-chat .teste-send {
   border-radius: 10px;
   color: #103322;
   background: var(--teste-green);
+  font-size: 14px;
   font-weight: 650;
 }
 body.teste-chat .teste-send:disabled { opacity: .55; }

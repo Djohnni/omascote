@@ -19,6 +19,7 @@
   const formatButtons = [...document.querySelectorAll('[data-format]')];
   const secondsPerBar = 50;
   const matchVersion = { Mascote: 'P1', Jogador: 'P2', Time: 'P3', 'Sem foto': 'P4' };
+  const announcementVersion = { Contratado: 'C1', Renovado: 'C2' };
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
   let nativeApp;
@@ -26,6 +27,7 @@
   let format = 'image';
   let selectedProduct = '';
   let requestedPhotoMode = '';
+  let requestedAnnouncement = '';
   let activeGeneration;
   let cancelModelSelection;
 
@@ -36,9 +38,9 @@
 
   function install(doc, type, url) {
     if (doc.querySelector('[data-app-teste="' + type + '"]')) return;
-    const resource = doc.createElement(type === 'skin' ? 'script' : 'link');
+    const resource = doc.createElement(type === 'theme' ? 'link' : 'script');
     resource.dataset.appTeste = type;
-    if (type === 'skin') resource.src = url;
+    if (type !== 'theme') resource.src = url;
     else {
       resource.rel = 'stylesheet';
       resource.href = url;
@@ -53,8 +55,9 @@
     doc.body.classList.add('teste-chat');
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
-    install(doc, 'theme', '/app-teste/engine.css?v=6');
-    install(doc, 'skin', '/app-teste/form.js?v=6');
+    doc.body.dataset.testeAnnouncement = requestedAnnouncement;
+    install(doc, 'theme', '/app-teste/engine.css?v=7');
+    install(doc, 'skin', '/app-teste/form.js?v=7');
     doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-format'));
   }
 
@@ -165,20 +168,26 @@
     nativeApp.abrirAtendimentoIntegrado();
   }
 
-  function openProduct(button, photoMode = '') {
-    if (!nativeApp) return showNotice('Aguarde o chat carregar.');
+  function openProduct(button, photoMode = '', announcement = '') {
+    if (!nativeApp) {
+      showNotice('Aguarde o chat carregar.');
+      return false;
+    }
     closeModelOptions(true);
     showVersions(false);
     openChat();
     requestedPhotoMode = photoMode;
+    requestedAnnouncement = announcement;
     syncChat();
     const product = button.dataset.product;
     if (!nativeApp.OmascoteVitrine.openProduct(button, product)) {
-      return showNotice('Aguarde o atendimento atual antes de trocar de produto.');
+      showNotice('Aguarde o atendimento atual antes de trocar de produto.');
+      return false;
     }
     selectedProduct = product;
     productButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
     showNotice();
+    return true;
   }
 
   function openAction(action) {
@@ -301,7 +310,8 @@
     nativeApp = app;
     chatFrame = doc.getElementById('integratedChatFrame');
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=6');
+    install(doc, 'theme', '/app-teste/engine.css?v=7');
+    install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     installModelChoices(app);
     const originalBonus = doc.querySelector('[data-vitrine-login]');
     if (originalBonus) {
@@ -314,14 +324,17 @@
       const gallery = doc.getElementById('futebolVideoExamples');
       if (!gallery || seenGalleries.has(gallery)) return;
       seenGalleries.add(gallery);
-      const picker = gallery.dataset.productId === 'proximo_jogo' && gallery.querySelector('[data-first-art-version]');
-      const choice = matchVersion[requestedPhotoMode];
+      const product = gallery.dataset.productId;
+      const picker = gallery.querySelector('[data-first-art-version]');
+      const choice = product === 'proximo_jogo' ? matchVersion[requestedPhotoMode] :
+        product === 'contratacao' ? announcementVersion[requestedAnnouncement] : '';
       if (picker && choice && picker.querySelector('option[value="' + choice + '"]')) {
         gallery.dataset.testeFixedVersion = '';
         picker.value = choice;
         picker.dispatchEvent(new app.Event('change', { bubbles: true }));
       }
-      if (gallery.dataset.productId === 'proximo_jogo') requestedPhotoMode = '';
+      if (product === 'proximo_jogo') requestedPhotoMode = '';
+      if (product === 'contratacao') requestedAnnouncement = '';
     }).observe(doc.querySelector('main > .wrap'), { childList: true });
     syncChat();
     const orders = new Map();
@@ -338,6 +351,12 @@
     const listenForResults = () => {
       syncChat();
       chatFrame.contentWindow.addEventListener('omascote:teste-match-consumed', () => { requestedPhotoMode = ''; });
+      chatFrame.contentWindow.addEventListener('omascote:teste-announcement-consumed', () => { requestedAnnouncement = ''; });
+      chatFrame.contentWindow.addEventListener('omascote:teste-open-announcement', event => {
+        const button = document.createElement('button');
+        button.dataset.product = 'contratacao';
+        if (openProduct(button, '', event.detail)) event.preventDefault();
+      });
       chatFrame.contentWindow.addEventListener('message', event => {
         if (event.source !== app || event.origin !== location.origin || event.data?.type !== 'omascote-chat:order-result') return;
         const mode = orders.get(event.data.requestId);
