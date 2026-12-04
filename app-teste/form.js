@@ -59,7 +59,7 @@
 
     // Keep the original conversation and draft handling, even if the assistant rejects its credentials.
     let response;
-    try { response = await nativeFetch(input, init); }
+    try { response = await nativeFetch(input, { ...init, body: JSON.stringify({ ...request, surface: 'app-teste' }) }); }
     catch (error) {
       if (error?.name !== 'TypeError') throw error;
       return assistantUnavailable(request.draft);
