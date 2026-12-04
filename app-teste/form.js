@@ -13,6 +13,64 @@
       delivery.drafts[0].id === mascotDelivery.id);
   }
   mascot.hideDelivery = delivery => hasMascotDelivery(delivery) || originalHideDelivery(delivery);
+  const nativeFetch = window.fetch.bind(window);
+  const greetings = /^(?:(?:oi+|ola+|opa|e ai)(?: (?:bom dia|boa tarde|boa noite))?|bom dia|boa tarde|boa noite)(?: (?:tudo bem|tudo bom|como vai|beleza))?$/;
+  const assistantKeyError = /chave da ia foi recusada|invalid_api_key|incorrect api key|api key (?:is )?(?:invalid|expired)/i;
+
+  function chatReply(reply) {
+    document.body.dataset.testeChatReply = '';
+    return new Response(JSON.stringify({ ok: true, reply, fields: [] }), {
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+
+  window.addEventListener('message', event => {
+    if (event.source === window.parent && event.origin === location.origin &&
+        event.data?.type === 'omascote-chat:select-product') delete document.body.dataset.testeChatReply;
+  });
+
+  function assistantUnavailable(draft) {
+    return chatReply(draft
+      ? 'Não consegui entender sua mensagem agora. Você pode colar os dados da arte diretamente no formulário.'
+      : 'Não consegui entender sua mensagem agora. Toque em um dos produtos abaixo para criar sua arte.');
+  }
+
+  function assistantEndpoint(input, init) {
+    if (typeof input !== 'string' || init?.method !== 'POST') return false;
+    const url = new URL(input, location.href);
+    return (url.origin === 'https://api.omascote.com.br' && url.pathname === '/atendimento/assistant') ||
+      (url.origin === location.origin && url.pathname === '/atendimento-api/assistant');
+  }
+
+  window.fetch = async (input, init) => {
+    if (!assistantEndpoint(input, init)) return nativeFetch(input, init);
+    let request;
+    try { request = JSON.parse(init.body); }
+    catch { return nativeFetch(input, init); }
+    if (typeof request?.message !== 'string') return nativeFetch(input, init);
+
+    const message = request.message.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    if (!request.files?.length && greetings.test(message)) {
+      return chatReply(request.draft
+        ? 'Olá! Podemos continuar seu pedido. Coloque os dados da arte no formulário e anexe as imagens que faltam.'
+        : 'Olá! Qual arte você quer criar? Toque em um dos produtos abaixo para começar.');
+    }
+
+    // Keep the original conversation and draft handling, even if the assistant rejects its credentials.
+    let response;
+    try { response = await nativeFetch(input, init); }
+    catch (error) {
+      if (error?.name !== 'TypeError') throw error;
+      return assistantUnavailable(request.draft);
+    }
+    if (response.ok) return response;
+    const error = await response.clone().json().catch(() => null);
+    if (![401, 403, 429].includes(response.status) && response.status < 500 &&
+        !assistantKeyError.test(String(error?.error || '') + ' ' + String(error?.code || ''))) return response;
+    return assistantUnavailable(request.draft);
+  };
+
   const products = new Set(['jogador_escudo', 'proximo_jogo', 'resultado', 'mascote_uniforme',
     'escudo3d', 'contratacao', 'escalacao', 'patrocinador']);
   const matchOptions = {
