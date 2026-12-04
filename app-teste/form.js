@@ -7,6 +7,18 @@
   if (!document.body.classList.contains('teste-chat') || !mascot?.Form || !guided || mascot.testFormInstalled) return;
   const OriginalForm = mascot.Form;
   const products = new Set(['jogador_escudo', 'proximo_jogo', 'resultado']);
+  const gallery = window.OmascoteFutebol;
+  if (gallery?.open) {
+    const openGallery = gallery.open;
+    gallery.open = async (product, info, finish) => {
+      if (product === 'jogador_escudo' && document.body.dataset.testeFormat === 'image') {
+        // The live gallery's own "Continuar sem escolher modelo" uses this draft seed.
+        finish({});
+        return;
+      }
+      return openGallery(product, info, finish);
+    };
+  }
 
   function TestForm(props) {
     const React = props.react;

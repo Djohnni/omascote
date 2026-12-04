@@ -49,7 +49,7 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     install(doc, 'theme', '/app-teste/engine.css?v=2');
-    install(doc, 'skin', '/app-teste/form.js?v=2');
+    install(doc, 'skin', '/app-teste/form.js?v=3');
     doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-format'));
   }
 
