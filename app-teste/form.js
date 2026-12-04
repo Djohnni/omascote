@@ -27,17 +27,45 @@
     '(?: (?:(?:para|pra) (?:o meu|meu|o|um) |(?:pro|do) (?:meu )?)(?:time|clube|jogador))?$');
   const imageOptions = new RegExp('^quais (?:sao (?:as |os )?)?(?:(?:tipos|opcoes) de )?' + imageKind +
     '(?: (?:voces? )?(?:tem|faz|fazem|oferece|oferecem)| (?:disponiveis|que (?:tem|voces fazem)))?$');
+  const galleryImage = code => `/atendimento/exemplos-futebol/${code}.jpg?v=futebol-gallery-38-1`;
   const products = new Map([
-    ['mascote_uniforme', { name: 'Mascote do Time', example: '/produtos/mascote_uniforme.jpg' }],
-    ['jogador_escudo', { name: 'Jogador + Escudo', example: '/produtos/jogador-escudo-amostra-1.webp' }],
-    ['proximo_jogo', { name: 'Próximo Jogo', example: '/produtos/proximo_jogo.jpg' }],
-    ['resultado', { name: 'Resultado do Jogo', example: '/produtos/resultado.jpg' }],
-    ['escudo3d', { name: 'Escudo 3D', example: '/media/vitrine/escudo-aurora.webp' }],
-    ['contratacao', { name: 'Contratação ou Renovação', example: '/produtos/contratacao-modelo-02.webp' }],
-    ['escalacao', { name: 'Escalação', example: '/produtos/escalacao.jpg' }],
-    ['patrocinador', { name: 'Patrocinadores', example: '/produtos/patrocinador.jpg' }]
+    ['mascote_uniforme', { name: 'Mascote do Time', example: '/media/vitrine/mascote-lobos-da-serra.webp' }],
+    ['jogador_escudo', { name: 'Jogador + Escudo', example: galleryImage('J1') }],
+    ['proximo_jogo', { name: 'Próximo Jogo', example: galleryImage('P1') }],
+    ['resultado', { name: 'Resultado do Jogo', example: galleryImage('R1') }],
+    ['escudo3d', { name: 'Escudo 3D', example: '/media/escudo3d/capa-10s-20261001.webp' }],
+    ['contratacao', { name: 'Contratação ou Renovação', example: galleryImage('C1') }],
+    ['escalacao', { name: 'Escalação', example: galleryImage('E1') }],
+    ['patrocinador', { name: 'Patrocinadores', example: galleryImage('S1') }]
   ]);
+  const productOrder = [...products.keys()];
+  const catalogQuestion = 'Qual destas imagens você quer criar?';
+  const catalogRange = `Escolha uma opção de 1 a ${productOrder.length}.`;
+  const catalogButtons = productOrder.map((id, index) => `${index + 1}. ${products.get(id).name}`);
+  const normalizedCatalogButtons = catalogButtons.map(normalizeMessage);
+  const ordinals = ['primeir', 'segund', 'terceir', 'quart', 'quint', 'sext', 'setim', 'oitav'];
+  const numberedChoice = new RegExp('^(?:(?:eu )?(?:quero|prefiro|escolho|vou de|fico com) )?' +
+    '(?:a |o )?(?:(?:opcao|numero|n) )?(?:(\\d+)(?:[oaºª])?|(' + ordinals.join('|') + ')[ao])(?: opcao)?$');
   const assistantKeyError = /chave da ia foi recusada|invalid_api_key|incorrect api key|api key (?:is )?(?:invalid|expired)/i;
+
+  function normalizeMessage(message) {
+    return message.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  }
+
+  function selectedOption(message, request) {
+    const namedOption = normalizedCatalogButtons.indexOf(message);
+    if (namedOption !== -1) return namedOption + 1;
+    const match = numberedChoice.exec(message);
+    if (!match) return null;
+    const history = Array.isArray(request.history) ? request.history : [];
+    const lastReply = history.filter(entry => entry?.role === 'assistant').pop();
+    const catalogInChat = [catalogQuestion, catalogRange].includes(lastReply?.text);
+    const welcomeIsActive = !request.draft && !lastReply?.flow && !lastReply?.buttons?.length &&
+      document.querySelector('.teste-welcome ol:not([hidden])');
+    if (!catalogInChat && !welcomeIsActive) return null;
+    return match[1] ? Number(match[1]) : ordinals.indexOf(match[2]) + 1;
+  }
 
   function welcomeOptions() {
     const choices = document.createElement('ol');
@@ -145,9 +173,9 @@
     showWelcome();
   }, { once: true });
 
-  function chatReply(reply, buttons = []) {
+  function chatReply(reply, buttons = [], flow = null) {
     document.body.dataset.testeChatReply = '';
-    return new Response(JSON.stringify({ ok: true, reply, buttons, switchFlow: buttons.length > 0, fields: [] }), {
+    return new Response(JSON.stringify({ ok: true, reply, buttons, flow, switchFlow: Boolean(flow || buttons.length), fields: [] }), {
       headers: { 'Content-Type': 'application/json' }
     });
   }
@@ -177,8 +205,7 @@
     catch { return nativeFetch(input, init); }
     if (typeof request?.message !== 'string') return nativeFetch(input, init);
 
-    const message = request.message.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const message = normalizeMessage(request.message);
     const format = document.body.dataset.testeFormat;
     if (!request.files?.length && videoQuestion.test(message)) {
       return chatReply(format === 'image_video'
@@ -186,9 +213,15 @@
         : 'Sim, fazemos vídeos! Toque em “Vídeos” no topo da tela e escolha o produto.');
     }
     const imageMessage = message.replace(/^(?:oi|ola|bom dia|boa tarde|boa noite|por favor) /, '').replace(/ por favor$/, '');
+    const option = !request.files?.length ? selectedOption(imageMessage, request) : null;
+    if (option !== null) {
+      const id = productOrder[option - 1];
+      if (!id) return chatReply(catalogRange);
+      return chatReply(`${products.get(id).name}. Toque em “Criar esta arte”.`, [], id);
+    }
     if (!request.files?.length && (imageRequest.test(imageMessage) || imageOptions.test(imageMessage))) {
       if (format === 'image_video') window.dispatchEvent(new Event('omascote:teste-select-image'));
-      return chatReply('Qual destas imagens você quer criar?', Array.from(products.values(), product => product.name));
+      return chatReply(catalogQuestion, catalogButtons);
     }
     if (!request.files?.length && greetings.test(message)) {
       return chatReply(request.draft
