@@ -23,6 +23,7 @@
 
   let nativeApp;
   let chatFrame;
+  let boundChatDocument;
   let format = 'image';
   let selectedProduct = '';
   let requestedPhotoMode = '';
@@ -39,7 +40,8 @@
   }
 
   function install(doc, type, url) {
-    if (doc.querySelector('[data-app-teste="' + type + '"]')) return;
+    const installed = doc.querySelector('[data-app-teste="' + type + '"]');
+    if (installed) return installed;
     const resource = doc.createElement(type === 'theme' ? 'link' : 'script');
     resource.dataset.appTeste = type;
     if (type !== 'theme') resource.src = url;
@@ -48,6 +50,7 @@
       resource.href = url;
     }
     doc.head.append(resource);
+    return resource;
   }
 
   function syncChat() {
@@ -58,9 +61,32 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    install(doc, 'theme', '/app-teste/engine.css?v=8');
-    install(doc, 'skin', '/app-teste/form.js?v=7');
-    deliveries.mount(doc);
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=8');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=7');
+    if (boundChatDocument !== doc) {
+      boundChatDocument = doc;
+      engine.setAttribute('aria-busy', 'true');
+      startup.textContent = 'Preparando o chat…';
+      startup.hidden = false;
+      productButtons.forEach(button => { button.disabled = true; });
+      let shown = false;
+      const showWhenReady = () => {
+        if (shown || boundChatDocument !== doc || !theme.sheet || !doc.defaultView?.OmascoteGuidedMascot?.testFormInstalled) return;
+        shown = true;
+        deliveries.mount(doc);
+        engine.setAttribute('aria-busy', 'false');
+        startup.hidden = true;
+        productButtons.forEach(button => { button.disabled = false; });
+      };
+      const loadFailed = () => {
+        if (boundChatDocument === doc) startup.textContent = 'Não foi possível abrir o chat. Atualize a página para tentar de novo.';
+      };
+      for (const resource of [theme, skin]) {
+        resource.addEventListener('load', showWhenReady, { once: true });
+        resource.addEventListener('error', loadFailed, { once: true });
+      }
+      showWhenReady();
+    }
     doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-format'));
   }
 
@@ -313,8 +339,11 @@
       if (event.data?.type === 'omascote-chat:guided-home') openChat();
       if (event.data?.type === 'omascote-chat:visual-result') showNotice(event.data.ok ? '' : event.data.error);
     });
+    let resultDocument;
     const listenForResults = () => {
       syncChat();
+      if (!chatFrame.contentDocument?.getElementById('root') || resultDocument === chatFrame.contentDocument) return;
+      resultDocument = chatFrame.contentDocument;
       chatFrame.contentWindow.addEventListener('omascote:teste-match-consumed', () => { requestedPhotoMode = ''; });
       chatFrame.contentWindow.addEventListener('omascote:teste-announcement-consumed', () => { requestedAnnouncement = ''; });
       chatFrame.contentWindow.addEventListener('omascote:teste-open-announcement', event => {
@@ -332,8 +361,6 @@
     chatFrame.addEventListener('load', listenForResults);
     if (chatFrame.contentDocument?.getElementById('root')) listenForResults();
     openChat();
-    engine.setAttribute('aria-busy', 'false');
-    startup.hidden = true;
   }
 
   formatButtons.forEach(button => {
