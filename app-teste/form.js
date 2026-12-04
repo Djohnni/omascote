@@ -32,8 +32,18 @@
   };
   const uploadOrder = ['player_photos', 'team_crest', 'home_crest', 'away_crest', 'opponent_crest'];
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-  const fixtureSeparator = /\s+(?:x|×|vs\.?|versus)\s+/i;
-  const inlineDate = /(?:\s+|\s*[-–—]\s+)(?=(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}|\d{1,2}\s+de\s+\p{L}+|hoje\b|amanh[ãa]\b|(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)\b|dia\s+\d))/iu;
+  const fixtureSeparator = /\s+(?:x|vs\.?|versus|contra|enfrenta)\s+|\s*×\s*/i;
+  const months = 'janeiro|fevereiro|mar[çc]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro';
+  const timingWords = [
+    String.raw`(?:dia\s+)?(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)`,
+    String.raw`(?:dia\s+)?\d{1,2}\s+de\s+(?:${months})(?:\s+de\s+\d{4})?|dia\s+\d{1,2}`,
+    String.raw`hoje|amanh[ãa]|(?:(?:n[ao]|nest[ea]|pr[óo]xim[ao])\s+)?(?:domingo|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado)(?:[-\s]feira)?(?:\s+\d{1,2})?`,
+    String.raw`(?:[àa]s\s+)?(?:\d{1,2}:\d{2}(?:\s*h(?:s|rs?|oras?)?)?|\d{1,2}\s*h(?:s|rs?|oras?)?(?:\d{2})?|meia-noite|meio-dia)|[àa]s\s+\d{1,2}`
+  ].join('|');
+  const timingToken = String.raw`(?:(?:data(?:\s+e\s+hor[áa]rio)?|hor[áa]rio)\s*:\s*)?(?:${timingWords})(?=$|[\s.,:–—-])`;
+  const timingDivider = String.raw`(?:\s*[:–—-]\s*|\s+)`;
+  const leadingTiming = new RegExp(`^${timingToken}(?:${timingDivider}${timingToken})*`, 'iu');
+  const trailingTiming = new RegExp(`${timingDivider}(?=${timingToken})`, 'iu');
   const championshipLabel = /^(?:campeonato|competi[çc][ãa]o|liga|torneio)\s*:\s*/i;
   const mascotLabel = /^descri[çc][ãa]o do mascote\s*:\s*/i;
   const genericCompetition = 'Futebol';
@@ -81,14 +91,21 @@
     if (index < 0) return match;
     const line = details[index];
     const separator = fixtureSeparator.exec(line);
-    const home = line.slice(0, separator.index).trim();
-    const awayPart = line.slice(separator.index + separator[0].length);
-    const following = details.slice(index + 1);
-    const date = inlineDate.exec(awayPart);
-    const away = date ? awayPart.slice(0, date.index).trim() : awayPart.trim();
-    const inlineTime = date ? awayPart.slice(date.index + date[0].length).trim() : '';
+    const homePart = line.slice(0, separator.index).trim();
+    const awayPart = line.slice(separator.index + separator[0].length).trim();
+    const prefix = leadingTiming.exec(homePart)?.[0] || '';
+    const remainingHome = homePart.slice(prefix.length).trimStart().replace(/^[:–—-]\s*/, '').trim();
+    const home = remainingHome || homePart;
+    const suffix = trailingTiming.exec(awayPart);
+    const away = suffix ? awayPart.slice(0, suffix.index).trim() : awayPart;
+    const inlineAfter = suffix ? awayPart.slice(suffix.index + suffix[0].length).trim() : '';
     match.matchup = home && away ? home + ' x ' + away : '';
-    match.match_datetime = [inlineTime, ...following].filter(Boolean).join(', ');
+    match.match_datetime = [
+      ...details.slice(0, index),
+      remainingHome && prefix,
+      inlineAfter,
+      ...details.slice(index + 1)
+    ].filter(Boolean).join(', ');
     return match;
   }
 
@@ -413,7 +430,8 @@
     function send() {
       if (props.busy || props.pendingDelivery || unavailableMessage || multiplePlayers) return;
       if (isMatch && (!values.matchup?.trim() || !values.match_datetime?.trim())) {
-        setError('Informe os dois times, a data e o horário na caixa acima.');
+        setError(!values.matchup?.trim() ? 'Informe os dois times, por exemplo Flu x Fla.' :
+          'Acrescente a data e o horário. Pode ser em qualquer ordem.');
         container.current?.querySelector('[data-teste-match-input]')?.focus();
         return;
       }
