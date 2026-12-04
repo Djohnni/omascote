@@ -85,6 +85,12 @@
   const imageMode = () => document.body.dataset.testeFormat !== 'image_video';
   window.OmascoteTestCatalog = {
     supports: product => products.has(product),
+    draftTitle(draft) {
+      const name = products.get(draft.flow)?.name;
+      if (draft.flow !== 'proximo_jogo') return name;
+      const version = matchOptions[draft.values.photo_mode] || matchOptions['Sem foto'];
+      return `${name} · ${version.name}`;
+    },
     selectedOption,
     productAt: number => productOrder[number - 1],
     rangeMessage: catalogRange,
@@ -224,16 +230,10 @@
   }, { once: true });
 
   function chatReply(reply, buttons = []) {
-    document.body.dataset.testeChatReply = '';
     return new Response(JSON.stringify({ ok: true, reply, buttons, switchFlow: buttons.length > 0, fields: [] }), {
       headers: { 'Content-Type': 'application/json' }
     });
   }
-
-  window.addEventListener('message', event => {
-    if (event.source === window.parent && event.origin === location.origin &&
-        event.data?.type === 'omascote-chat:select-product') delete document.body.dataset.testeChatReply;
-  });
 
   function assistantUnavailable(draft) {
     return chatReply(draft
@@ -275,7 +275,7 @@
 
     // Keep the original conversation and draft handling, even if the assistant rejects its credentials.
     let response;
-    const history = Array.isArray(request.history) ? request.history.map(entry => {
+    const history = Array.isArray(request.history) ? request.history.filter(entry => !entry?.draftId).map(entry => {
       if (!entry?.orderIds) return entry;
       const { orderIds, ...message } = entry;
       return message;
@@ -665,7 +665,10 @@
     }, [draft.id]);
     React.useEffect(() => {
       const frame = requestAnimationFrame(() => {
-        container.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+        const form = container.current;
+        if (form && !form.nextElementSibling?.matches('.lab-message')) {
+          form.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }
       });
       return () => cancelAnimationFrame(frame);
     }, [draft.id]);

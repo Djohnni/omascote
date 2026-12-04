@@ -22,13 +22,13 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   height: 100dvh;
   margin-inline: auto;
 }
-.header { display: grid; gap: 8px; padding: 0 12px 6px; }
+.header { display: grid; gap: 3px; padding: 0 12px 5px; }
 .formats { display: flex; justify-content: center; gap: 4px; }
 .formats button {
   display: grid;
   place-items: start center;
   min-width: 44px;
-  min-height: 44px;
+  min-height: 32px;
   padding: 0 2px;
   border: 0;
   background: transparent;
