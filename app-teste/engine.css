@@ -309,8 +309,6 @@ body.teste-chat .lab-frame.is-integrated :is(.lab-options label, .choice-grid > 
 }
 body.teste-chat .teste-optional summary { padding: 5px 0; color: #f7df75; font-size: 12px; font-weight: 650; cursor: pointer; }
 body.teste-chat .teste-optional-fields { margin-top: 4px; }
-body.teste-chat .teste-player-data { display: flex; gap: 6px; }
-body.teste-chat .teste-player-data > input { flex: 1 1 0; }
 body.teste-chat .teste-check { display: flex; align-items: center; gap: 7px; min-height: 36px; font-size: 13px; }
 body.teste-chat .teste-check input { accent-color: var(--teste-green); }
 body.teste-chat .teste-player-reset button { padding: 6px 0; color: var(--teste-green); text-decoration: underline; }

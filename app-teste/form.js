@@ -63,17 +63,163 @@
     };
   }
 
+  const competitionWords = 'campeonato|competi[çc][ãa]o|liga|torneio';
+  const phraseWords = 'frase(?: na arte)?|mensagem|subt[íi]tulo';
+  const positionWords = String.raw`goleir[oa]|zagueir[oa](?:\s+central)?|lateral(?:\s+(?:direit[oa]|esquerd[oa]))?|volante|meia(?:[-\s]atacante)?|meio[-\s]campista|meio[-\s]campo|atacante|centroavante|pont[ao](?:\s+(?:direit[oa]|esquerd[oa]))?|fix[oa]|piv[ôo]|ala(?:\s+(?:direit[oa]|esquerd[oa]))?`;
+  const positionInText = new RegExp(String.raw`(?:^|[\s–—-])(${positionWords})(?=$|[\s:–—-])`, 'iu');
+  const numberInText = /(?:^|[\s–—-])(?:camisa\s*|n(?:[º°.]|[úu]mero)\s*|#\s*)?(\d{1,3})(?=$|[\s–—-])/iu;
+  const scorePair = /(\d+)\s*(?:x|×|a|[-–—])\s*(\d+)/i;
+
+  function splitNotes(value, aliases) {
+    const pattern = Object.entries(aliases).map(([field, pattern]) => `(?<${field}>${pattern})`).join('|');
+    const label = new RegExp(String.raw`(?:^|[\s,])(?:${pattern})\s*:\s*`, 'giu');
+    const notes = [];
+    for (const raw of value.split(/[\r\n;•]+/)) {
+      const line = raw.trim().replace(/^[-–—]\s+/, '');
+      if (!line) continue;
+      let field = '';
+      let offset = 0;
+      const add = end => {
+        const text = line.slice(offset, end).trim().replace(/,\s*$/, '');
+        if (text) notes.push({ field, text });
+      };
+      for (const match of line.matchAll(label)) {
+        add(match.index);
+        field = Object.keys(match.groups).find(key => match.groups[key] !== undefined);
+        offset = match.index + match[0].length;
+      }
+      add(line.length);
+    }
+    return notes;
+  }
+
+  function noteText(notes, field = '') {
+    return notes.filter(note => note.field === field).map(note => note.text).join('\n');
+  }
+
+  function withoutToken(text, token) {
+    return (text.slice(0, token.index) + ' ' + text.slice(token.index + token[0].length))
+      .replace(/^[\s,:–—-]+|[\s,:–—-]+$/g, '').replace(/\s+/g, ' ');
+  }
+
+  function readPlayerText(value) {
+    const notes = splitNotes(value, {
+      name: 'nome(?: do jogador| do atleta)?|jogador|atleta',
+      position: 'posi[çc][ãa]o|fun[çc][ãa]o|categoria',
+      number: 'n[úu]mero(?: da camisa)?|camisa|n[º°.]'
+    });
+    const names = [];
+    const unlabelled = [];
+    let position = '';
+    let number = '';
+    for (const note of notes) {
+      const parts = note.text.split(/[,|]+/).map(text => text.trim()).filter(Boolean);
+      if (!parts.length) continue;
+      if (!note.field) { unlabelled.push(...parts); continue; }
+      const first = parts.shift();
+      if (note.field === 'name') names.push(first);
+      if (note.field === 'position') position = first;
+      if (note.field === 'number') number = first.replace(/^(?:n[º°.]\s*)?#?\s*/i, '');
+      unlabelled.push(...parts);
+    }
+    for (const part of unlabelled) {
+      const jersey = numberInText.exec(part);
+      const withoutNumber = jersey ? withoutToken(part, jersey) : part;
+      const role = positionInText.exec(withoutNumber);
+      if (jersey && !number) number = jersey[1];
+      if (role && !position) position = role[1];
+      const name = role ? withoutToken(withoutNumber, role).replace(/\s+(?:joga como|joga de|como|[ée])$/i, '') : withoutNumber;
+      if (name) names.push(name);
+    }
+    return { name: names.length === 1 ? names[0] : '', position, number, ambiguous: names.length > 1 };
+  }
+
+  function readScore(lines) {
+    for (const line of lines) {
+      const scored = line.match(/^(.+?)\s+(\d+)\s*(?:x|×|a|[-–—])\s*(\d+)\s+(.+)$/i);
+      if (scored) return `${scored[1]} ${scored[2]} x ${scored[3]} ${scored[4]}`;
+      const stated = line.match(/^(.+?)\s+venceu\s+(.+?)\s+por\s+(\d+)\s*(?:a|x|×)\s*(\d+)\.?$/i);
+      if (stated) return `${stated[1]} ${stated[3]} x ${stated[4]} ${stated[2]}`;
+    }
+    for (const [index, line] of lines.entries()) {
+      const points = scorePair.exec(line);
+      if (!points) continue;
+      const remainder = withoutToken(line, points)
+        .replace(/\s*(?:[-–—]\s*)?\b(?:ficou|terminou|placar|resultado)(?:\s+(?:em|final))?$/i, '');
+      const fixture = [remainder, ...lines.filter((_, row) => row !== index)].find(text => fixtureSeparator.test(text));
+      const teams = fixture?.split(fixtureSeparator).map(team => team.trim());
+      if (teams?.length === 2 && teams.every(Boolean)) return `${teams[0]} ${points[1]} x ${points[2]} ${teams[1]}`;
+    }
+    const scoredTeams = lines.map(line => line.match(/^(.+?)\s+(\d+)$/)).filter(Boolean);
+    if (scoredTeams.length === 2) return `${scoredTeams[0][1]} ${scoredTeams[0][2]} x ${scoredTeams[1][2]} ${scoredTeams[1][1]}`;
+    return '';
+  }
+
   function readResultText(value) {
-    const parts = value.split(/[\r\n,;|•]+/).map(part => part.trim()).filter(Boolean);
-    const championship = parts.find(part => championshipLabel.test(part));
-    const line = parts.find(part => !championshipLabel.test(part)) || '';
-    const score = line.match(/^(.+?)\s+(\d+)\s*(?:x|×|a|-)\s*(\d+)\s+(.+)$/i);
-    const stated = line.match(/^(.+?)\s+venceu\s+(.+?)\s+por\s+(\d+)\s+a\s+(\d+)\.?$/i);
+    const notes = splitNotes(value, {
+      score: 'placar|resultado|confronto|jogo', competition: competitionWords,
+      headline: phraseWords, scorers: 'gols de|artilheiros|marcadores', mascot_description: 'descri[çc][ãa]o do mascote'
+    });
+    const lines = notes.filter(note => !note.field || note.field === 'score').map(note => note.text);
+    const standaloneCompetition = lines.find(line => /^(?:copa|liga|torneio|campeonato|ta[çc]a)\s/i.test(line) &&
+      !fixtureSeparator.test(line) && !scorePair.test(line));
+    const structured = readScore(lines);
     return {
-      score: score ? `${score[1]} ${score[2]} x ${score[3]} ${score[4]}` :
-        stated ? `${stated[1]} ${stated[3]} x ${stated[4]} ${stated[2]}` : line,
-      competition: championship?.replace(championshipLabel, '').trim() || genericCompetition
+      score: structured || lines.join('\n'),
+      competition: noteText(notes, 'competition') || standaloneCompetition || genericCompetition,
+      headline: noteText(notes, 'headline'),
+      scorers: noteText(notes, 'scorers').split(/[,\r\n]+/).map(part =>
+        part.includes('|') ? part.trim() :
+          part.trim().replace(/^(.+?)(?:\s+|\s*-\s*)(\d+)\s*(?:gols?)?$/i, '$1|$2')).filter(Boolean).join('\n'),
+      mascot_description: noteText(notes, 'mascot_description')
     };
+  }
+
+  function readLineupText(value) {
+    const notes = splitNotes(value, {
+      matchup: 'jogo|confronto', players: 'time|jogadores|titulares|escala[çc][ãa]o',
+      match_datetime: 'data(?: e hor[áa]rio)?|hor[áa]rio', competition: competitionWords,
+      venue: 'local(?: do jogo)?|est[áa]dio'
+    });
+    const namedMatch = noteText(notes, 'matchup');
+    const namedFixture = readMatchText(namedMatch);
+    let matchup = namedFixture.matchup || namedMatch;
+    const timing = namedFixture.match_datetime ? [namedFixture.match_datetime] : [];
+    const roster = [];
+    for (const { field, text } of notes) {
+      if (field && field !== 'players' && field !== 'match_datetime') continue;
+      if (field === 'match_datetime' || (!field && leadingTiming.test(text) && !fixtureSeparator.test(text))) timing.push(text);
+      else if (!field && !matchup && fixtureSeparator.test(text)) {
+        const fixture = readMatchText(text);
+        matchup = fixture.matchup;
+        if (fixture.match_datetime) timing.push(fixture.match_datetime);
+      } else roster.push(text);
+    }
+    const players = roster.join('\n').split(/\r?\n/).flatMap(line => {
+      const row = line.trim().replace(/^\d{1,2}[.)]\s+/, '');
+      if (!row || /^(?:jogadores|titulares|escala[çc][ãa]o):?$/i.test(row)) return [];
+      if (row.includes('|')) return row.split(/,\s*(?=[^,|]+\|)/);
+      const player = readPlayerText(row);
+      if (player.name) return [[player.name, player.position].filter(Boolean).join('|')];
+      const names = [];
+      for (const part of row.split(/,\s*/)) {
+        const member = readPlayerText(part);
+        if (member.name) names.push([member.name, member.position].filter(Boolean).join('|'));
+        else if (member.position && names.length && !names.at(-1).includes('|')) names[names.length - 1] += '|' + member.position;
+      }
+      return names;
+    }).join('\n');
+    return { matchup, players, match_datetime: timing.join(', '),
+      competition: noteText(notes, 'competition'), venue: noteText(notes, 'venue') };
+  }
+
+  function readCreativeText(value, mascot) {
+    const field = mascot ? 'mascot_animal' : 'title';
+    const extra = mascot ? 'sport_context' : 'headline';
+    const notes = splitNotes(value, mascot
+      ? { [field]: 'mascote|animal|descri[çc][ãa]o(?: do mascote)?', [extra]: 'cen[áa]rio|local da imagem' }
+      : { [field]: 't[íi]tulo(?: da arte)?', [extra]: phraseWords });
+    return { [field]: [noteText(notes, field), noteText(notes)].filter(Boolean).join('\n'), [extra]: noteText(notes, extra) };
   }
 
   function readMatchText(value) {
@@ -171,6 +317,8 @@
     const singlePlayer = contract || flow === 'jogador_escudo';
     const isMascot = flow === 'mascote_uniforme';
     const isCrest = flow === 'escudo3d';
+    const isLineup = flow === 'escalacao';
+    const isSponsor = flow === 'patrocinador';
     const selectedMatch = matchOptions[values.photo_mode] || matchOptions['Sem foto'];
     const needsMascotDescription = values.photo_mode === 'Não tenho mascote';
     const player = readPlayer(values, contract);
@@ -188,15 +336,20 @@
     const unavailable = delivery === 'image_video' && !props.canVideo && !selectedVideo;
     const [error, setError] = React.useState('');
     const [keepFirst, setKeepFirst] = React.useState(false);
-    const [gameText, setGameText] = React.useState(null);
+    const [dataText, setDataText] = React.useState(null);
     const container = React.useRef(null);
-    const gameDefault = [
-      isResult ? values.score : values.matchup,
-      isMatch ? values.match_datetime : '',
-      values.competition && values.competition !== genericCompetition ? 'Campeonato: ' + values.competition : '',
-      isMatch && needsMascotDescription && values.mascot_description
-        ? 'Descrição do mascote: ' + values.mascot_description : ''
-    ].filter(Boolean).join(', ');
+    const line = (label, value) => value?.trim() ? label + ': ' + value.trim() : '';
+    const competition = values.competition !== genericCompetition ? line('Campeonato', values.competition) : '';
+    const mascotDescription = needsMascotDescription ? line('Descrição do mascote', values.mascot_description) : '';
+    let dataDefault = '';
+    if (isMatch) dataDefault = [values.matchup, values.match_datetime, competition, mascotDescription].filter(Boolean).join(', ');
+    if (isResult) dataDefault = [values.score, competition, mascotDescription, line('Frase', values.headline),
+      ...playerLines(values.scorers).map(scorer => line('Artilheiros', scorer))].filter(Boolean).join('\n');
+    if (singlePlayer) dataDefault = [line('Nome', player.name), line('Posição', player.position), line('Camisa', player.number)].filter(Boolean).join('\n');
+    if (isMascot) dataDefault = [values.mascot_animal, line('Cenário', values.sport_context)].filter(Boolean).join('\n');
+    if (isLineup) dataDefault = [line('Confronto', values.matchup), line('Horário', values.match_datetime), competition,
+      line('Local', values.venue), values.players].filter(Boolean).join('\n');
+    if (isSponsor) dataDefault = [values.title, line('Frase', values.headline)].filter(Boolean).join('\n');
 
     const fields = guided.visibleFields(props.fields, flow);
     const byKey = key => fields.find(field => field.key === key);
@@ -256,10 +409,18 @@
       update('players', row.map(clean).join('|'));
     }
 
-    function changeGameText(value) {
-      setGameText(value);
-      for (const [key, detail] of Object.entries(isMatch ? readMatchText(value) : readResultText(value))) {
+    function changeDataText(value) {
+      setDataText(value);
+      if (singlePlayer) {
+        const { name, position, number } = readPlayerText(value);
+        updatePlayer({ name, position, number });
+        return;
+      }
+      const parsed = isMatch ? readMatchText(value) : isResult ? readResultText(value) :
+        isLineup ? readLineupText(value) : readCreativeText(value, isMascot);
+      for (const [key, detail] of Object.entries(parsed)) {
         if (key === 'mascot_description' && !needsMascotDescription) continue;
+        if (key === 'scorers' && !byKey('scorers')) continue;
         update(key, detail);
       }
     }
@@ -303,12 +464,10 @@
         }, h('span', { 'aria-hidden': true }, '×')) : null);
     }
 
-    function text(field, label, placeholder = label, options = {}) {
-      const { multiline, value = values[field] || '', write = next => update(field, next), inputMode, disabled } = options;
-      return h(multiline ? 'textarea' : 'input', {
-        key: field, 'data-field': field, 'aria-label': label, placeholder, value, inputMode, disabled,
-        ...(multiline ? { rows: 2, maxLength: 2500 } : { type: 'text', maxLength: 160 }),
-        onChange: event => write(event.target.value)
+    function text(field, label, placeholder) {
+      return h('input', {
+        key: field, 'data-field': field, 'aria-label': label, placeholder, value: values[field] || '',
+        type: 'text', maxLength: 160, onChange: event => update(field, event.target.value)
       });
     }
 
@@ -327,34 +486,25 @@
     ];
     if ((isMatch || isResult) && photoField) uploadItems.push(photoField);
 
-    let game = null;
-    if (isMatch || isResult) {
-      game = h('textarea', {
-        'data-teste-match-input': isMatch ? '' : undefined, 'data-field': isResult ? 'score' : 'match-info',
-        'aria-label': isResult ? 'Placar do jogo' : 'Dados do jogo', rows: 2, maxLength: 500,
-        placeholder: isResult ? 'Ex.: Time A 2 x 1 Time B' : 'Ex.: Time A x Time B, 07/12 às 16h' +
-          (needsMascotDescription ? '\nDescrição do mascote: leão' : ''),
-        value: gameText ?? gameDefault, onChange: event => changeGameText(event.target.value)
-      });
-    }
+    const textFields = {
+      proximo_jogo: ['match-info', 'Dados do jogo', 'Ex.: Time A x Time B, 07/12 às 16h'],
+      resultado: ['score', 'Placar do jogo', 'Ex.: Time A 2 x 1 Time B'],
+      jogador_escudo: ['player-info', 'Dados do jogador', 'Ex.: Rafa Silva, meia, camisa 10'],
+      contratacao: ['player-info', 'Dados do jogador', 'Ex.: Rafa Silva, meia, camisa 10'],
+      mascote_uniforme: ['mascot_animal', 'Qual mascote você quer?', 'Ex.: leão com uniforme azul'],
+      escalacao: ['players', 'Escalação', 'Ex.: Time A x Time B\nJoão, goleiro\nPedro, meia'],
+      patrocinador: ['title', 'Título da arte', 'Ex.: Nossos patrocinadores\nFrase: Obrigado pelo apoio']
+    };
+    const dataField = textFields[flow];
+    const artData = dataField ? h('textarea', {
+      'data-teste-order-input': '', 'data-field': dataField[0], 'aria-label': dataField[1],
+      rows: isLineup ? 3 : 2, maxLength: isLineup ? 4000 : isMatch ? 500 : 1200, disabled: singlePlayer && multiplePlayers,
+      placeholder: dataField[2] + ((isMatch || isResult) && needsMascotDescription ? '\nDescrição do mascote: leão' : ''),
+      value: dataText ?? dataDefault, onChange: event => changeDataText(event.target.value)
+    }) : null;
 
     const details = [];
     const optional = [];
-    if (singlePlayer) {
-      details.push(h('div', { className: 'teste-player-data', key: 'player-data' },
-        text('player_name', 'Nome do jogador', 'Nome do jogador', {
-          value: player.name, disabled: multiplePlayers, write: name => updatePlayer({ name })
-        }),
-        contract ? text('player_position', 'Posição do jogador', 'Ex.: atacante', {
-          value: player.position, disabled: multiplePlayers, write: position => updatePlayer({ position })
-        }) : null));
-      if (!contract) optional.push(text('player_position', 'Posição do jogador (opcional)', 'Posição (opcional)', {
-        value: player.position, disabled: multiplePlayers, write: position => updatePlayer({ position })
-      }));
-      optional.push(text('player_number', 'Número da camisa (opcional)', 'Nº da camisa', {
-        inputMode: 'numeric', value: player.number, disabled: multiplePlayers, write: number => updatePlayer({ number })
-      }));
-    }
     if (contract) {
       if (!values.announcement && !selectedVideo) details.push(select('announcement', 'Tipo de anúncio', player.announcement,
         [['Contratado', 'Contratação'], ['Renovado', 'Renovação']], announcement => updatePlayer({ announcement })));
@@ -377,30 +527,12 @@
             update('photo_mode', next);
           }));
       }
-      if (needsMascotDescription) details.push(text('mascot_description', 'Descrição do mascote', 'Ex.: leão com uniforme azul'));
-      optional.push(text('headline', 'Frase na arte (opcional)', 'Frase na arte'));
-      if (byKey('scorers')) optional.push(text('scorers', 'Artilheiros (opcional)', 'Ex.: Rafael | 2', { multiline: true }));
-    }
-    if (isMascot) {
-      details.push(text('mascot_animal', 'Qual mascote você quer?', 'Ex.: leão com uniforme azul'));
-      if (!byKey('sport_context')?.required) optional.push(
-        text('sport_context', 'Cenário do mascote (opcional)', 'Ex.: no estádio, à noite'));
-    }
-    if (flow === 'escalacao') {
-      details.push(text('matchup', 'Confronto', 'Ex.: Time A x Time B'),
-        text('players', 'Escalação', 'Cole os jogadores, um por linha. Ex.: Rafael | atacante', { multiline: true }));
-      optional.push(text('match_datetime', 'Data e horário', 'Ex.: 07/12 às 16h'),
-        text('competition', 'Campeonato'), text('venue', 'Local do jogo'));
-    }
-    if (flow === 'patrocinador') {
-      details.push(text('title', 'Título da arte', 'Ex.: Nossos patrocinadores'));
-      optional.push(text('headline', 'Frase na arte (opcional)', 'Frase na arte'));
     }
     const sport = byKey('sport');
     if (!isMatch && sport?.options) optional.push(select('sport', 'Esporte', values.sport,
       sport.options.map(option => [option, option])));
     if (byKey('other_sport')) details.push(text('other_sport', 'Modalidade', 'Nome da modalidade'));
-    if (byKey('sport_context')?.required) details.push(text('sport_context', 'Local e equipamentos', 'Descreva o local e os equipamentos'));
+    if (!isMascot && byKey('sport_context')?.required) details.push(text('sport_context', 'Local e equipamentos', 'Descreva o local e os equipamentos'));
 
     function videoQuote() {
       const choices = window.parent.omascotePreviewFutebol(draft);
@@ -429,16 +561,18 @@
 
     function send() {
       if (props.busy || props.pendingDelivery || unavailableMessage || multiplePlayers) return;
-      if (isMatch && (!values.matchup?.trim() || !values.match_datetime?.trim())) {
-        setError(!values.matchup?.trim() ? 'Informe os dois times, por exemplo Flu x Fla.' :
-          'Acrescente a data e o horário. Pode ser em qualquer ordem.');
-        container.current?.querySelector('[data-teste-match-input]')?.focus();
-        return;
-      }
-      if (singlePlayer && (!player.name.trim() || (contract && !player.position.trim()))) {
-        const missingName = !player.name.trim();
-        setError(missingName ? 'Informe o nome do jogador.' : 'Informe a posição do jogador.');
-        container.current?.querySelector('[data-field="' + (missingName ? 'player_name' : 'player_position') + '"]')?.focus();
+      const inputError = (isMatch && !values.matchup?.trim() && 'Informe os dois times, por exemplo Flu x Fla.') ||
+        (isMatch && !values.match_datetime?.trim() && 'Acrescente a data e o horário. Pode ser em qualquer ordem.') ||
+        (isResult && (!values.score?.trim() || (byKey('score')?.type === 'score' && !readScore(playerLines(values.score)))) &&
+          'Informe os dois times e o placar. Pode ser em linhas separadas.') ||
+        (singlePlayer && dataText !== null && readPlayerText(dataText).ambiguous && 'Informe somente um jogador neste pedido.') ||
+        (singlePlayer && !player.name.trim() && 'Informe o nome do jogador.') ||
+        (contract && !player.position.trim() && 'Acrescente a posição do jogador na mesma caixa.') ||
+        ((isMatch || isResult) && needsMascotDescription && !values.mascot_description?.trim() &&
+          'Na mesma caixa, use “Descrição do mascote:” para dizer qual personagem quer.');
+      if (inputError) {
+        setError(inputError);
+        container.current?.querySelector('[data-teste-order-input]')?.focus();
         return;
       }
       const missingUpload = uploadItems.find(field => field.required && !files.some(file => file.field === field.key));
@@ -475,7 +609,7 @@
         ? h('p', { className: 'lab-submit-status', role: 'status' }, 'Enviando pedido…')
         : h('fieldset', { className: 'teste-fields', disabled: props.busy },
           uploadItems.length ? h('div', { className: 'teste-attachments' }, uploadItems.map(attachment)) : null,
-          game, ...details,
+          artData, ...details,
           optional.length ? h('details', { className: 'teste-optional' },
             h('summary', null, 'Opcional'), h('div', { className: 'teste-optional-fields' }, optional)) : null,
           multiplePlayers ? h('div', { className: 'teste-player-reset' },
