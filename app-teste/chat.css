@@ -1,0 +1,115 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  color: #eef6f2;
+  background: #0f1915;
+  --ink: #eef6f2;
+  --green: #a6f1bc;
+  --panel: #203128;
+  --soft: #a9bdb2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+button { color: inherit; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(100%, 550px);
+  height: 100vh;
+  height: 100dvh;
+  margin-inline: auto;
+}
+.header { display: grid; gap: 8px; padding: 0 12px 6px; }
+.formats { display: flex; justify-content: center; gap: 4px; }
+.formats button {
+  display: grid;
+  place-items: start center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 650;
+}
+.formats button span { padding: 5px 9px 4px; border-radius: 0 0 9px 9px; background: var(--panel); }
+.formats button[aria-pressed="true"] span { background: var(--green); color: #103322; }
+.account { display: grid; grid-template-columns: .83fr 1.08fr 1.18fr; gap: 6px; }
+.account button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--panel);
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.account [data-action="bonus"] { color: var(--green); background: #284538; }
+.content { position: relative; min-height: 0; overflow: hidden; }
+#engine { display: block; width: 100%; height: 100%; border: 0; background: #0f1915; }
+#engine[aria-busy="true"] { visibility: hidden; }
+#startup { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--soft); }
+#back {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  right: 8px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--green);
+  color: #103322;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.versions {
+  z-index: 4;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  padding: 12px;
+  overflow-y: auto;
+  background: #0f1915;
+}
+.versions-title { display: flex; align-items: center; gap: 6px; }
+.versions-title h1 { margin: 0; font-size: 17px; }
+.versions button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--panel);
+  text-align: start;
+  font-size: 14px;
+}
+.versions-title button { width: 44px; padding: 0; justify-content: center; background: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .versions { animation: enter .23s ease-out; }
+}
+@keyframes enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.footer { padding: 0 12px max(6px, env(safe-area-inset-bottom)); }
+.products { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+.products button { display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: #c9d8ce; }
+.products button[aria-pressed="true"] { color: var(--green); }
+.products svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#generation { display: grid; gap: 6px; padding: 5px 5px 8px; }
+.generation-caption { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; color: var(--green); font-size: 12px; }
+.generation-caption p, #notice { margin: 0; }
+#generation-time { color: var(--soft); font-variant-numeric: tabular-nums; }
+#generation-bars { display: grid; gap: 5px; }
+#generation-bars progress { display: block; width: 100%; height: 6px; border: 0; border-radius: 12px; overflow: hidden; appearance: none; background: #425c4e; }
+#generation-bars progress::-webkit-progress-bar { background: #425c4e; }
+#generation-bars progress::-webkit-progress-value { background: var(--green); border-radius: 12px; }
+#generation-bars progress::-moz-progress-bar { background: var(--green); border-radius: 12px; }
+#generation-orders { justify-self: start; border: 0; background: transparent; color: var(--green); text-decoration: underline; min-height: 44px; padding: 0; }
+#notice { padding: 4px; color: #f7df75; font-size: 12px; }
