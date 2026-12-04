@@ -257,6 +257,7 @@ async function run() {
         document.getElementById('integratedChatFrame').contentWindow.postMessage({type:'omascote-chat:visual-mode',mode:'product'}, location.origin);
       });
       await outcomeChat.locator('.composer').waitFor({state:'hidden'});
+      await outcomeChat.locator('.lab-message.is-product-outcome').waitFor();
       assert.equal(await outcomeChat.locator('.lab-scroll > .lab-message:visible').count(), 1, 'only the current success outcome remains visible');
       assert.equal(await outcomeChat.getByRole('button',{name:'Pedidos',exact:true}).isVisible(), true, 'post-order access to real orders remains visible');
       assert.equal(await outcomeChat.getByRole('button',{name:'CRIAR +',exact:true}).isVisible(), true, 'post-order creation shortcut remains visible');
