@@ -121,6 +121,25 @@ body.teste-chat .chat-panel > :not(.lab-scroll):not(.composer-area):not(.lab-con
 body.teste-chat .lab-welcome .lab-products-trigger {
   display: none !important;
 }
+body.teste-chat .lab-welcome:has(> .teste-welcome) > :not(.teste-welcome) {
+  display: none !important;
+}
+body.teste-chat .teste-welcome p { margin: 0; min-height: 1.5em; }
+body.teste-chat .teste-welcome ol { margin: 6px 0 0; padding-inline-start: 24px; list-style: decimal; }
+body.teste-chat .teste-welcome li::marker { color: var(--teste-green); }
+body.teste-chat .teste-welcome button {
+  min-height: 34px;
+  width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--teste-ink);
+  text-align: start;
+  cursor: pointer;
+}
+body.teste-chat .teste-welcome button:hover,
+body.teste-chat .teste-welcome button:focus-visible { background: var(--teste-line); }
 body.teste-chat .lab-frame.is-integrated > .chat-panel > .lab-conversation-bar {
   display: flex !important;
   justify-content: flex-end;

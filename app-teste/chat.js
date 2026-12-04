@@ -61,8 +61,8 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=14');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=15');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=16');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=16');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       engine.setAttribute('aria-busy', 'true');
@@ -77,6 +77,7 @@
         engine.setAttribute('aria-busy', 'false');
         startup.hidden = true;
         productButtons.forEach(button => { button.disabled = false; });
+        doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-ready'));
       };
       const loadFailed = () => {
         if (boundChatDocument === doc) startup.textContent = 'Não foi possível abrir o chat. Atualize a página para tentar de novo.';
@@ -300,7 +301,7 @@
     nativeApp = app;
     chatFrame = doc.getElementById('integratedChatFrame');
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=14');
+    install(doc, 'theme', '/app-teste/engine.css?v=16');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);
@@ -346,6 +347,16 @@
       resultDocument = chatFrame.contentDocument;
       chatFrame.contentWindow.addEventListener('omascote:teste-select-image', () => {
         formatButtons.find(button => button.dataset.format === 'image')?.click();
+      });
+      chatFrame.contentWindow.addEventListener('omascote:teste-open-list-product', event => {
+        const shortcut = productButtons.find(button => button.dataset.product === event.detail);
+        if (shortcut) {
+          shortcut.click();
+          return;
+        }
+        const button = document.createElement('button');
+        button.dataset.product = event.detail;
+        openProduct(button);
       });
       chatFrame.contentWindow.addEventListener('omascote:teste-match-consumed', () => { requestedPhotoMode = ''; });
       chatFrame.contentWindow.addEventListener('omascote:teste-announcement-consumed', () => { requestedAnnouncement = ''; });

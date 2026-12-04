@@ -20,20 +20,77 @@
     '(?:como|onde) (?:que )?(?:eu )?(?:faco|faz|crio|cria|gero|gera) ',
     '(?:da|pode|posso|quero|queria|preciso de|gostaria de) (?:(?:pra )?(?:fazer|criar|gerar) )?'
   ].join('|') + ')?(?:(?:um|em) )?videos?(?: (?:tambem|tbm|tb|sim|aqui|ai))?$');
-  const imageKind = '(?:imagem|imagens|artes?)';
+  const imageKind = '(?:a?imagem|imagens|artes?)';
   const imageRequest = new RegExp('^' +
     '(?:(?:eu )?(?:quero|queria|gostaria de|preciso de|posso) |como (?:eu )?(?:posso |faco (?:para|pra) )|da (?:para|pra) )?' +
-    '(?:(?:criar|fazer|gerar|montar|crie|faca) )?(?:uma )?' + imageKind + '(?: esportivas?| de futebol)?' +
+    '(?:(?:criar|fazer|gerar|montar|crie|faca) )?(?:uma? )?' + imageKind + '(?: esportivas?| de futebol)?' +
     '(?: (?:(?:para|pra) (?:o meu|meu|o|um) |(?:pro|do) (?:meu )?)(?:time|clube|jogador))?$');
   const imageOptions = new RegExp('^quais (?:sao (?:as |os )?)?(?:(?:tipos|opcoes) de )?' + imageKind +
     '(?: (?:voces? )?(?:tem|faz|fazem|oferece|oferecem)| (?:disponiveis|que (?:tem|voces fazem)))?$');
   const products = new Map([
-    ['jogador_escudo', 'Jogador + Escudo'], ['mascote_uniforme', 'Mascote'],
+    ['mascote_uniforme', 'Mascote do Time'], ['jogador_escudo', 'Jogador + Escudo'],
     ['proximo_jogo', 'Próximo Jogo'], ['resultado', 'Resultado do Jogo'],
     ['escudo3d', 'Escudo 3D'], ['contratacao', 'Contratação ou Renovação'],
     ['escalacao', 'Escalação'], ['patrocinador', 'Patrocinadores']
   ]);
   const assistantKeyError = /chave da ia foi recusada|invalid_api_key|incorrect api key|api key (?:is )?(?:invalid|expired)/i;
+
+  function showWelcome() {
+    const welcome = document.querySelector('.lab-scroll .lab-welcome');
+    if (!welcome || welcome.querySelector('.teste-welcome')) return;
+
+    const question = 'Qual arte você quer fazer?';
+    const intro = document.createElement('div');
+    intro.className = 'lab-bubble teste-welcome';
+    const prompt = document.createElement('p');
+    const accessible = document.createElement('span');
+    accessible.className = 'sr-only';
+    accessible.textContent = question;
+    const typing = document.createElement('span');
+    typing.setAttribute('aria-hidden', 'true');
+    prompt.append(accessible, typing);
+
+    const choices = document.createElement('ol');
+    choices.setAttribute('aria-label', 'Artes disponíveis');
+    for (const [product, name] of products) {
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = name;
+      button.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('omascote:teste-open-list-product', { detail: product }));
+      });
+      item.append(button);
+      choices.append(item);
+    }
+    choices.hidden = true;
+    intro.append(prompt, choices);
+    welcome.append(intro);
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      typing.textContent = question;
+      choices.hidden = false;
+      return;
+    }
+    let characters = 0;
+    const timer = window.setInterval(() => {
+      if (!intro.isConnected) {
+        window.clearInterval(timer);
+        return;
+      }
+      typing.textContent = question.slice(0, ++characters);
+      if (characters === question.length) {
+        window.clearInterval(timer);
+        choices.hidden = false;
+      }
+    }, 27);
+  }
+
+  window.addEventListener('omascote:teste-ready', () => {
+    const observer = new MutationObserver(showWelcome);
+    observer.observe(document.getElementById('root'), { childList: true, subtree: true });
+    showWelcome();
+  }, { once: true });
 
   function chatReply(reply, buttons = []) {
     document.body.dataset.testeChatReply = '';
