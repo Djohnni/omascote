@@ -61,8 +61,8 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=17');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=19');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=20');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=20');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       engine.setAttribute('aria-busy', 'true');
@@ -198,26 +198,16 @@
     nativeApp.abrirAtendimentoIntegrado();
   }
 
-  function openProduct(button, photoMode = '', announcement = '') {
-    if (!nativeApp) {
-      showNotice('Aguarde o chat carregar.');
-      return false;
-    }
+  function selectProduct(product, seed) {
+    const view = chatFrame?.contentWindow;
+    if (!nativeApp || !view) return showNotice('Aguarde o chat carregar.');
     closeModelOptions(true);
     showVersions(false);
     openChat();
-    requestedPhotoMode = photoMode;
-    requestedAnnouncement = announcement;
-    syncChat();
-    const product = button.dataset.product;
-    if (!nativeApp.OmascoteVitrine.openProduct(button, product)) {
-      showNotice('Aguarde o atendimento atual antes de trocar de produto.');
-      return false;
-    }
-    selectedProduct = product;
-    productButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    showNotice();
-    return true;
+    const event = new view.CustomEvent('omascote:teste-open-list-product', {
+      detail: { product, seed }, cancelable: true
+    });
+    if (view.dispatchEvent(event)) showNotice('Aguarde o chat carregar.');
   }
 
   function openAction(action) {
@@ -301,7 +291,7 @@
     nativeApp = app;
     chatFrame = doc.getElementById('integratedChatFrame');
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=17');
+    install(doc, 'theme', '/app-teste/engine.css?v=20');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);
@@ -348,23 +338,18 @@
       chatFrame.contentWindow.addEventListener('omascote:teste-select-image', () => {
         formatButtons.find(button => button.dataset.format === 'image')?.click();
       });
-      chatFrame.contentWindow.addEventListener('omascote:teste-open-list-product', event => {
-        const shortcut = productButtons.find(button => button.dataset.product === event.detail);
-        if (shortcut) {
-          shortcut.click();
-          return;
-        }
-        const button = document.createElement('button');
-        button.dataset.product = event.detail;
-        openProduct(button);
+      chatFrame.contentWindow.addEventListener('omascote:teste-product-opened', event => {
+        const { product, values } = event.detail;
+        requestedPhotoMode = format === 'image_video' && product === 'proximo_jogo' ? values.photo_mode : '';
+        requestedAnnouncement = format === 'image_video' && product === 'contratacao' ? values.announcement || '' : '';
+        selectedProduct = product;
+        productButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.product === product)));
+        nativeApp.OmascoteCampaign?.track('produto', { produto: product, alvo: 'ajuda' });
+        showNotice();
+        syncChat();
       });
       chatFrame.contentWindow.addEventListener('omascote:teste-match-consumed', () => { requestedPhotoMode = ''; });
       chatFrame.contentWindow.addEventListener('omascote:teste-announcement-consumed', () => { requestedAnnouncement = ''; });
-      chatFrame.contentWindow.addEventListener('omascote:teste-open-announcement', event => {
-        const button = document.createElement('button');
-        button.dataset.product = 'contratacao';
-        if (openProduct(button, '', event.detail)) event.preventDefault();
-      });
       chatFrame.contentWindow.addEventListener('message', event => {
         if (event.source !== app || event.origin !== location.origin || event.data?.type !== 'omascote-chat:order-result') return;
         const mode = orders.get(event.data.requestId);
@@ -388,11 +373,11 @@
   productButtons.forEach(button => {
     button.addEventListener('click', () => {
       if (button === nextMatch) showVersions(variants.hidden);
-      else openProduct(button);
+      else selectProduct(button.dataset.product);
     });
   });
   document.querySelectorAll('[data-match-style]').forEach(button => {
-    button.addEventListener('click', () => openProduct(nextMatch, button.dataset.matchStyle));
+    button.addEventListener('click', () => selectProduct('proximo_jogo', { photo_mode: button.dataset.matchStyle }));
   });
   document.querySelector('[data-close-versions]').addEventListener('click', () => {
     showVersions(false);

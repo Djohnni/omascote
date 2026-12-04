@@ -53,19 +53,71 @@
       .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   }
 
-  function selectedOption(message, request) {
+  function selectedOption(input, history, draft) {
+    const message = catalogMessage(normalizeMessage(input));
     const namedOption = normalizedCatalogButtons.indexOf(message);
     if (namedOption !== -1) return namedOption + 1;
     const match = numberedChoice.exec(message);
     if (!match) return null;
-    const history = Array.isArray(request.history) ? request.history : [];
     const lastReply = history.filter(entry => entry?.role === 'assistant').pop();
     const catalogInChat = [catalogQuestion, catalogRange].includes(lastReply?.text);
-    const welcomeIsActive = !request.draft && !lastReply?.flow && !lastReply?.buttons?.length &&
+    const explicitChoice = match[2] || /\bopcao\b/.test(message);
+    if (draft && !explicitChoice) return null;
+    const welcomeIsActive = !lastReply?.flow && !lastReply?.buttons?.length &&
       document.querySelector('.teste-welcome ol:not([hidden])');
     if (!catalogInChat && !welcomeIsActive) return null;
     return match[1] ? Number(match[1]) : ordinals.indexOf(match[2]) + 1;
   }
+
+  function catalogMessage(message) {
+    return message.replace(/^(?:oi|ola|bom dia|boa tarde|boa noite|por favor) /, '').replace(/ por favor$/, '');
+  }
+
+  function openListProduct(product, seed) {
+    return !window.dispatchEvent(new CustomEvent('omascote:teste-open-list-product', {
+      detail: { product, seed }, cancelable: true
+    }));
+  }
+
+  const pausedDrafts = new Map();
+  let draftConversation;
+  let draftText;
+  const imageMode = () => document.body.dataset.testeFormat !== 'image_video';
+  window.OmascoteTestCatalog = {
+    supports: product => products.has(product),
+    selectedOption,
+    productAt: number => productOrder[number - 1],
+    rangeMessage: catalogRange,
+    imageMode,
+    values(product, seed) {
+      const fields = { ...seed };
+      if ((product === 'proximo_jogo' || product === 'resultado') && !fields.photo_mode) fields.photo_mode = 'Sem foto';
+      if (imageMode()) {
+        fields.delivery_mode = 'image';
+        if (product === 'escudo3d') fields.video_model = '';
+        if (product === 'mascote_uniforme') fields.mascot_video_option = '';
+      }
+      return fields;
+    },
+    resumeDraft(conversationId, current, product, seed) {
+      if (draftConversation !== conversationId) {
+        pausedDrafts.clear();
+        draftConversation = conversationId;
+        draftText = undefined;
+      }
+      if (products.has(current?.flow) && current.stage === 'collect') {
+        pausedDrafts.set(current.flow, { draft: current, text: draftText?.id === current.id ? draftText.text : null });
+      }
+      const saved = pausedDrafts.get(product);
+      if (!saved) return null;
+      const { draft } = saved;
+      const existing = { delivery_mode: draft.values.futebol_gallery === 'video' ? 'image_video' : 'image', ...draft.values };
+      if (Object.entries(seed).some(([field, value]) => (existing[field] ?? '') !== value)) return null;
+      pausedDrafts.delete(product);
+      draftText = { id: draft.id, text: saved.text };
+      return draft;
+    }
+  };
 
   function welcomeOptions() {
     const choices = document.createElement('ol');
@@ -81,9 +133,7 @@
       select.type = 'button';
       select.className = 'teste-welcome-choice';
       select.textContent = name;
-      select.addEventListener('click', () => {
-        window.dispatchEvent(new CustomEvent('omascote:teste-open-list-product', { detail: product }));
-      });
+      select.addEventListener('click', () => openListProduct(product));
 
       const toggle = document.createElement('button');
       toggle.type = 'button';
@@ -173,9 +223,9 @@
     showWelcome();
   }, { once: true });
 
-  function chatReply(reply, buttons = [], flow = null) {
+  function chatReply(reply, buttons = []) {
     document.body.dataset.testeChatReply = '';
-    return new Response(JSON.stringify({ ok: true, reply, buttons, flow, switchFlow: Boolean(flow || buttons.length), fields: [] }), {
+    return new Response(JSON.stringify({ ok: true, reply, buttons, switchFlow: buttons.length > 0, fields: [] }), {
       headers: { 'Content-Type': 'application/json' }
     });
   }
@@ -212,13 +262,7 @@
         ? 'Sim, fazemos vídeos! Sua aba “Vídeos” já está selecionada. Escolha o produto para ver as opções.'
         : 'Sim, fazemos vídeos! Toque em “Vídeos” no topo da tela e escolha o produto.');
     }
-    const imageMessage = message.replace(/^(?:oi|ola|bom dia|boa tarde|boa noite|por favor) /, '').replace(/ por favor$/, '');
-    const option = !request.files?.length ? selectedOption(imageMessage, request) : null;
-    if (option !== null) {
-      const id = productOrder[option - 1];
-      if (!id) return chatReply(catalogRange);
-      return chatReply(`${products.get(id).name}. Toque em “Criar esta arte”.`, [], id);
-    }
+    const imageMessage = catalogMessage(message);
     if (!request.files?.length && (imageRequest.test(imageMessage) || imageOptions.test(imageMessage))) {
       if (format === 'image_video') window.dispatchEvent(new Event('omascote:teste-select-image'));
       return chatReply(catalogQuestion, catalogButtons);
@@ -522,10 +566,8 @@
       .toLowerCase().trim().replace(/[.!?]+$/, '').replace(/\s+/g, ' ');
     const intent = /^(?:(?:eu )?quero (?:fazer )?(?:uma )?)?(renovacao|renovar|contratacao|contratar)(?: (?:de |do |um )?jogador)?$/.exec(value);
     if (!intent) return;
-    const request = new CustomEvent('omascote:teste-open-announcement', {
-      detail: intent[1].startsWith('renov') ? 'Renovado' : 'Contratado', cancelable: true
-    });
-    if (window.dispatchEvent(request)) return;
+    const announcement = intent[1].startsWith('renov') ? 'Renovado' : 'Contratado';
+    if (!openListProduct('contratacao', { announcement })) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(entry, '');
@@ -569,7 +611,7 @@
     const unavailable = delivery === 'image_video' && !props.canVideo && !selectedVideo;
     const [error, setError] = React.useState('');
     const [keepFirst, setKeepFirst] = React.useState(false);
-    const [dataText, setDataText] = React.useState(null);
+    const [dataText, setDataText] = React.useState(() => draftText?.id === draft.id ? draftText.text : null);
     const container = React.useRef(null);
     const line = (label, value) => value?.trim() ? label + ': ' + value.trim() : '';
     const competition = values.competition !== genericCompetition ? line('Campeonato', values.competition) : '';
@@ -623,7 +665,7 @@
     }, [draft.id]);
     React.useEffect(() => {
       const frame = requestAnimationFrame(() => {
-        container.current?.closest('.lab-scroll')?.scrollTo({ top: 0, behavior: 'instant' });
+        container.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
       });
       return () => cancelAnimationFrame(frame);
     }, [draft.id]);
@@ -643,6 +685,7 @@
     }
 
     function changeDataText(value) {
+      draftText = { id: draft.id, text: value };
       setDataText(value);
       if (singlePlayer) {
         const { name, position, number } = readPlayerText(value);

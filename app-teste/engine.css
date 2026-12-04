@@ -252,6 +252,12 @@ body.teste-chat .lab-frame.is-integrated .lab-bubble { padding: 10px 12px; }
 body.teste-chat[data-product-view="product"][data-teste-chat-reply] .lab-scroll > .lab-message:nth-last-child(-n+2 of .lab-message) {
   display: block !important;
 }
+body.teste-chat .lab-frame.is-integrated .lab-scroll > .lab-message:has(> .lab-welcome) {
+  display: block !important;
+}
+body.teste-chat .lab-frame.is-integrated .lab-scroll:has(> .teste-form) > .lab-message:has(> .product-card) {
+  display: none !important;
+}
 body.teste-chat .lab-frame.is-integrated .product-card {
   grid-template-columns: minmax(0, 1fr);
   padding: 10px 12px;
