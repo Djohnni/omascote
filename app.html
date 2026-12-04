@@ -17595,7 +17595,13 @@ function omascoteChatLocalPreview(){
 }
 
 function omascoteChatUrl(){
-  return new URL(integratedChatFrame?.dataset.src || "/atendimento/index.html?integrado=1&v=forms-v6", window.location.origin).href;
+  const url = new URL(integratedChatFrame?.dataset.src || "/atendimento/index.html?integrado=1&v=forms-v6", window.location.origin);
+  const preview = new URLSearchParams(window.location.search);
+  const version = preview.get("chat_assets");
+  if(preview.get("chat_preview") === "1" && version && /^\d{1,4}$/.test(version)){
+    url.searchParams.set("preview_v", version);
+  }
+  return url.href;
 }
 
 let omascoteChatReady = false;
