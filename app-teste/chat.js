@@ -62,7 +62,7 @@
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
     const theme = install(doc, 'theme', '/app-teste/engine.css?v=14');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=14');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=15');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       engine.setAttribute('aria-busy', 'true');
@@ -344,6 +344,9 @@
       syncChat();
       if (!chatFrame.contentDocument?.getElementById('root') || resultDocument === chatFrame.contentDocument) return;
       resultDocument = chatFrame.contentDocument;
+      chatFrame.contentWindow.addEventListener('omascote:teste-select-image', () => {
+        formatButtons.find(button => button.dataset.format === 'image')?.click();
+      });
       chatFrame.contentWindow.addEventListener('omascote:teste-match-consumed', () => { requestedPhotoMode = ''; });
       chatFrame.contentWindow.addEventListener('omascote:teste-announcement-consumed', () => { requestedAnnouncement = ''; });
       chatFrame.contentWindow.addEventListener('omascote:teste-open-announcement', event => {

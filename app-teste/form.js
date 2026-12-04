@@ -20,11 +20,24 @@
     '(?:como|onde) (?:que )?(?:eu )?(?:faco|faz|crio|cria|gero|gera) ',
     '(?:da|pode|posso|quero|queria|preciso de|gostaria de) (?:(?:pra )?(?:fazer|criar|gerar) )?'
   ].join('|') + ')?(?:(?:um|em) )?videos?(?: (?:tambem|tbm|tb|sim|aqui|ai))?$');
+  const imageKind = '(?:imagem|imagens|artes?)';
+  const imageRequest = new RegExp('^' +
+    '(?:(?:eu )?(?:quero|queria|gostaria de|preciso de|posso) |como (?:eu )?(?:posso |faco (?:para|pra) )|da (?:para|pra) )?' +
+    '(?:(?:criar|fazer|gerar|montar|crie|faca) )?(?:uma )?' + imageKind + '(?: esportivas?| de futebol)?' +
+    '(?: (?:(?:para|pra) (?:o meu|meu|o|um) |(?:pro|do) (?:meu )?)(?:time|clube|jogador))?$');
+  const imageOptions = new RegExp('^quais (?:sao (?:as |os )?)?(?:(?:tipos|opcoes) de )?' + imageKind +
+    '(?: (?:voces? )?(?:tem|faz|fazem|oferece|oferecem)| (?:disponiveis|que (?:tem|voces fazem)))?$');
+  const products = new Map([
+    ['jogador_escudo', 'Jogador + Escudo'], ['mascote_uniforme', 'Mascote'],
+    ['proximo_jogo', 'Próximo Jogo'], ['resultado', 'Resultado do Jogo'],
+    ['escudo3d', 'Escudo 3D'], ['contratacao', 'Contratação ou Renovação'],
+    ['escalacao', 'Escalação'], ['patrocinador', 'Patrocinadores']
+  ]);
   const assistantKeyError = /chave da ia foi recusada|invalid_api_key|incorrect api key|api key (?:is )?(?:invalid|expired)/i;
 
-  function chatReply(reply) {
+  function chatReply(reply, buttons = []) {
     document.body.dataset.testeChatReply = '';
-    return new Response(JSON.stringify({ ok: true, reply, fields: [] }), {
+    return new Response(JSON.stringify({ ok: true, reply, buttons, switchFlow: buttons.length > 0, fields: [] }), {
       headers: { 'Content-Type': 'application/json' }
     });
   }
@@ -62,6 +75,11 @@
         ? 'Sim, fazemos vídeos! Sua aba “Vídeos” já está selecionada. Escolha o produto para ver as opções.'
         : 'Sim, fazemos vídeos! Toque em “Vídeos” no topo da tela e escolha o produto.');
     }
+    const imageMessage = message.replace(/^(?:oi|ola|bom dia|boa tarde|boa noite|por favor) /, '').replace(/ por favor$/, '');
+    if (!request.files?.length && (imageRequest.test(imageMessage) || imageOptions.test(imageMessage))) {
+      if (format === 'image_video') window.dispatchEvent(new Event('omascote:teste-select-image'));
+      return chatReply('Qual destas imagens você quer criar?', [...products.values()]);
+    }
     if (!request.files?.length && greetings.test(message)) {
       return chatReply(request.draft
         ? 'Olá! Podemos continuar seu pedido. Coloque os dados da arte no formulário e anexe as imagens que faltam.'
@@ -87,8 +105,6 @@
     return assistantUnavailable(request.draft);
   };
 
-  const products = new Set(['jogador_escudo', 'proximo_jogo', 'resultado', 'mascote_uniforme',
-    'escudo3d', 'contratacao', 'escalacao', 'patrocinador']);
   const matchOptions = {
     Mascote: { name: 'Com mascote', upload: 'Imagem do mascote' },
     Jogador: { name: 'Com jogador', upload: 'Foto do jogador' },
