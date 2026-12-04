@@ -28,12 +28,78 @@
   const imageOptions = new RegExp('^quais (?:sao (?:as |os )?)?(?:(?:tipos|opcoes) de )?' + imageKind +
     '(?: (?:voces? )?(?:tem|faz|fazem|oferece|oferecem)| (?:disponiveis|que (?:tem|voces fazem)))?$');
   const products = new Map([
-    ['mascote_uniforme', 'Mascote do Time'], ['jogador_escudo', 'Jogador + Escudo'],
-    ['proximo_jogo', 'Próximo Jogo'], ['resultado', 'Resultado do Jogo'],
-    ['escudo3d', 'Escudo 3D'], ['contratacao', 'Contratação ou Renovação'],
-    ['escalacao', 'Escalação'], ['patrocinador', 'Patrocinadores']
+    ['mascote_uniforme', { name: 'Mascote do Time', example: '/produtos/mascote_uniforme.jpg' }],
+    ['jogador_escudo', { name: 'Jogador + Escudo', example: '/produtos/jogador-escudo-amostra-1.webp' }],
+    ['proximo_jogo', { name: 'Próximo Jogo', example: '/produtos/proximo_jogo-20261002.avif' }],
+    ['resultado', { name: 'Resultado do Jogo', example: '/produtos/resultado-20261002.avif' }],
+    ['escudo3d', { name: 'Escudo 3D', example: '/media/vitrine/escudo-aurora-20261002.avif' }],
+    ['contratacao', { name: 'Contratação ou Renovação', example: '/produtos/contratacao-modelo-02.webp' }],
+    ['escalacao', { name: 'Escalação', example: '/produtos/escalacao.jpg' }],
+    ['patrocinador', { name: 'Patrocinadores', example: '/produtos/patrocinador.jpg' }]
   ]);
   const assistantKeyError = /chave da ia foi recusada|invalid_api_key|incorrect api key|api key (?:is )?(?:invalid|expired)/i;
+
+  function welcomeOptions() {
+    const choices = document.createElement('ol');
+    choices.setAttribute('aria-label', 'Artes disponíveis');
+    choices.hidden = true;
+    let closeExample;
+
+    for (const [product, { name, example }] of products) {
+      const item = document.createElement('li');
+      const row = document.createElement('div');
+      row.className = 'teste-welcome-row';
+      const select = document.createElement('button');
+      select.type = 'button';
+      select.className = 'teste-welcome-choice';
+      select.textContent = name;
+      select.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('omascote:teste-open-list-product', { detail: product }));
+      });
+
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'teste-welcome-toggle';
+      const panel = document.createElement('div');
+      panel.className = 'teste-welcome-example';
+      panel.id = 'teste-exemplo-' + product;
+      toggle.setAttribute('aria-controls', panel.id);
+      const expand = open => {
+        panel.hidden = !open;
+        toggle.textContent = open ? 'Fechar exemplo' : 'Ver exemplo';
+        toggle.setAttribute('aria-label', `${toggle.textContent} de ${name}`);
+        toggle.setAttribute('aria-expanded', String(open));
+      };
+      expand(false);
+      toggle.addEventListener('click', () => {
+        const open = panel.hidden;
+        closeExample?.();
+        closeExample = undefined;
+        if (!open) return;
+        expand(true);
+        closeExample = () => expand(false);
+        if (panel.querySelector('img')) {
+          panel.scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        const image = document.createElement('img');
+        image.alt = `Exemplo de ${name}`;
+        image.decoding = 'async';
+        image.addEventListener('load', () => {
+          if (!panel.hidden) panel.scrollIntoView({ block: 'nearest' });
+        }, { once: true });
+        image.addEventListener('error', () => {
+          panel.textContent = 'Não foi possível carregar o exemplo.';
+        }, { once: true });
+        panel.replaceChildren(image);
+        image.src = example;
+      });
+      row.append(select, toggle);
+      item.append(row, panel);
+      choices.append(item);
+    }
+    return choices;
+  }
 
   function showWelcome() {
     const welcome = document.querySelector('.lab-scroll .lab-welcome');
@@ -50,20 +116,7 @@
     typing.setAttribute('aria-hidden', 'true');
     prompt.append(accessible, typing);
 
-    const choices = document.createElement('ol');
-    choices.setAttribute('aria-label', 'Artes disponíveis');
-    for (const [product, name] of products) {
-      const item = document.createElement('li');
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = name;
-      button.addEventListener('click', () => {
-        window.dispatchEvent(new CustomEvent('omascote:teste-open-list-product', { detail: product }));
-      });
-      item.append(button);
-      choices.append(item);
-    }
-    choices.hidden = true;
+    const choices = welcomeOptions();
     intro.append(prompt, choices);
     welcome.append(intro);
 
@@ -135,7 +188,7 @@
     const imageMessage = message.replace(/^(?:oi|ola|bom dia|boa tarde|boa noite|por favor) /, '').replace(/ por favor$/, '');
     if (!request.files?.length && (imageRequest.test(imageMessage) || imageOptions.test(imageMessage))) {
       if (format === 'image_video') window.dispatchEvent(new Event('omascote:teste-select-image'));
-      return chatReply('Qual destas imagens você quer criar?', [...products.values()]);
+      return chatReply('Qual destas imagens você quer criar?', Array.from(products.values(), product => product.name));
     }
     if (!request.files?.length && greetings.test(message)) {
       return chatReply(request.draft

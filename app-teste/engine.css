@@ -127,6 +127,7 @@ body.teste-chat .lab-welcome:has(> .teste-welcome) > :not(.teste-welcome) {
 body.teste-chat .teste-welcome p { margin: 0; min-height: 1.5em; }
 body.teste-chat .teste-welcome ol { margin: 6px 0 0; padding-inline-start: 24px; list-style: decimal; }
 body.teste-chat .teste-welcome li::marker { color: var(--teste-green); }
+body.teste-chat .teste-welcome-row { display: flex; align-items: center; gap: 6px; }
 body.teste-chat .teste-welcome button {
   min-height: 34px;
   width: 100%;
@@ -140,6 +141,22 @@ body.teste-chat .teste-welcome button {
 }
 body.teste-chat .teste-welcome button:hover,
 body.teste-chat .teste-welcome button:focus-visible { background: var(--teste-line); }
+body.teste-chat .teste-welcome-choice { min-width: 0; }
+body.teste-chat .teste-welcome .teste-welcome-toggle {
+  flex: none;
+  width: auto;
+  color: var(--teste-green);
+  font-size: 12px;
+  white-space: nowrap;
+}
+body.teste-chat .teste-welcome-example { margin: 4px 0 8px; font-size: 13px; }
+body.teste-chat .teste-welcome-example img {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: 8px;
+  object-fit: contain;
+}
 body.teste-chat .lab-frame.is-integrated > .chat-panel > .lab-conversation-bar {
   display: flex !important;
   justify-content: flex-end;
