@@ -58,6 +58,7 @@ body.teste-chat {
   color-scheme: dark;
 }
 body.teste-chat #root { height: 100dvh; }
+body.teste-chat .app-shell { background: var(--teste-bg) !important; }
 body.teste-chat .lab-frame.is-integrated {
   display: block !important;
   width: 100% !important;
@@ -73,14 +74,14 @@ body.teste-chat .lab-frame.is-integrated > .chat-panel {
   height: 100%;
   min-height: 0 !important;
   padding: 0 !important;
-  background: var(--teste-bg);
+  background: var(--teste-bg) !important;
 }
 body.teste-chat .chat-panel > .lab-scroll {
   min-height: 0 !important;
   height: auto !important;
   max-height: none !important;
   overflow: auto !important;
-  padding: 12px;
+  padding: 12px !important;
   background: transparent !important;
 }
 body.teste-chat .lab-scroll > .lab-message > small,
@@ -92,24 +93,26 @@ body.teste-chat .lab-bubble,
 body.teste-chat .teste-form,
 body.teste-chat .guided-product,
 body.teste-chat .guided-mascot {
-  color: var(--teste-ink);
-  border: 1px solid #2e4238;
-  border-radius: 15px 15px 15px 4px;
-  background: var(--teste-panel);
+  color: var(--teste-ink) !important;
+  border: 1px solid #2e4238 !important;
+  border-radius: 15px 15px 15px 4px !important;
+  background: var(--teste-panel) !important;
 }
-body.teste-chat .lab-message.is-user .lab-bubble {
-  border-radius: 15px 15px 4px 15px;
-  color: #103322;
-  background: var(--teste-green);
+body.teste-chat .lab-frame.is-integrated .lab-bubble { padding: 10px 12px; }
+body.teste-chat .lab-frame.is-integrated .lab-message.is-user .lab-bubble {
+  border-radius: 15px 15px 4px 15px !important;
+  color: #103322 !important;
+  background: var(--teste-green) !important;
 }
 body.teste-chat .chat-panel > .composer-area {
   display: block !important;
   margin: 0;
-  padding: 5px 12px;
-  background: var(--teste-bg);
-  border: 0;
+  padding: 5px 12px !important;
+  background: var(--teste-bg) !important;
+  border: 0 !important;
 }
-body.teste-chat .composer {
+body.teste-chat .lab-frame.is-integrated .composer {
+  display: flex !important;
   padding: 3px;
   border: 1px solid var(--teste-line);
   border-radius: 16px;
@@ -117,9 +120,9 @@ body.teste-chat .composer {
   background: #111c17;
   color: var(--teste-ink);
 }
-body.teste-chat .composer textarea {
+body.teste-chat .lab-frame.is-integrated .composer textarea {
   font-size: 16px;
-  color: var(--teste-ink);
+  color: var(--teste-ink) !important;
   background: transparent;
 }
 body.teste-chat .composer button[type="submit"] {
@@ -129,7 +132,7 @@ body.teste-chat .composer button[type="submit"] {
 body.teste-chat .teste-form {
   box-sizing: border-box;
   width: min(100%, 430px);
-  padding: 12px;
+  padding: 12px !important;
 }
 body.teste-chat .teste-form-title { display: block; margin-bottom: 9px; }
 body.teste-chat .teste-fields,
@@ -151,7 +154,24 @@ body.teste-chat .teste-form .upload-button {
   color: var(--teste-ink);
   background: #192c22;
 }
-body.teste-chat .teste-form :is(input:not([type="file"]), textarea) { min-width: 0; max-width: 100%; font-size: 16px; }
+body.teste-chat .teste-form :is(input:not([type="file"]), textarea) {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+  color: var(--teste-ink) !important;
+}
+body.teste-chat .lab-frame.is-integrated :is(.lab-options label, .choice-grid > label) {
+  color: var(--teste-ink);
+  background: #192c22;
+}
+body.teste-chat .lab-frame.is-integrated :is(.lab-options label, .choice-grid > label):has([data-checked]) {
+  color: #103322;
+  background: var(--teste-green);
+}
+body.teste-chat .teste-form .player-crest-actions button,
+body.teste-chat .teste-form .guided-purchase-safety summary {
+  color: var(--teste-green);
+}
 body.teste-chat .teste-optional legend { padding: 8px 0 3px; color: #f7df75; font-size: 12px; font-weight: 650; }
 body.teste-chat .teste-optional fieldset legend { color: inherit; }
 body.teste-chat [data-player-part="required"] fieldset > label:not(:first-of-type),

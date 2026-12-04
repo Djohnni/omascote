@@ -27,6 +27,12 @@
         props.changeField('photo_mode', preferredPhoto);
       }
     }, [draft.id]);
+    React.useEffect(() => {
+      const frame = requestAnimationFrame(() => {
+        container.current?.closest('.lab-scroll')?.scrollTo({ top: 0, behavior: 'instant' });
+      });
+      return () => cancelAnimationFrame(frame);
+    }, [draft.id]);
 
     const fields = guided.visibleFields(props.fields, draft.flow);
     const required = fields.filter(field => field.required || (field.key === 'photo_mode' && draft.flow === 'proximo_jogo'));

@@ -48,8 +48,8 @@
     doc.body.classList.add('teste-chat');
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
-    install(doc, 'theme', '/app-teste/engine.css?v=1');
-    install(doc, 'skin', '/app-teste/form.js?v=1');
+    install(doc, 'theme', '/app-teste/engine.css?v=2');
+    install(doc, 'skin', '/app-teste/form.js?v=2');
     doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-format'));
   }
 
@@ -204,7 +204,7 @@
     nativeApp = app;
     chatFrame = doc.getElementById('integratedChatFrame');
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=1');
+    install(doc, 'theme', '/app-teste/engine.css?v=2');
     const originalBonus = doc.querySelector('[data-vitrine-login]');
     if (originalBonus) {
       const syncBonus = () => { bonus.hidden = originalBonus.hidden; };
