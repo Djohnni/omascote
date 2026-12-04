@@ -50,7 +50,8 @@ body.teste-engine:not(.teste-native) #futebolVideoExamples :is(.escudoExamples__
   width: min(100%, 460px);
   margin-inline: auto;
 }
-body.teste-engine:not(.teste-native) #futebolVideoExamples .escudoExamples__heading p {
+body.teste-engine:not(.teste-native) #futebolVideoExamples .escudoExamples__heading p,
+body.teste-engine:not(.teste-native) #futebolVideoExamples[data-teste-fixed-version] .futebol-models__version {
   display: none;
 }
 body.teste-engine:not(.teste-native) #futebolVideoExamples .escudoExamples__grid {
@@ -187,7 +188,9 @@ body.teste-chat .teste-optional {
   border: 0;
 }
 body.teste-chat .teste-field { min-width: 0; display: grid; gap: 4px; }
-body.teste-chat .teste-label { color: #c9e9d5; font-size: 13px; }
+body.teste-chat :is(.teste-label, [data-field="match-info"] label) { color: #c9e9d5; font-size: 13px; }
+body.teste-chat .teste-match-version { color: var(--teste-green); font-size: 13px; margin-bottom: 4px; }
+body.teste-chat [data-teste-match-input] { box-sizing: border-box; width: 100%; padding: 8px 10px; resize: vertical; }
 body.teste-chat .teste-form :is(input:not([type="file"]), textarea),
 body.teste-chat .teste-form .upload-button {
   min-height: 44px;

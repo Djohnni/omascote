@@ -7,21 +7,67 @@
   if (!document.body.classList.contains('teste-chat') || !mascot?.Form || !guided || mascot.testFormInstalled) return;
   const OriginalForm = mascot.Form;
   const products = new Set(['jogador_escudo', 'proximo_jogo', 'resultado']);
+  const matchOptions = {
+    Mascote: { name: 'Com mascote', upload: 'Imagem do mascote' },
+    Jogador: { name: 'Com jogador', upload: 'Foto do jogador' },
+    Time: { name: 'Com o time', upload: 'Foto do time' },
+    Atleta: { name: 'Com atleta', upload: 'Foto do atleta' },
+    Equipe: { name: 'Com a equipe', upload: 'Foto da equipe' },
+    'Não tenho mascote': { name: 'Com mascote' },
+    'Sem foto': { name: 'Só escudos' }
+  };
+  const fixtureSeparator = /\s+(?:x|×|vs\.?|versus)\s+/i;
+  const inlineDate = /(?:\s+|\s*[-–—]\s+)(?=(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}|\d{1,2}\s+de\s+\p{L}+|hoje\b|amanh[ãa]\b|(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)\b|dia\s+\d))/iu;
+  const championshipLabel = /^(?:campeonato|competi[çc][ãa]o|liga|torneio)\s*:\s*/i;
+  const mascotLabel = /^descri[çc][ãa]o do mascote\s*:\s*/i;
+  const genericCompetition = 'Futebol';
+
+  function readMatchText(value) {
+    const parts = value.split(/[\r\n,;|•]+/).map(part => part.trim()).filter(Boolean);
+    const championship = parts.find(part => championshipLabel.test(part));
+    const description = parts.find(part => mascotLabel.test(part));
+    const match = {
+      matchup: '',
+      match_datetime: '',
+      competition: championship?.replace(championshipLabel, '').trim() || genericCompetition,
+      mascot_description: description?.replace(mascotLabel, '').trim() || ''
+    };
+    const details = parts.filter(part => !championshipLabel.test(part) && !mascotLabel.test(part));
+    const index = details.findIndex(part => fixtureSeparator.test(part));
+    if (index < 0) return match;
+    const line = details[index];
+    const separator = fixtureSeparator.exec(line);
+    const home = line.slice(0, separator.index).trim();
+    const awayPart = line.slice(separator.index + separator[0].length);
+    const following = details.slice(index + 1);
+    const date = inlineDate.exec(awayPart);
+    const away = date ? awayPart.slice(0, date.index).trim() : awayPart.trim();
+    const inlineTime = date ? awayPart.slice(date.index + date[0].length).trim() : '';
+    match.matchup = home && away ? home + ' x ' + away : '';
+    match.match_datetime = [inlineTime, ...following].filter(Boolean).join(', ');
+    return match;
+  }
+
   const gallery = window.OmascoteFutebol;
   if (gallery?.open) {
     const openGallery = gallery.open;
     gallery.open = async (product, info, finish) => {
-      if (document.body.dataset.testeFormat === 'image') {
-        // Use the official gallery's default flow, with the photo variant chosen in the chat.
-        const photo = document.body.dataset.testePhotoMode;
-        if (product === 'proximo_jogo' && photo) {
+      const photo = product === 'proximo_jogo' ? document.body.dataset.testePhotoMode : '';
+      const finishSelection = seed => {
+        if (photo) {
           delete document.body.dataset.testePhotoMode;
           window.dispatchEvent(new Event('omascote:teste-match-consumed'));
+          finish({ ...seed, photo_mode: photo });
+        } else {
+          finish(seed);
         }
-        finish(product === 'proximo_jogo' && photo ? { photo_mode: photo } : {});
+      };
+      if (document.body.dataset.testeFormat === 'image') {
+        // Use the official gallery's default flow, with the photo variant chosen in the chat.
+        finishSelection({});
         return;
       }
-      return openGallery(product, info, finish);
+      return openGallery(product, info, finishSelection);
     };
   }
 
@@ -29,6 +75,17 @@
     const React = props.react;
     const h = React.createElement;
     const draft = props.draft;
+    const isMatch = draft.flow === 'proximo_jogo';
+    const selectedMatch = matchOptions[draft.values.photo_mode] || matchOptions['Sem foto'];
+    const needsMascotDescription = draft.values.photo_mode === 'Não tenho mascote';
+    const [matchText, setMatchText] = React.useState(() => [
+      draft.values.matchup,
+      draft.values.match_datetime,
+      draft.values.competition && draft.values.competition !== genericCompetition
+        ? 'Campeonato: ' + draft.values.competition : '',
+      needsMascotDescription && draft.values.mascot_description
+        ? 'Descrição do mascote: ' + draft.values.mascot_description : ''
+    ].filter(Boolean).join(', '));
     const [format, setFormat] = React.useState(() => document.body.dataset.testeFormat || 'image');
     const [error, setError] = React.useState('');
     const [allSports, showAllSports] = React.useState(false);
@@ -39,6 +96,11 @@
       return () => window.removeEventListener('omascote:teste-format', change);
     }, []);
     React.useEffect(() => {
+      if (!isMatch) return;
+      if (!draft.values.sport) props.changeField('sport', 'Futebol');
+      if (!draft.values.competition) props.changeField('competition', genericCompetition);
+    }, [draft.id]);
+    React.useEffect(() => {
       const frame = requestAnimationFrame(() => {
         container.current?.closest('.lab-scroll')?.scrollTo({ top: 0, behavior: 'instant' });
       });
@@ -46,10 +108,19 @@
     }, [draft.id]);
 
     const fields = guided.visibleFields(props.fields, draft.flow);
-    const required = fields.filter(field => field.required || (field.key === 'photo_mode' && draft.flow === 'proximo_jogo'));
-    const optional = fields.filter(field => !required.includes(field));
+    const required = isMatch ? fields.filter(field => ['home_crest', 'away_crest'].includes(field.key)) :
+      fields.filter(field => field.required);
+    // The original UI groups this upload with the version selector. Use its file
+    // renderer directly so the customer can attach and remove the photo independently.
+    if (isMatch && selectedMatch.upload) required.push({
+      key: 'match_photo', type: 'images', maxFiles: 1, required: true, label: selectedMatch.upload
+    });
+    const optional = isMatch ? [] : fields.filter(field => !required.includes(field));
     const playerField = draft.flow === 'jogador_escudo' ? required.find(field => field.key === 'players') : null;
-    const unavailable = format === 'image_video' && !props.canVideo;
+    const selectedVideo = isMatch && draft.values.futebol_gallery === 'video';
+    const delivery = selectedVideo ? 'image_video' : format;
+    const incompatibleFormat = selectedVideo && format !== delivery;
+    const unavailable = delivery === 'image_video' && !props.canVideo;
     const imageLabel = window.OmascoteTesterImageBonus?.imagePriceLabel({
       productId: draft.flow,
       draft,
@@ -57,6 +128,28 @@
       unitPrice: props.product.price,
       regularLabel: props.product.priceLabel
     }) || props.product.priceLabel;
+
+    function changeMatchText(value) {
+      setMatchText(value);
+      setError('');
+      for (const [key, detail] of Object.entries(readMatchText(value))) {
+        if (key === 'mascot_description' && !needsMascotDescription) continue;
+        if (draft.values[key] !== detail) props.changeField(key, detail);
+      }
+    }
+
+    function videoQuote() {
+      if (!selectedVideo) return null;
+      const choices = window.parent.omascotePreviewFutebol(draft);
+      if (!choices.length) throw new Error('Confira o modelo escolhido.');
+      return gallery.money(choices.reduce((sum, choice) => sum + choice.cents, 0));
+    }
+
+    let videoPrice = props.videoPrice;
+    if (selectedVideo) {
+      try { videoPrice = videoQuote(); }
+      catch { videoPrice = ''; }
+    }
 
     function fieldView(field, playerPart = '') {
       const attached = draft.files.some(file => file.field === field.key || (field.key === 'photo_mode' && file.field === 'match_photo'));
@@ -72,7 +165,17 @@
     }
 
     function send() {
-      if (props.busy || props.pendingDelivery || unavailable) return;
+      if (props.busy || props.pendingDelivery || unavailable || incompatibleFormat) return;
+      if (isMatch && (!draft.values.matchup?.trim() || !draft.values.match_datetime?.trim())) {
+        setError('Informe os dois times, a data e o horário na caixa acima.');
+        container.current?.querySelector('[data-teste-match-input]')?.focus();
+        return;
+      }
+      if (isMatch && selectedMatch.upload && !draft.files.some(file => file.field === 'match_photo')) {
+        setError('Envie o anexo: ' + selectedMatch.upload + '.');
+        container.current?.querySelector('[data-field="match_photo"]')?.scrollIntoView({ block: 'nearest' });
+        return;
+      }
       const issues = props.validate(draft);
       if (issues.length) {
         setError(issues[0]);
@@ -80,8 +183,12 @@
         if (field) container.current?.querySelector('[data-field="' + field.key + '"]')?.scrollIntoView({ block: 'nearest' });
         return;
       }
+      if (selectedVideo) {
+        try { videoQuote(); }
+        catch (failure) { setError(failure.message); return; }
+      }
       setError('');
-      window.OmascoteTesterImageBonus?.recordReviewed(draft, format);
+      window.OmascoteTesterImageBonus?.recordReviewed(draft, delivery);
       // Keep the real delivery confirmation and the existing authenticated order bridge.
       void props.submit();
     }
@@ -92,19 +199,30 @@
       draft.stage !== 'collect'
         ? h('p', { className: 'lab-submit-status', role: 'status' }, 'Enviando pedido…')
         : h('fieldset', { className: 'teste-fields', disabled: props.busy },
+          isMatch ? h('div', { className: 'teste-field', 'data-field': 'match-info' },
+            h('span', { className: 'teste-match-version' }, selectedMatch.name),
+            h('label', { className: 'teste-field' }, 'Dados do jogo',
+              h('textarea', {
+                'data-teste-match-input': '', rows: 3, maxLength: 500,
+                placeholder: 'Ex.: Time A x Time B, 07/12 às 16h' +
+                  (needsMascotDescription ? '\nDescrição do mascote: leão' : ''),
+                value: matchText, onChange: event => changeMatchText(event.target.value)
+              }))) : null,
           ...required.map(field => fieldView(field, field === playerField ? 'required' : '')),
           optional.length || playerField ? h('fieldset', { className: 'teste-optional' },
             h('legend', null, 'Opcional'), ...optional.map(field => fieldView(field)),
             playerField ? fieldView(playerField, 'optional') : null) : null,
-          (error || unavailable) ? h('p', { className: 'teste-error', role: 'alert' },
-            unavailable ? 'Este produto está disponível em Imagens.' : error) : null,
+          (error || unavailable || incompatibleFormat) ? h('p', { className: 'teste-error', role: 'alert' },
+            unavailable ? 'Este produto está disponível em Imagens.' :
+              incompatibleFormat ? 'Escolha novamente o produto para trocar o formato.' : error) : null,
           h('p', { className: 'teste-price' },
-            format === 'image_video' && !unavailable ? 'Imagem + vídeo · ' + props.videoPrice : 'Imagem · ' + imageLabel),
-          h('button', { className: 'teste-send', type: 'button', disabled: unavailable, onClick: send }, 'Enviar pedido'),
+            delivery === 'image_video' && !unavailable ? ['Imagem + vídeo', videoPrice].filter(Boolean).join(' · ') : 'Imagem · ' + imageLabel),
+          h('button', { className: 'teste-send', type: 'button', disabled: unavailable || incompatibleFormat, onClick: send }, 'Enviar pedido'),
           h(guided.PurchaseSafety, { React })));
   }
 
-  mascot.Form = props => props.integrated && products.has(props.draft.flow) && !props.draft.values.futebol_gallery
+  mascot.Form = props => props.integrated && products.has(props.draft.flow) &&
+    (props.draft.flow === 'proximo_jogo' || !props.draft.values.futebol_gallery)
     ? props.react.createElement(TestForm, { ...props, key: props.draft.id })
     : props.react.createElement(OriginalForm, props);
   mascot.testFormInstalled = true;

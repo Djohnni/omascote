@@ -53,8 +53,8 @@
     doc.body.classList.add('teste-chat');
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
-    install(doc, 'theme', '/app-teste/engine.css?v=4');
-    install(doc, 'skin', '/app-teste/form.js?v=4');
+    install(doc, 'theme', '/app-teste/engine.css?v=5');
+    install(doc, 'skin', '/app-teste/form.js?v=5');
     doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-format'));
   }
 
@@ -301,7 +301,7 @@
     nativeApp = app;
     chatFrame = doc.getElementById('integratedChatFrame');
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=4');
+    install(doc, 'theme', '/app-teste/engine.css?v=5');
     installModelChoices(app);
     const originalBonus = doc.querySelector('[data-vitrine-login]');
     if (originalBonus) {
@@ -317,6 +317,7 @@
       const picker = gallery.dataset.productId === 'proximo_jogo' && gallery.querySelector('[data-first-art-version]');
       const choice = matchVersion[requestedPhotoMode];
       if (picker && choice && picker.querySelector('option[value="' + choice + '"]')) {
+        gallery.dataset.testeFixedVersion = '';
         picker.value = choice;
         picker.dispatchEvent(new app.Event('change', { bubbles: true }));
       }
