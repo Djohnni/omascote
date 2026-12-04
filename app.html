@@ -83,9 +83,9 @@
   <link rel="stylesheet" href="/social-browser-help.css?v=20261130-vitrine-mobile-1">
   <script defer src="/campaign-analytics.js?v=20261130-vitrine-mobile-2"></script>
   <script defer src="/social-browser-help.js?v=20261130-campanha-1"></script>
-  <link rel="stylesheet" href="/vitrine-chat.css?v=20261130-vitrine-mobile-1">
+  <link rel="stylesheet" href="/vitrine-chat.css?v=20261204-formulario">
   <link rel="stylesheet" href="/product-gallery.css?v=20261130-galerias-1">
-  <script defer src="/vitrine-chat.js?v=20261130-campanha-1"></script>
+  <script defer src="/vitrine-chat.js?v=20261204-formulario"></script>
   <script defer src="/first-art.js?v=20261130-campanha-1"></script>
   <script defer src="/analytics-tabs.js?v=20261130-campanha-1"></script>
   <!-- favicon atualizado -->
@@ -14454,7 +14454,7 @@ body[data-page="home"] .accountMenuPanel .saldoTopoExtra{
   display:none !important;
 }
 
-.accountMenuPanel #menuPedidosTopo,
+#menuPedidosTopo,
 .accountMenuPanel #saldoMenu{
   z-index:120;
 }
@@ -15760,7 +15760,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
       <button type="button" class="vitrineBrand" data-vitrine-home aria-label="O Mascote — início">O Mascote<svg class="vitrineCrown" viewBox="0 0 30 22" fill="currentColor" aria-hidden="true"><path d="M3 7l5 4 7-8 7 8 5-4-3 12H6Z"/><circle cx="3" cy="5" r="2"/><circle cx="15" cy="2" r="2"/><circle cx="27" cy="5" r="2"/></svg></button>
       <nav aria-label="Conta e ajuda">
         <button type="button" class="vitrinePromo" data-vitrine-login hidden>Ganhe 2 artes grátis</button>
-        <button type="button" class="vitrinePromo" data-vitrine-orders>Meus pedidos</button>
+        <button type="button" class="vitrinePromo" data-vitrine-orders aria-controls="menuPedidosTopo">Meus pedidos</button>
         <button type="button" class="vitrinePromo vitrineFirstArt" id="firstArtStart" aria-haspopup="dialog">Ajuda na primeira arte</button>
       </nav>
     </header>
@@ -15968,14 +15968,15 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
 
             <button class="topOrders" id="btnMeusPedidos" type="button" onclick="togglePedidosTopo(event)" style="white-space:nowrap;">📁 Pedidos <span class="pedidosBadge" id="pedidosBadge">0</span></button>
 
-            <div id="menuPedidosTopo" class="menuPedidosTopo">
-              <div class="menuPedidosTopoVazio">Carregando pedidos...</div>
-            </div>
         </div>
       </div>
         </div>
       </div>
     </section>
+
+    <div id="menuPedidosTopo" class="menuPedidosTopo">
+      <div class="menuPedidosTopoVazio">Carregando pedidos...</div>
+    </div>
 
     <div id="tempoEstimadoBox" class="tempoEstimadoBox">
       ⏱ Calculando tempo estimado...
@@ -18688,7 +18689,11 @@ function abrirMinhaContaPeloAtendimento(){
   window.setTimeout(()=>accountMenuToggle?.focus(), 250);
 }
 
-function abrirPedidosPeloAtendimento(){
+function abrirPedidosPeloAtendimento(event){
+  if(document.body.classList.contains("vitrineGuidedActive")){
+    togglePedidosTopo(event);
+    return;
+  }
   fecharAtendimentoIntegrado();
   definirMenuContaAberto(true);
   accountAccordion?.scrollIntoView({ behavior:"smooth", block:"start" });

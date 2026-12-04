@@ -9,7 +9,8 @@ const { chromium } = require('playwright');
 const root = __dirname;
 const bundle = fs.readFileSync(path.join(root, 'atendimento/assets/index-BYWG3Byi.js'), 'utf8');
 const initialState = new Function(`return (${bundle.match(/sc=(\(\)=>\(\{version:1,.*?\}\)),cc=/s)[1]})()` )();
-const products = new Function(`return (${bundle.match(/Cs=(\[\{id:.*?\]),ws=/s)[1]})`)().filter(product => product.id !== 'personalizada');
+const hiddenCatalogProducts = new Set(['personalizada', 'proximo_jogo_jogador', 'resultado_jogo_jogador']);
+const products = new Function(`return (${bundle.match(/Cs=(\[\{id:.*?\]),ws=/s)[1]})`)().filter(product => !hiddenCatalogProducts.has(product.id));
 const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=', 'base64');
 const mime = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.webp':'image/webp', '.jpg':'image/jpeg', '.png':'image/png', '.mp4':'video/mp4'};
 const server = http.createServer((request, response) => {
@@ -100,9 +101,27 @@ async function run() {
         }, null, {timeout:5000});
         const height = await page.locator('#integratedChatFrame').evaluate(frame => ({frame:frame.clientHeight,content:frame.contentDocument.querySelector('.lab-frame.is-integrated').getBoundingClientRect().height}));
         assert.ok(height.frame - height.content <= 325, 'form uses its content height instead of a tall fixed chat viewport');
+        if (await chat.locator('.guided-progress').isVisible()) {
+          await page.locator('body.vitrineGuidedActive').waitFor();
+          assert.equal(await page.locator('#accountAccordion').isVisible(), false);
+          assert.equal(await page.locator('.vitrineHeader [data-vitrine-orders]').isVisible(), true);
+          assert.equal(await page.locator('.vitrineHeader button:visible').count(), 1);
+        }
       }
 
-      assert.equal(products.length, 10);
+      async function returnToVitrine() {
+        const back = chat.getByRole('button',{name:'← Voltar',exact:true});
+        const home = page.locator('.vitrineHeader [data-vitrine-home]');
+        if (await back.isVisible()) {
+          const step = Number(await chat.locator('.guided-progress').getAttribute('aria-valuenow'));
+          for (let n = step; n >= 1; n--) await back.click();
+        } else if (await home.isVisible()) {
+          await home.click();
+        }
+        await page.locator('#vitrineHome').waitFor();
+      }
+
+      assert.equal(products.length, 8);
       for (const product of products) {
         console.log(`Opening ${product.id} at ${viewport.width}px`);
         await page.locator('[data-vitrine-options]').click();
@@ -112,6 +131,9 @@ async function run() {
         if (product.id === 'escudo3d') {
           await page.locator('#escudo3dExamples').waitFor({state:'visible'});
           await page.locator('#escudo3dExamples [data-delivery-choice="image"]').click();
+        }
+        if (product.id === 'mascote_uniforme') {
+          await page.locator('#mascotVideoExamples [data-mascot-choice="image"]').click();
         }
         const switchDialog = chat.getByRole('alertdialog');
         try {
@@ -134,6 +156,12 @@ async function run() {
         }
         await assertCleanProduct(product);
         if (product.id === 'proximo_jogo') {
+          const orders = page.locator('.vitrineHeader [data-vitrine-orders]');
+          await orders.click();
+          await page.locator('#menuPedidosTopo.open').waitFor();
+          assert.equal(await page.locator('#accountAccordion').isVisible(), false);
+          await page.locator('#menuPedidosTopo .menuPedidosFechar').click();
+          await chat.locator('.guided-progress').waitFor();
           const iframe = page.frames().find(frame => frame.url().includes('/atendimento/'));
           await iframe.evaluate(() => {
             window.dispatchEvent(new MessageEvent('message', {data:{type:'omascote-chat:visual-mode',mode:'chat'},origin:location.origin,source:window}));
@@ -156,7 +184,7 @@ async function run() {
         await chat.getByRole('button', {name:'Continuar',exact:true}).click();
         if (product.id !== 'mascote_uniforme') {
           await chat.locator('.guided-product:not([data-stage-key="sport"])').waitFor({state:'visible'});
-          await chat.getByRole('button', {name:'Continuar',exact:true}).click();
+          await chat.getByRole('button', {name:product.id === 'escudo3d' ? 'Enviar pedido' : 'Continuar',exact:true}).click();
         }
         const validation = chat.locator('.guided-error[role="alert"]');
         await validation.waitFor({state:'visible'});
@@ -175,16 +203,16 @@ async function run() {
           await chat.getByText('escudo-local.png',{exact:true}).waitFor({state:'visible'});
           await savedDraft(draft => draft?.files.some(file => file.field==='team_crest'),'original upload saved');
           assert.equal(state.draft.files[0].field, 'team_crest', 'file keeps its original field mapping');
-          await page.locator('[data-vitrine-home]').first().click();
+          await returnToVitrine();
           await page.locator('[data-vitrine-product="mascote_uniforme"]').click();
-          await chat.locator('.guided-mascot[data-step="2"]').waitFor({state:'visible'});
-          await chat.getByRole('button',{name:'← Voltar',exact:true}).click();
+          await page.locator('#mascotVideoExamples [data-mascot-choice="image"]').click();
+          await chat.locator('.guided-mascot[data-step="1"]').waitFor({state:'visible'});
           await assertCleanProduct(product);
           assert.equal(state.draft.id, id, 'home navigation preserves the draft');
           assert.equal(state.draft.values.sport, 'Futebol', 'home navigation preserves answers');
           assert.equal(state.draft.files[0].id, 'local-crest', 'home navigation preserves upload');
         }
-        await page.locator('[data-vitrine-home]').first().click();
+        await returnToVitrine();
       }
 
       await page.locator('[data-vitrine-chat]').click();
@@ -194,7 +222,7 @@ async function run() {
       await page.screenshot({path:path.join(screenshots,`help-${viewport.width}.png`),fullPage:true});
       assert.deepEqual(errors, [], 'no runtime errors');
       assert.equal(requests.some(url => /\/pedidos(?:\/|$)/.test(url)), false, 'no generation request was sent');
-      console.log(`OK ${viewport.width}px: all 10 original forms, clean product UI, required errors, upload/status, preserved draft and Help`);
+      console.log(`OK ${viewport.width}px: all 8 catalog forms, clean product UI, required errors, upload/status, preserved draft and Help`);
       await context.close();
 
       // Restore an already-sent local conversation rather than submitting an order.

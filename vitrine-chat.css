@@ -105,6 +105,13 @@ body[data-vitrine="true"]:not(.vitrineChatActive) #integratedChatModal:not(.is-e
 body[data-vitrine="true"]:has(#escudo3dExamples:not([hidden]), #mascotVideoExamples:not([hidden]), #futebolVideoExamples:not([hidden])) #integratedChatModal { display:none; }
 body[data-vitrine="true"] #integratedChatModal.is-expanded { height:100dvh; min-height:0; }
 body[data-vitrine="true"].vitrineProductActive #integratedChatModal:not(.is-expanded) { min-height:0; }
+body[data-vitrine="true"].vitrineGuidedActive #accountAccordion,
+body[data-vitrine="true"].vitrineGuidedActive .vitrineHeader .vitrineBrand,
+body[data-vitrine="true"].vitrineGuidedActive .vitrineHeader nav button:not([data-vitrine-orders]) { display:none; }
+body[data-vitrine="true"].vitrineGuidedActive .vitrineHeader { justify-content:flex-end; padding:2px 0 4px; }
+body[data-vitrine="true"].vitrineGuidedActive .vitrineHeader nav [data-vitrine-orders] {
+  padding:0 2px 0 8px; border:0; background:transparent; color:#24533d; font-size:14px;
+}
 body[data-vitrine="true"] .integratedChatFrame { background:#fff; }
 body[data-vitrine="true"] .artReviewSection { width:100%; border:0; border-top:1px solid #e3ebe6; background:#fff; box-shadow:none; border-radius:0; margin:36px auto 0; padding:28px 0; }
 body[data-vitrine="true"] .artReviewCard { border:0; background:#f8faf8; box-shadow:none; border-radius:6px; }

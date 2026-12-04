@@ -178,7 +178,7 @@
     showChat('chat');
   }));
   document.querySelectorAll('[data-vitrine-account]').forEach(button => button.addEventListener('click', () => window.abrirMinhaContaPeloAtendimento?.()));
-  document.querySelectorAll('[data-vitrine-orders]').forEach(button => button.addEventListener('click', () => window.abrirPedidosPeloAtendimento?.()));
+  document.querySelectorAll('[data-vitrine-orders]').forEach(button => button.addEventListener('click', event => window.abrirPedidosPeloAtendimento?.(event)));
   frame.addEventListener('load', () => {
     frame.contentWindow?.postMessage({ type:'omascote-chat:visual-mode', mode:viewMode }, location.origin);
     frame.contentWindow?.postMessage({ type:'omascote-chat:visual-state' }, location.origin);
