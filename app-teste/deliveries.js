@@ -21,22 +21,50 @@
     function mount(doc) {
       if (view?.doc === doc) return;
       view?.observer.disconnect();
-      const list = doc.createElement('section');
-      list.className = 'teste-deliveries';
-      list.setAttribute('aria-label', 'Artes da conversa');
-      list.hidden = true;
-      const observer = new MutationObserver(place);
-      view = { doc, list, observer, cards: new Map() };
-      observer.observe(doc.getElementById('root'), { childList: true, subtree: true });
+      const observer = new MutationObserver(render);
+      view = { doc, observer, cards: new Map() };
+      observer.observe(doc.body, {
+        childList: true, subtree: true, attributes: true,
+        attributeFilter: ['data-teste-order-ids', 'data-teste-conversation-start', 'data-teste-conversation-end']
+      });
       render();
     }
 
-    function place() {
-      const { doc, list } = view;
-      const scroll = doc.querySelector('.lab-scroll');
-      if (!scroll || list.hidden) return;
-      const draft = scroll.querySelector(':scope > .lab-form');
-      if (list.parentNode !== scroll || list.nextElementSibling !== draft) scroll.insertBefore(list, draft);
+    function anchors(doc) {
+      const exact = new Map();
+      const legacy = [];
+      let discovered = false;
+      for (const conversation of doc.querySelectorAll('.lab-scroll[data-teste-conversation-start], .lab-history-messages[data-teste-conversation-start]')) {
+        const start = Date.parse(conversation.dataset.testeConversationStart);
+        const end = Date.parse(conversation.dataset.testeConversationEnd) || Infinity;
+        const unlinked = [];
+        for (const message of conversation.querySelectorAll(':scope > [data-teste-order-message]')) {
+          const ids = message.dataset.testeOrderIds?.split(' ').filter(id => validId.test(id)) || [];
+          if (!ids.length) unlinked.push(message);
+          for (const id of ids) {
+            exact.set(id, message);
+            if (!orders.has(id)) {
+              orders.set(id, { id, createdAt: Date.now() });
+              discovered = true;
+            }
+          }
+        }
+        // Before IDs were saved with orders, there was at most one confirmation per conversation.
+        if (unlinked.length === 1 && Number.isFinite(start)) legacy.push({ start, end, message: unlinked[0] });
+      }
+      if (discovered) void refresh();
+      return { exact, legacy };
+    }
+
+    function attach(card, anchor) {
+      let list = anchor.querySelector(':scope > .teste-deliveries');
+      if (!list) {
+        list = anchor.ownerDocument.createElement('section');
+        list.className = 'teste-deliveries';
+        list.setAttribute('aria-label', 'Artes deste pedido');
+        anchor.append(list);
+      }
+      if (card.item.parentNode !== list) list.append(card.item);
     }
 
     function previewUrl(value) {
@@ -111,23 +139,25 @@
 
     function render() {
       if (!view) return;
-      const { list, doc, cards } = view;
+      const { doc, cards } = view;
+      const { exact, legacy } = anchors(doc);
       let added = false;
       const scroll = doc.querySelector('.lab-scroll');
-      const follow = scroll && (scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 72 ||
-        !scroll.querySelector('.lab-form'));
+      const follow = scroll && scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 72;
       for (const order of orders.values()) {
         let card = cards.get(order.id);
-        if (!order.imageReady) {
+        const anchor = exact.get(order.id) || legacy.find(({ start, end }) =>
+          order.orderedAt >= start && order.orderedAt < end)?.message;
+        if (!order.imageReady || !anchor) {
           if (card) { card.item.remove(); cards.delete(order.id); }
           continue;
         }
         if (!card) {
           card = createCard(order);
           cards.set(order.id, card);
-          list.append(card.item);
-          added = true;
+          if (scroll?.contains(anchor) && !anchor.nextElementSibling) added = true;
         }
+        attach(card, anchor);
         if (card.url !== order.preview) {
           card.url = order.preview;
           if (card.url) card.image.src = card.url;
@@ -139,13 +169,13 @@
         }
         card.videoButton.hidden = !order.videoReady;
       }
-      list.hidden = cards.size === 0;
-      place();
+      for (const list of doc.querySelectorAll('.teste-deliveries:empty')) list.remove();
       if (added && follow) doc.defaultView?.requestAnimationFrame(() => { scroll.scrollTop = scroll.scrollHeight; });
     }
 
     function acceptStatus(order, current) {
       const status = String(current.status || '').trim().toLowerCase();
+      order.orderedAt = Date.parse(current.criado_em);
       order.paymentPending = current.pagamento_pendente === true || status === 'aguardando_pagamento';
       order.imageReady = !order.paymentPending && (current.imagem_pronta === true || status === 'pronto');
       order.preview = order.imageReady ? previewUrl(current.imagem_url) : '';

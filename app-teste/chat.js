@@ -61,8 +61,8 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=12');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=13');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=14');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=14');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       engine.setAttribute('aria-busy', 'true');
@@ -300,7 +300,7 @@
     nativeApp = app;
     chatFrame = doc.getElementById('integratedChatFrame');
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=12');
+    install(doc, 'theme', '/app-teste/engine.css?v=14');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);

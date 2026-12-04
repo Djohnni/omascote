@@ -15,6 +15,11 @@
   mascot.hideDelivery = delivery => hasMascotDelivery(delivery) || originalHideDelivery(delivery);
   const nativeFetch = window.fetch.bind(window);
   const greetings = /^(?:(?:oi+|ola+|opa|e ai)(?: (?:bom dia|boa tarde|boa noite))?|bom dia|boa tarde|boa noite)(?: (?:tudo bem|tudo bom|como vai|beleza))?$/;
+  const videoQuestion = new RegExp('^(?:' + [
+    '(?:voces? (?:tambem )?|o mascote )?(?:faz|fazem|faco|tem|fazemos|oferece|oferecem|cria|criam|gera|geram) ',
+    '(?:como|onde) (?:que )?(?:eu )?(?:faco|faz|crio|cria|gero|gera) ',
+    '(?:da|pode|posso|quero|queria|preciso de|gostaria de) (?:(?:pra )?(?:fazer|criar|gerar) )?'
+  ].join('|') + ')?(?:(?:um|em) )?videos?(?: (?:tambem|tbm|tb|sim|aqui|ai))?$');
   const assistantKeyError = /chave da ia foi recusada|invalid_api_key|incorrect api key|api key (?:is )?(?:invalid|expired)/i;
 
   function chatReply(reply) {
@@ -51,6 +56,12 @@
 
     const message = request.message.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const format = document.body.dataset.testeFormat;
+    if (!request.files?.length && videoQuestion.test(message)) {
+      return chatReply(format === 'image_video'
+        ? 'Sim, fazemos vídeos! Sua aba “Vídeos” já está selecionada. Escolha o produto para ver as opções.'
+        : 'Sim, fazemos vídeos! Toque em “Vídeos” no topo da tela e escolha o produto.');
+    }
     if (!request.files?.length && greetings.test(message)) {
       return chatReply(request.draft
         ? 'Olá! Podemos continuar seu pedido. Coloque os dados da arte no formulário e anexe as imagens que faltam.'
@@ -59,7 +70,12 @@
 
     // Keep the original conversation and draft handling, even if the assistant rejects its credentials.
     let response;
-    try { response = await nativeFetch(input, { ...init, body: JSON.stringify({ ...request, surface: 'app-teste' }) }); }
+    const history = Array.isArray(request.history) ? request.history.map(entry => {
+      if (!entry?.orderIds) return entry;
+      const { orderIds, ...message } = entry;
+      return message;
+    }) : request.history;
+    try { response = await nativeFetch(input, { ...init, body: JSON.stringify({ ...request, history, surface: 'app-teste', format }) }); }
     catch (error) {
       if (error?.name !== 'TypeError') throw error;
       return assistantUnavailable(request.draft);
