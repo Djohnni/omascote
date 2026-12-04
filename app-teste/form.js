@@ -30,9 +30,9 @@
   const products = new Map([
     ['mascote_uniforme', { name: 'Mascote do Time', example: '/produtos/mascote_uniforme.jpg' }],
     ['jogador_escudo', { name: 'Jogador + Escudo', example: '/produtos/jogador-escudo-amostra-1.webp' }],
-    ['proximo_jogo', { name: 'Próximo Jogo', example: '/produtos/proximo_jogo-20261002.avif' }],
-    ['resultado', { name: 'Resultado do Jogo', example: '/produtos/resultado-20261002.avif' }],
-    ['escudo3d', { name: 'Escudo 3D', example: '/media/vitrine/escudo-aurora-20261002.avif' }],
+    ['proximo_jogo', { name: 'Próximo Jogo', example: '/produtos/proximo_jogo.jpg' }],
+    ['resultado', { name: 'Resultado do Jogo', example: '/produtos/resultado.jpg' }],
+    ['escudo3d', { name: 'Escudo 3D', example: '/media/vitrine/escudo-aurora.webp' }],
     ['contratacao', { name: 'Contratação ou Renovação', example: '/produtos/contratacao-modelo-02.webp' }],
     ['escalacao', { name: 'Escalação', example: '/produtos/escalacao.jpg' }],
     ['patrocinador', { name: 'Patrocinadores', example: '/produtos/patrocinador.jpg' }]
