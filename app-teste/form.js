@@ -16,6 +16,7 @@
     'Não tenho mascote': { name: 'Com mascote' },
     'Sem foto': { name: 'Só escudos' }
   };
+  const matchCrests = { home_crest: 'Escudo A', away_crest: 'Escudo B' };
   const fixtureSeparator = /\s+(?:x|×|vs\.?|versus)\s+/i;
   const inlineDate = /(?:\s+|\s*[-–—]\s+)(?=(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}|\d{1,2}\s+de\s+\p{L}+|hoje\b|amanh[ãa]\b|(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)\b|dia\s+\d))/iu;
   const championshipLabel = /^(?:campeonato|competi[çc][ãa]o|liga|torneio)\s*:\s*/i;
@@ -108,7 +109,7 @@
     }, [draft.id]);
 
     const fields = guided.visibleFields(props.fields, draft.flow);
-    const required = isMatch ? fields.filter(field => ['home_crest', 'away_crest'].includes(field.key)) :
+    const required = isMatch ? fields.filter(field => Object.hasOwn(matchCrests, field.key)) :
       fields.filter(field => field.required);
     // The original UI groups this upload with the version selector. Use its file
     // renderer directly so the customer can attach and remove the photo independently.
@@ -164,6 +165,34 @@
         attached ? h('span', { className: 'teste-attached', role: 'status' }, 'Arquivo adicionado') : null);
     }
 
+    function matchAttachment(field) {
+      const label = matchCrests[field.key] || field.label;
+      const upload = props.renderField({ ...field, label });
+      const [picker, thumbnails] = React.Children.toArray(upload?.props.children);
+      const [imageIcon, , input] = React.Children.toArray(picker?.props.children);
+      if (input?.type !== 'input' || input.props.type !== 'file') return fieldView(field);
+
+      // Keep the original file handlers and show the existing remove action in the chip.
+      const [preview] = React.Children.toArray(thumbnails?.props.children);
+      const remove = React.Children.toArray(preview?.props.children).find(child => child.type === 'button');
+      const attached = draft.files.some(file => file.field === field.key);
+      const icon = matchCrests[field.key]
+        ? h('svg', { viewBox: '0 0 24 24', 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8 },
+          h('path', { d: 'M12 22s8-3.2 8-10V5c-3.5 0-6-1.8-8-3-2 1.2-4.5 3-8 3v7c0 6.8 8 10 8 10Z' }))
+        : imageIcon;
+
+      return h('div', { className: 'teste-field teste-match-attachment', key: field.key,
+        'data-field': field.key, 'data-attached': String(attached) },
+      h('button', {
+        className: 'upload-button', type: 'button',
+        'aria-label': attached ? label + ' (anexado, toque para trocar)' : label,
+        onClick: event => event.currentTarget.parentElement.querySelector('input[type="file"]').click()
+      }, icon, label),
+      input,
+      remove ? React.cloneElement(remove, { className: 'teste-match-remove', 'aria-label': 'Remover anexo: ' + label },
+        h('span', { 'aria-hidden': true }, '×')) : null);
+    }
+
     function send() {
       if (props.busy || props.pendingDelivery || unavailable || incompatibleFormat) return;
       if (isMatch && (!draft.values.matchup?.trim() || !draft.values.match_datetime?.trim())) {
@@ -193,32 +222,35 @@
       void props.submit();
     }
 
-    return h('section', { className: 'lab-form teste-form', ref: container, 'aria-label': 'Informações para ' + props.product.name },
-      h('strong', { className: 'teste-form-title' }, props.product.name),
+    const price = delivery === 'image_video' && !unavailable ? videoPrice : imageLabel;
+    return h('section', { className: 'lab-form teste-form' + (isMatch ? ' teste-form--match' : ''),
+      ref: container, 'aria-label': 'Informações para ' + props.product.name },
+      isMatch
+        ? h('p', { className: 'teste-match-heading' }, 'Próximo jogo · ', h('span', null, selectedMatch.name))
+        : h('strong', { className: 'teste-form-title' }, props.product.name),
       h('span', { className: 'sr-only', 'aria-live': 'polite' }, props.saveStatus),
       draft.stage !== 'collect'
         ? h('p', { className: 'lab-submit-status', role: 'status' }, 'Enviando pedido…')
         : h('fieldset', { className: 'teste-fields', disabled: props.busy },
-          isMatch ? h('div', { className: 'teste-field', 'data-field': 'match-info' },
-            h('span', { className: 'teste-match-version' }, selectedMatch.name),
-            h('label', { className: 'teste-field' }, 'Dados do jogo',
-              h('textarea', {
-                'data-teste-match-input': '', rows: 3, maxLength: 500,
-                placeholder: 'Ex.: Time A x Time B, 07/12 às 16h' +
-                  (needsMascotDescription ? '\nDescrição do mascote: leão' : ''),
-                value: matchText, onChange: event => changeMatchText(event.target.value)
-              }))) : null,
-          ...required.map(field => fieldView(field, field === playerField ? 'required' : '')),
+          isMatch ? h(React.Fragment, null,
+            h('div', { className: 'teste-match-attachments' }, required.map(matchAttachment)),
+            h('textarea', {
+              'data-teste-match-input': '', 'aria-label': 'Dados do jogo', rows: 2, maxLength: 500,
+              placeholder: 'Ex.: Time A x Time B, 07/12 às 16h' +
+                (needsMascotDescription ? '\nDescrição do mascote: leão' : ''),
+              value: matchText, onChange: event => changeMatchText(event.target.value)
+            })) : required.map(field => fieldView(field, field === playerField ? 'required' : '')),
           optional.length || playerField ? h('fieldset', { className: 'teste-optional' },
             h('legend', null, 'Opcional'), ...optional.map(field => fieldView(field)),
             playerField ? fieldView(playerField, 'optional') : null) : null,
           (error || unavailable || incompatibleFormat) ? h('p', { className: 'teste-error', role: 'alert' },
             unavailable ? 'Este produto está disponível em Imagens.' :
               incompatibleFormat ? 'Escolha novamente o produto para trocar o formato.' : error) : null,
-          h('p', { className: 'teste-price' },
+          isMatch ? null : h('p', { className: 'teste-price' },
             delivery === 'image_video' && !unavailable ? ['Imagem + vídeo', videoPrice].filter(Boolean).join(' · ') : 'Imagem · ' + imageLabel),
-          h('button', { className: 'teste-send', type: 'button', disabled: unavailable || incompatibleFormat, onClick: send }, 'Enviar pedido'),
-          h(guided.PurchaseSafety, { React })));
+          h('button', { className: 'teste-send', type: 'button', disabled: unavailable || incompatibleFormat, onClick: send },
+            'Enviar pedido', isMatch && price && !unavailable ? h('span', { className: 'teste-send-price' }, ' · ' + price) : null),
+          isMatch ? null : h(guided.PurchaseSafety, { React })));
   }
 
   mascot.Form = props => props.integrated && products.has(props.draft.flow) &&

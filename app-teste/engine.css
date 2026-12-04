@@ -188,9 +188,7 @@ body.teste-chat .teste-optional {
   border: 0;
 }
 body.teste-chat .teste-field { min-width: 0; display: grid; gap: 4px; }
-body.teste-chat :is(.teste-label, [data-field="match-info"] label) { color: #c9e9d5; font-size: 13px; }
-body.teste-chat .teste-match-version { color: var(--teste-green); font-size: 13px; margin-bottom: 4px; }
-body.teste-chat [data-teste-match-input] { box-sizing: border-box; width: 100%; padding: 8px 10px; resize: vertical; }
+body.teste-chat .teste-label { color: #c9e9d5; font-size: 13px; }
 body.teste-chat .teste-form :is(input:not([type="file"]), textarea),
 body.teste-chat .teste-form .upload-button {
   min-height: 44px;
@@ -205,6 +203,40 @@ body.teste-chat .teste-form :is(input:not([type="file"]), textarea) {
   font-size: 16px;
   color: var(--teste-ink) !important;
 }
+body.teste-chat .teste-form--match { width: min(100%, 355px); }
+body.teste-chat .teste-match-heading { margin: 0 0 9px; font-size: 14px; }
+body.teste-chat .teste-match-attachments { display: flex; flex-wrap: wrap; gap: 6px; }
+body.teste-chat .teste-match-attachment { display: inline-flex; gap: 0; }
+body.teste-chat .teste-match-attachment .upload-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 4px 8px;
+  color: #c9e9d5;
+  font-size: 12px;
+  font-weight: 500;
+}
+body.teste-chat .teste-match-attachment .upload-button svg { width: 15px; height: 15px; flex: none; }
+body.teste-chat .teste-match-attachment:has(.teste-match-remove) .upload-button {
+  border-radius: 8px 0 0 8px;
+  border-right: 0;
+}
+body.teste-chat .teste-match-remove {
+  min-height: 44px;
+  width: 30px;
+  padding: 0;
+  border: 1px solid #5286a8;
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+  color: #cfebff;
+  background: #1a3447;
+  font-size: 18px;
+}
+body.teste-chat [data-teste-match-input] { box-sizing: border-box; width: 100%; padding: 8px 10px; resize: vertical; }
+body.teste-chat [data-teste-match-input]::placeholder { color: #b6cbbd; font-size: 13px; }
+body.teste-chat .teste-form--match .teste-send { font-size: 14px; }
+body.teste-chat .teste-send-price { font-size: 12px; font-weight: 550; }
 body.teste-chat .lab-frame.is-integrated :is(.lab-options label, .choice-grid > label) {
   color: var(--teste-ink);
   background: #192c22;
