@@ -114,5 +114,4 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 #generation-bars progress::-webkit-progress-bar { background: #425c4e; }
 #generation-bars progress::-webkit-progress-value { background: var(--green); border-radius: 12px; }
 #generation-bars progress::-moz-progress-bar { background: var(--green); border-radius: 12px; }
-#generation-orders { justify-self: start; border: 0; background: transparent; color: var(--green); text-decoration: underline; min-height: 44px; padding: 0; }
 #notice { padding: 4px; color: #f7df75; font-size: 12px; }

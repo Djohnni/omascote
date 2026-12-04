@@ -12,7 +12,6 @@
   const generationStatus = document.getElementById('generation-status');
   const generationTime = document.getElementById('generation-time');
   const generationBars = document.getElementById('generation-bars');
-  const generationOrders = document.getElementById('generation-orders');
   const productButtons = [...document.querySelectorAll('[data-product]')];
   const nextMatch = document.querySelector('[data-product="proximo_jogo"]');
   const bonus = document.querySelector('[data-action="bonus"]');
@@ -30,6 +29,9 @@
   let requestedAnnouncement = '';
   let activeGeneration;
   let cancelModelSelection;
+  const deliveries = window.createTestDeliveries(() => {
+    if (activeGeneration) updateGeneration(activeGeneration);
+  });
 
   function showNotice(message = '') {
     notice.textContent = message;
@@ -56,8 +58,9 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    install(doc, 'theme', '/app-teste/engine.css?v=7');
+    install(doc, 'theme', '/app-teste/engine.css?v=8');
     install(doc, 'skin', '/app-teste/form.js?v=7');
+    deliveries.mount(doc);
     doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-format'));
   }
 
@@ -212,6 +215,7 @@
     const pending = orders.some(order => order.paymentPending);
     const complete = orders.every(order => order.ready);
     const failed = orders.some(order => order.failed);
+    if (!pending && process.startedAt === null) process.startedAt = Date.now();
     const total = bars.length * secondsPerBar;
     const elapsed = startedAt === null ? 0 : (Date.now() - startedAt) / 1000;
     bars.forEach((bar, index) => {
@@ -228,54 +232,17 @@
       !remaining ? 'Aguardando a finalização da arte…' :
       mode === 'image_video' ? 'Gerando vídeo…' : 'Gerando imagem…';
     if (generationStatus.textContent !== message) generationStatus.textContent = message;
+    generation.hidden = complete;
     if (complete || failed) {
       clearInterval(process.tick);
-      clearTimeout(process.poll);
-    }
-  }
-
-  async function refreshOrderStatus(process) {
-    if (activeGeneration !== process) return;
-    try {
-      const token = localStorage.getItem('omascote_token');
-      const api = nativeApp.OMASCOTE_API_BASE_RESOLVED;
-      if (token && api) {
-        const response = await fetch(new URL('/meus-pedidos', api), {
-          headers: { Authorization: 'Bearer ' + token },
-          cache: 'no-store',
-          signal: AbortSignal.timeout?.(8000)
-        });
-        const data = response.ok ? await response.json() : null;
-        if (activeGeneration !== process) return;
-        if (Array.isArray(data?.pedidos)) {
-          for (const order of process.orders) {
-            const current = data.pedidos.find(item => String(item.id) === order.id);
-            if (!current) continue;
-            const status = String(current.status || '').toLowerCase();
-            order.paymentPending = current.pagamento_pendente === true || status === 'aguardando_pagamento';
-            order.ready = status === 'pronto' && !order.paymentPending;
-            order.failed = /erro|falh|cancelad/.test(status);
-          }
-          if (!process.orders.some(order => order.paymentPending) && process.startedAt === null) {
-            process.startedAt = Date.now();
-          }
-        }
-      }
-    } catch {
-      // A temporary connection failure does not show the order as finished.
-    }
-    if (activeGeneration !== process) return;
-    updateGeneration(process);
-    if (!process.orders.every(order => order.ready) && !process.orders.some(order => order.failed)) {
-      process.poll = setTimeout(() => void refreshOrderStatus(process), 10000);
     }
   }
 
   function showGeneration(result, mode) {
-    const orders = result?.orders?.filter(order => order.id);
-    if (!result?.ok || !orders?.length) return;
+    if (!result?.ok || !result.orders?.length) return;
+    const orders = deliveries.track(result.orders, mode);
+    if (!orders.length) return;
     clearInterval(activeGeneration?.tick);
-    clearTimeout(activeGeneration?.poll);
     const count = mode === 'image_video' ? 4 : 1;
     const bars = Array.from({ length: count }, (_, index) => {
       const bar = document.createElement('progress');
@@ -285,18 +252,15 @@
       return bar;
     });
     generationBars.replaceChildren(...bars);
-    generation.hidden = false;
-    generationOrders.hidden = false;
     const process = {
       bars,
-      orders: orders.map(order => ({ id: String(order.id), paymentPending: order.paymentPending === true })),
+      orders,
       mode,
       startedAt: orders.some(order => order.paymentPending) ? null : Date.now()
     };
     activeGeneration = process;
-    updateGeneration(process);
     process.tick = setInterval(() => updateGeneration(process), 100);
-    void refreshOrderStatus(process);
+    updateGeneration(process);
   }
 
   function connect() {
@@ -310,8 +274,9 @@
     nativeApp = app;
     chatFrame = doc.getElementById('integratedChatFrame');
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=7');
+    install(doc, 'theme', '/app-teste/engine.css?v=8');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
+    deliveries.connect(app);
     installModelChoices(app);
     const originalBonus = doc.querySelector('[data-vitrine-login]');
     if (originalBonus) {

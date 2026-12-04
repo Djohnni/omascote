@@ -121,6 +121,70 @@ body.teste-chat .chat-panel > :not(.lab-scroll):not(.composer-area),
 body.teste-chat .lab-welcome .lab-products-trigger {
   display: none !important;
 }
+body.teste-chat .teste-deliveries {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin: 10px 0;
+}
+body.teste-chat .teste-deliveries[hidden],
+body.teste-chat .teste-delivery [hidden],
+body.teste-chat .teste-delivery-feedback:empty { display: none !important; }
+body.teste-chat .lab-scroll:has(> .teste-deliveries:not([hidden])) .lab-post-order-actions .lab-orders-action {
+  display: none !important;
+}
+body.teste-chat .teste-delivery {
+  display: grid;
+  gap: 5px;
+  width: min(168px, 65%);
+  padding: 5px;
+  border: 1px solid var(--teste-line);
+  border-radius: 13px 13px 13px 4px;
+  background: var(--teste-panel);
+}
+body.teste-chat .teste-delivery-thumb {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 52px;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  color: var(--teste-ink);
+  background: var(--teste-bg);
+  cursor: pointer;
+}
+body.teste-chat .teste-delivery-thumb img {
+  width: 100%;
+  max-height: 214px;
+  object-fit: contain;
+}
+body.teste-chat .teste-delivery-thumb > span:first-of-type { padding: 8px 29px 8px 6px; font-size: 12px; }
+body.teste-chat .teste-delivery-icon {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border-radius: 50%;
+  background: #103322;
+  color: var(--teste-ink);
+  font-size: 17px;
+}
+body.teste-chat .teste-delivery-video {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--teste-green);
+  background: var(--teste-bg);
+  font-size: 13px;
+}
+body.teste-chat .teste-delivery button:focus-visible { outline: 2px solid var(--teste-green); outline-offset: 2px; }
+body.teste-chat .teste-delivery-feedback { margin: 0; color: var(--teste-ink); font-size: 12px; }
 body.teste-chat .lab-bubble,
 body.teste-chat .teste-form,
 body.teste-chat .guided-product,
