@@ -483,9 +483,11 @@
     const delivery = fixedFormat || format;
     const incompatibleFormat = fixedFormat && fixedFormat !== format;
     const unavailable = delivery === 'image_video' && !props.canVideo && !selectedVideo;
-    const [error, setError] = React.useState('');
+    const [error, setError] = React.useState(null);
     const [keepFirst, setKeepFirst] = React.useState(false);
     const container = React.useRef(null);
+    const errorNotice = React.useRef(null);
+    const errorId = React.useId();
     const fields = guided.visibleFields(props.fields, flow);
     const byKey = key => fields.find(field => field.key === key);
     const photoLabel = offersMascotInput ? matchOptions.Mascote.upload : selectedMatch.upload;
@@ -546,9 +548,33 @@
       }
     }, [files, draft.id, delivery, flow]);
 
+    React.useEffect(() => {
+      const field = error?.attachment ? error.field : error?.field === 'mascot_description' ? 'match_photo' : '';
+      if (!field || !files.some(file => file.field === field)) return;
+      setError(null);
+    }, [error, files]);
+
+    React.useLayoutEffect(() => {
+      const notice = errorNotice.current;
+      if (!notice) return;
+      notice.focus({ preventScroll: true });
+      revealInConversation(notice.parentElement);
+    }, [error]);
+
     function update(key, value) {
-      setError('');
+      setError(null);
       if (values[key] !== value) props.changeField(key, value);
+    }
+
+    function invalidField(field) {
+      return error?.field === field
+        ? { 'aria-invalid': 'true', 'aria-describedby': errorId }
+        : {};
+    }
+
+    function validationNotice() {
+      return h('p', { className: 'teste-validation', id: errorId, role: 'alert', tabIndex: -1,
+        ref: errorNotice }, error.message);
     }
 
     function updatePlayer(patch) {
@@ -598,6 +624,7 @@
           className: 'upload-button', type: 'button',
           disabled: multiplePlayers && field.key === 'player_photos',
           'aria-label': attached ? label + ' (anexado, toque para trocar)' : label,
+          ...invalidField(field.key),
           title: compact ? label : undefined,
           onClick: event => event.currentTarget.parentElement.querySelector('input[type="file"]').click()
         }, compact && attached ? h('span', { 'aria-hidden': 'true' }, '✓') : icon, compact ? null : label, quantity),
@@ -611,11 +638,14 @@
 
     function text(field, label, placeholder, options = {}) {
       const { value = values[field] || '', write = next => update(field, next), ...attributes } = options;
-      return h('input', {
+      const input = h('input', {
         key: field, 'data-field': field, 'aria-label': label, placeholder,
-        type: 'text', maxLength: 160, ...attributes,
+        type: 'text', maxLength: 160, ...attributes, ...invalidField(field),
         value: oneLine(value), onChange: event => write(event.target.value)
       });
+      if (!attributes.required) return input;
+      return h('div', { className: 'teste-field', key: field },
+        error?.field === field ? validationNotice() : null, input);
     }
 
     function groupedText(field, split, join, specs) {
@@ -762,40 +792,42 @@
     function send() {
       if (props.busy || props.pendingDelivery || unavailableMessage || multiplePlayers) return;
       campaign?.track('envio_tentado', { produto:flow, formato:delivery });
-      const blocked = (field, reason) => campaign?.track('validacao', {
-        produto:flow, formato:delivery, etapa_formulario:field, alvo:reason
-      });
+      const blocked = (field, reason, message) => {
+        setError({ field, message, attachment: reason === 'anexo_obrigatorio' });
+        campaign?.track('validacao', { produto:flow, formato:delivery, etapa_formulario:field, alvo:reason });
+      };
       const missing = [...container.current.querySelectorAll('input[required]')].find(input => !input.value.trim());
       if (missing) {
-        setError('Preencha o campo “' + missing.getAttribute('aria-label') + '”.');
-        missing.focus();
-        blocked(missing.dataset.field, 'campo_obrigatorio');
+        const message = missing.dataset.field === 'mascot_animal'
+          ? 'Escreva qual mascote você quer. Ex.: leão.'
+          : 'Preencha o campo “' + missing.getAttribute('aria-label') + '”.';
+        blocked(missing.dataset.field, 'campo_obrigatorio', message);
         return;
       }
       const scoreField = isResult && sportContext.structuredScore ? container.current.querySelector('[data-field="score"]') : null;
-      const inputError = (scoreField && !scorePair.test(scoreField.value.trim()) && 'Informe o placar como 2 x 1.') ||
-        (roster && roster.filled < (sportContext.individual ? 1 : 2) && 'Preencha os nomes dos jogadores da escalação.') ||
-        (scorers?.incomplete && 'Confira o nome e a quantidade de gols de cada artilheiro.');
-      if (inputError) {
-        setError(inputError);
-        if (scoreField && !scorePair.test(scoreField.value.trim())) scoreField.focus();
-        blocked(scoreField && !scorePair.test(scoreField.value.trim()) ? 'score' : 'players', 'dados_invalidos');
+      if (scoreField && !scorePair.test(scoreField.value.trim())) {
+        blocked('score', 'dados_invalidos', 'Informe o placar como 2 x 1.');
+        return;
+      }
+      if (roster && roster.filled < (sportContext.individual ? 1 : 2)) {
+        blocked('players', 'dados_invalidos', 'Preencha os nomes dos jogadores da escalação.');
+        return;
+      }
+      if (scorers?.incomplete) {
+        blocked('scorers', 'dados_invalidos', 'Confira o nome e a quantidade de gols de cada artilheiro.');
         return;
       }
       const missingUpload = uploadItems.find(field => field.required && !files.some(file => file.field === field.key));
       if (missingUpload) {
-        setError('Adicione: ' + (uploadLabels[missingUpload.key] || missingUpload.label) + '.');
-        container.current?.querySelector('[data-field="' + missingUpload.key + '"] button')?.focus();
-        blocked(missingUpload.key, 'anexo_obrigatorio');
+        const label = uploadLabels[missingUpload.key] || missingUpload.label;
+        blocked(missingUpload.key, 'anexo_obrigatorio', 'Toque em “' + label + '” para anexar a imagem.');
         return;
       }
       let orderDraft = draft;
       if (offersMascotInput) {
         const hasPhoto = files.some(file => file.field === 'match_photo');
         if (!hasPhoto && !values.mascot_description?.trim()) {
-          setError('Escreva ou adicione o mascote.');
-          container.current.querySelector('[data-field="mascot_description"]')?.focus();
-          blocked('mascot_description', 'descricao_ou_anexo');
+          blocked('mascot_description', 'descricao_ou_anexo', 'Escreva ou adicione o mascote.');
           return;
         }
         const mode = hasPhoto ? 'Mascote' : 'Não tenho mascote';
@@ -803,20 +835,18 @@
       }
       const issues = props.validate(orderDraft);
       if (issues.length) {
-        setError(issues[0]);
-        blocked('', 'dados_invalidos');
+        blocked('', 'dados_invalidos', issues[0]);
         return;
       }
       if (selectedVideo) {
         try { videoQuote(orderDraft); }
-        catch (failure) { setError(failure.message); blocked('', 'video_indisponivel'); return; }
+        catch (failure) { blocked('', 'video_indisponivel', failure.message); return; }
       }
       if (mascotVideo && !mascotVideo.orderEnabled) {
-        setError('Este vídeo ainda está em preparação.');
-        blocked('', 'video_indisponivel');
+        blocked('', 'video_indisponivel', 'Este vídeo ainda está em preparação.');
         return;
       }
-      setError('');
+      setError(null);
       if (orderDraft !== draft) {
         props.changeField('photo_mode', orderDraft.values.photo_mode);
         if (values.futebol_scene) props.changeField('futebol_scene', '');
@@ -841,9 +871,12 @@
           offersMatchPhoto ? h('div', { className: 'teste-photo-options', role: 'group', 'aria-label': 'Foto da arte' },
             matchPhotoChoices.map(([mode, label]) => h('button', { type: 'button', key: mode,
               'aria-pressed': activePhotoChoice === mode, onClick: () => chooseMatchPhoto(mode) }, label))) : null,
-          uploadItems.length ? h('div', { className: 'teste-attachments' }, uploadItems.map(field => attachment(field))) : null,
-          offersMascotInput ? h('div', { className: 'teste-mascot-input' },
-            text('mascot_description', 'Descrição do mascote', 'Escreva ou adicione o mascote'), attachment(photoField, true)) : null,
+          uploadItems.length ? h('div', { className: 'teste-attachments' },
+            error?.attachment ? validationNotice() : null, uploadItems.map(field => attachment(field))) : null,
+          offersMascotInput ? h('div', null,
+            error?.field === 'mascot_description' ? validationNotice() : null,
+            h('div', { className: 'teste-mascot-input' },
+              text('mascot_description', 'Descrição do mascote', 'Escreva ou adicione o mascote'), attachment(photoField, true))) : null,
           ...details,
           optional.length ? h('details', { className: 'teste-optional', onToggle: event => {
             if (event.currentTarget.open) campaign?.track('opcional', { produto:flow, formato:delivery });
@@ -855,7 +888,9 @@
               update('players', rows[0] || '');
               setKeepFirst(true);
             } }, 'Manter só o primeiro jogador')) : null,
-          error || unavailableMessage ? h('p', { className: 'teste-error', role: 'alert' }, unavailableMessage || error) : null,
+          unavailableMessage ? h('p', { className: 'teste-error', role: 'alert' }, unavailableMessage) : null,
+          error && ['', 'players', 'scorers'].includes(error.field)
+            ? h('div', null, validationNotice()) : null,
           h('button', { className: 'teste-send', type: 'button', disabled: !!unavailableMessage || multiplePlayers || keepFirst, onClick: send },
             'Enviar pedido')));
   }

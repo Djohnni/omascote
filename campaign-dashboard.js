@@ -22,7 +22,7 @@
     chat_pronto:'Chat carregado', chat_erro:'Chat não carregou', chat_tentou_reabrir:'Tentou recarregar o chat',
     formato:'Trocou o formato', mensagem:'Enviou mensagem', exemplo_video:'Reproduziu vídeo de exemplo',
     versao:'Versão selecionada', campo:'Abriu campo', anexo:'Adicionou anexo', opcional:'Abriu campos opcionais',
-    envio_tentado:'Tocou em Enviar pedido', pedido_erro:'Erro ao enviar pedido', validacao:'Pedido bloqueado pelo formulário',
+    envio_tentado:'Tentou enviar o pedido', pedido_erro:'Erro ao enviar pedido', validacao:'Pendência no formulário',
     login_tentado:'Tentou entrar com senha', login_confirmado:'Entrou na conta', login_erro:'Erro ao entrar',
     login_fechado:'Fechou cadastro', saldo_aberto:'Abriu saldo', pacote_escolhido:'Escolheu pacote',
     pedidos_abertos:'Abriu Meus pedidos', historico_aberto:'Abriu ações da conversa',
@@ -41,6 +41,8 @@
     'player_photos-jersey_reference':'Fotos e camiseta', optional:'Campos opcionais', final:'Finalizar pedido',
     home_crest:'Escudo A', away_crest:'Escudo B', player_photos:'Foto do jogador', match_photo:'Foto para a arte',
     mascot_description:'Descrição do mascote', uniform_image:'Uniforme', team_photo:'Foto do time',
+    mascot_animal:'Animal ou personagem do mascote', player_name:'Nome do jogador', player_position:'Posição do jogador',
+    home:'Time A', away:'Time B', date:'Data do jogo', time:'Horário do jogo',
     home_team:'Time A', away_team:'Time B', match_date:'Data do jogo', match_time:'Horário do jogo',
     senha:'Senha', cadastro:'Cadastro com senha', google:'Google', pedido:'Pedido pendente', conta:'Entrar na conta'
   };
@@ -95,7 +97,10 @@
     rows('product-activity',data.produtos_chat.map(item => [
       products[item.produto] || item.produto,item.selecoes,item.exemplos,item.formularios,item.pedidos,item.artes_prontas
     ]));
-    rows('chat-actions',data.acoes_chat.map(item => [stageLabel([item.etapa,item.produto,item.detalhe].join(':')),item.visitas]));
+    const actions = data.acoes_chat;
+    const validation = actions.filter(item => item.etapa === 'validacao');
+    rows('chat-actions',[...validation,...actions.filter(item => item.etapa !== 'validacao')]
+      .map(item => [stageLabel([item.etapa,item.produto,item.detalhe].join(':')),item.visitas]));
   }
 
   function render(data) {

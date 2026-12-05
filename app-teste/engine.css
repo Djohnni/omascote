@@ -515,6 +515,20 @@ body.teste-chat .guided-field:has(.lab-thumbnails img) .upload-button::before {
 }
 body.teste-chat .teste-error { margin: 0; font-size: 12px; }
 body.teste-chat .teste-error { color: #ffc1b5; }
+body.teste-chat .teste-validation {
+  flex: 0 0 100%;
+  margin: 0 0 4px;
+  color: #f7df75;
+  font-size: 13px;
+  line-height: 1.35;
+}
+body.teste-chat .teste-validation:focus { outline: none; }
+body.teste-chat .teste-form :is(input[type="text"], .upload-button)[aria-invalid="true"],
+body.teste-chat .teste-mascot-input:has([aria-invalid="true"]) {
+  outline: 1px solid #f7df75;
+  outline-offset: -1px;
+}
+body.teste-chat .teste-form .teste-mascot-input input[aria-invalid="true"] { outline: none; }
 body.teste-chat .teste-send {
   min-height: 44px;
   border: 0;
