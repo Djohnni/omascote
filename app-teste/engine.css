@@ -37,6 +37,8 @@ body.teste-engine:not(.teste-native) #integratedChatFrame {
   width: 100%;
   height: 100% !important;
 }
+body.teste-engine #saldoMenu { top: 58px; max-height: calc(100dvh - 68px); }
+body.teste-engine #saldoMenu .teste-balance-summary { color: #17653e; font-weight: 650; }
 body.teste-engine:not(.teste-native) :is(#escudo3dExamples, #futebolVideoExamples):not([hidden]) {
   position: fixed;
   z-index: 2;

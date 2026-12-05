@@ -19,6 +19,7 @@
   const productButtons = [...document.querySelectorAll('[data-product]')];
   const nextMatch = document.querySelector('[data-product="proximo_jogo"]');
   const bonus = document.querySelector('[data-action="bonus"]');
+  const login = document.querySelector('[data-action="login"]');
   const formatButtons = [...document.querySelectorAll('[data-format]')];
   const secondsPerBar = 50;
   const matchVersion = { Mascote: 'P1', Jogador: 'P2', Time: 'P3', 'Sem foto': 'P4' };
@@ -135,7 +136,7 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=29');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=30');
     const skin = install(doc, 'skin', '/app-teste/form.js?v=26');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
@@ -272,7 +273,13 @@
     syncComposerVisibility();
   }
 
+  function hasAccountSession() {
+    try { return Boolean(localStorage.getItem('omascote_token')); }
+    catch { return false; }
+  }
+
   function openChat() {
+    if (!back.hidden) nativeApp.definirMenuContaAberto?.(false);
     showNative(false);
     nativeApp.abrirAtendimentoIntegrado();
   }
@@ -294,10 +301,18 @@
     showVersions(false);
     if (!nativeApp) return showNotice('Aguarde o chat carregar.');
     showNotice();
-    if (action === 'orders') {
+    if (action === 'login' && !hasAccountSession()) {
+      openChat();
+      nativeApp.abrirLoginVisitanteModal();
+    } else if (action === 'orders' || action === 'login' || action === 'balance') {
       showNative(true);
       nativeApp.document.body.classList.remove('vitrineGuidedActive');
-      nativeApp.abrirPedidosPeloAtendimento();
+      nativeApp.definirMenuContaAberto?.(false);
+      if (action === 'orders') nativeApp.abrirPedidosPeloAtendimento();
+      else {
+        nativeApp.abrirMinhaContaPeloAtendimento();
+        if (action === 'balance') nativeApp.document.getElementById('btnAbrirSaldo')?.click();
+      }
     } else if (action === 'bonus') {
       nativeApp.abrirCadastroVisitanteModal();
     } else {
@@ -393,7 +408,7 @@
     chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=29');
+    install(doc, 'theme', '/app-teste/engine.css?v=30');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);
@@ -402,6 +417,19 @@
       const syncBonus = () => { bonus.hidden = originalBonus.hidden; };
       new MutationObserver(syncBonus).observe(originalBonus, { attributes: true, attributeFilter: ['hidden'] });
       syncBonus();
+    }
+    const balance = doc.getElementById('accountMenuMessage');
+    const balanceTitle = doc.querySelector('#saldoMenu .saldoPixTitle');
+    if (balance && balanceTitle) {
+      const summary = doc.createElement('p');
+      summary.className = 'saldoPixSubtitle teste-balance-summary';
+      const syncBalance = () => {
+        summary.textContent = hasAccountSession()
+          ? 'Saldo disponível: ' + balance.textContent : 'Entre para consultar seu saldo.';
+      };
+      balanceTitle.after(summary);
+      new MutationObserver(syncBalance).observe(balance, { childList: true, subtree: true, characterData: true });
+      syncBalance();
     }
     const seenGalleries = new WeakSet();
     new MutationObserver(() => {
@@ -504,6 +532,16 @@
   document.querySelectorAll('[data-action]').forEach(button => {
     button.addEventListener('click', () => openAction(button.dataset.action));
   });
+  const syncLogin = () => {
+    if (!login) return;
+    const label = hasAccountSession() ? 'Minha conta' : 'Entrar';
+    login.setAttribute('aria-label', label);
+    login.title = label;
+  };
+  window.addEventListener('storage', event => {
+    if (!event.key || event.key === 'omascote_token') syncLogin();
+  });
+  syncLogin();
   back.addEventListener('click', openChat);
   startupRetry.addEventListener('click', () => location.reload());
   engine.addEventListener('load', checkStartup);

@@ -23,17 +23,25 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/app-teste/chat.css?v=28">
+  <link rel="stylesheet" href="/app-teste/chat.css?v=30">
   <script defer src="/app-teste/deliveries.js?v=29"></script>
-  <script defer src="/app-teste/chat.js?v=29"></script>
+  <script defer src="/app-teste/chat.js?v=30"></script>
 </head>
 <body>
   <main class="screen" aria-label="Chat de criação do O Mascote">
     <header class="header">
-      <nav class="formats" aria-label="Formato da arte">
-        <button type="button" data-format="image" aria-pressed="true"><span>Imagens</span></button>
-        <button type="button" data-format="image_video" aria-pressed="false"><span>Vídeos</span></button>
-      </nav>
+      <div class="header-main">
+        <button type="button" class="header-icon" data-action="login" aria-label="Entrar" title="Entrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1"/></svg>
+        </button>
+        <nav class="formats" aria-label="Formato da arte">
+          <button type="button" data-format="image" aria-pressed="true"><span>Imagens</span></button>
+          <button type="button" data-format="image_video" aria-pressed="false"><span>Vídeos</span></button>
+        </nav>
+        <button type="button" class="header-icon" data-action="balance" aria-label="Saldo" title="Saldo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6m19 6h-5a2 2 0 0 0 0 4h5"/><path d="M17 14h.01"/></svg>
+        </button>
+      </div>
       <nav class="account" aria-label="Opções do O Mascote">
         <button type="button" data-action="orders">Meus pedidos</button>
         <button type="button" data-action="bonus">Ganhe 2 artes grátis</button>
