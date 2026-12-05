@@ -31179,6 +31179,9 @@ async function omascotePrepararArtesVisitante(){
     aplicarAcessoAutomatico(data, data.nome_time);
     window.omascoteTesterAccount = data;
     window.OmascoteTesterBonus?.setAccount(data);
+    if(data.tester_image_bonus?.remaining > 0){
+      window.OmascoteCampaign?.track("bonus_disponivel", { formato:"image" }, { once:"visitante" });
+    }
     window.parent.dispatchEvent(new window.parent.Event("omascote:visitor-access"));
     return data.tester_image_bonus;
   })();

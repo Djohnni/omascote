@@ -316,7 +316,6 @@
       showNotice(summary.remaining
         ? 'Escolha a imagem que você quer criar.'
         : 'Você já usou as 3 artes grátis deste navegador.');
-      nativeApp.OmascoteCampaign?.track('bonus_disponivel', { formato:'image', origem:'visitante' }, { once:'visitante' });
     } catch (error) {
       showNotice(error.message || 'Não foi possível liberar suas artes grátis agora. Tente novamente.');
     } finally {
@@ -357,6 +356,8 @@
         if (action === 'balance') nativeApp.document.getElementById('btnAbrirSaldo')?.click();
       }
     } else if (action === 'bonus') {
+      nativeApp.OmascoteCampaign?.action('oferta');
+      nativeApp.OmascoteCampaign?.track('oferta');
       void openVisitorOffer();
     } else {
       openChat();
