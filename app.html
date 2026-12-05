@@ -34363,6 +34363,7 @@ const IA4_ENTREGA_ATRASO_MS = 90 * 60 * 1000;
 const ia4WhatsappBtn = document.getElementById("ia4WhatsappBtn");
 const ia4WhatsappFailureNotice = document.getElementById("ia4WhatsappFailureNotice");
 const ia4WhatsappHrefOriginal = ia4WhatsappBtn?.href || "";
+if(ia4WhatsappBtn) ia4WhatsappBtn.dataset.atendimentoHref = ia4WhatsappHrefOriginal;
 const IA4_WHATSAPP_AVISOS_LIDOS_KEY = "ia4tube_whatsapp_avisos_lidos_v1";
 let ia4WhatsappPedidosAtuais = [];
 

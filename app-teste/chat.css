@@ -134,7 +134,7 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   resize: none;
 }
 .footer .composer textarea::placeholder { color: #a0b1a7; }
-.footer .composer :is(button, .lab-send-loading) {
+.footer .composer :is(button, .lab-send-loading, .chat-whatsapp) {
   display: grid;
   flex: none;
   place-items: center;
@@ -148,6 +148,8 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 }
 .footer .composer button[type="submit"] { background: var(--green); color: #103322; }
 .footer .composer button:disabled { opacity: .55; cursor: default; }
+.footer .composer .chat-whatsapp { color: #72e0a3; }
+.footer .composer .chat-whatsapp:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .footer .composer svg { width: 20px; height: 20px; }
 .products { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
 .products button { display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: #c9d8ce; }
