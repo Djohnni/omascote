@@ -17,6 +17,7 @@ const CONTINUAR_CHAVES_PERMITIDAS = new Set([
   "utm_creative_format",
   "utm_marketing_tactic",
   "produto",
+  "entrar",
   "cadastro",
   "primeira_arte"
 ]);

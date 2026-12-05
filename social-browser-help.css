@@ -35,3 +35,10 @@
 .socialPasswordFields > label { display:block; color:#334155; }
 #googleLoginWebviewHelp :focus-visible,.socialPasswordOptions > summary:focus-visible { outline:3px solid #205eff; outline-offset:3px; }
 #authVisitanteModal .socialSignupTitle:focus { outline:none; }
+
+#authVisitanteModal.socialChatEntry .modalTop { justify-content:space-between; padding-inline:20px 12px; }
+#authVisitanteModal.socialChatEntry .modalTitle { display:block !important; color:#16482c; }
+#authVisitanteModal.socialChatEntry :is(.socialSignupTitle,.socialSignupNote,.socialSignupSignature) { display:none; }
+#authVisitanteModal.socialChatEntry #googleLoginModal { margin:4px 0 0; }
+#authVisitanteModal.socialChatEntry .socialPasswordOptions { margin-top:14px; }
+#authVisitanteModal.socialChatEntry .socialPasswordFields { padding-top:4px; }

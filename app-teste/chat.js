@@ -340,12 +340,10 @@
     showVersions(false);
     if (!nativeApp) return showNotice('Aguarde o chat carregar.');
     showNotice();
-    if (action === 'login' && visitorHasAccess()) {
+    if (action === 'login' && (!hasAccountSession() || visitorHasAccess() ||
+        localStorage.getItem('ia4tube_conta_auto_pendente') === '1')) {
       openChat();
-      nativeApp.abrirFinalizacaoContaAutoAposPix({ visitor:true });
-    } else if (action === 'login' && !hasAccountSession()) {
-      openChat();
-      nativeApp.abrirLoginVisitanteModal();
+      nativeApp.abrirCadastroVisitanteModal({ entradaChat:true });
     } else if (action === 'orders' || action === 'login' || action === 'balance') {
       showNative(true);
       nativeApp.document.body.classList.remove('vitrineGuidedActive');
@@ -369,6 +367,10 @@
   function openEntryAction(doc) {
     if (openedEntryAction) return;
     openedEntryAction = true;
+    if (entry.get('entrar') === '1') {
+      openAction('login');
+      return;
+    }
     if (entry.get('primeira_arte') === '1') {
       openAction('help');
       return;
@@ -582,9 +584,10 @@
   });
   const syncLogin = () => {
     if (!login) return;
-    const label = visitorHasAccess() ? 'Salvar minha conta' : hasAccountSession() ? 'Minha conta' : 'Entrar';
+    const label = hasAccountSession() && localStorage.getItem('ia4tube_conta_auto_pendente') !== '1' ? 'Minha conta' : 'Entrar';
     login.setAttribute('aria-label', label);
     login.title = label;
+    login.querySelector('span').hidden = label !== 'Entrar';
   };
   window.addEventListener('storage', event => {
     if (!event.key || event.key === 'omascote_token' || event.key === 'ia4tube_conta_auto_pendente') syncLogin();

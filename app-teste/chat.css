@@ -39,6 +39,8 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   color: #c9d8ce;
 }
 .header-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.header-icon[data-action="login"] { display:flex; justify-content:center; align-items:center; gap:3px; width:64px; font-size:11px; font-weight:650; }
+.header-icon[data-action="balance"] { width:64px; }
 .formats { display: flex; justify-content: center; gap: 4px; }
 .formats button {
   display: grid;

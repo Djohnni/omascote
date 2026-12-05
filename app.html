@@ -84,9 +84,9 @@
   <script defer src="/tester-image-bonus.js?v=20261205-visitante-1"></script>
   <link rel="stylesheet" href="/admin-orders.css?v=20261126-admin-pedidos-1">
   <script defer src="/admin-orders.js?v=20261130-campanha-1"></script>
-  <link rel="stylesheet" href="/social-browser-help.css?v=20261130-vitrine-mobile-1">
+  <link rel="stylesheet" href="/social-browser-help.css?v=20261205-entrar">
   <script defer src="/campaign-analytics.js?v=20261204-rotas"></script>
-  <script defer src="/social-browser-help.js?v=20261130-campanha-1"></script>
+  <script defer src="/social-browser-help.js?v=20261205-entrar"></script>
   <link rel="stylesheet" href="/vitrine-chat.css?v=20261204-formulario">
   <link rel="stylesheet" href="/product-gallery.css?v=20261130-galerias-1">
   <script defer src="/vitrine-chat.js?v=20261204-formulario"></script>
@@ -16710,7 +16710,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
       <label for="authNomeTime" id="labelNomeTime" style="display:none;">Nome do time</label>
       <input id="authNomeTime" placeholder="Ex: Los Hermanos" style="display:none;">
 
-      <label for="authWhatsapp">Login (Gmail, nome ou WhatsApp)</label>
+      <label for="authWhatsapp" id="labelAuthWhatsapp">Login (Gmail, nome ou WhatsApp)</label>
       <input id="authWhatsapp" inputmode="text" autocomplete="username" placeholder="WhatsApp ou nome do time">
 
       <div id="authEscudo3dArea" style="display:none;margin-top:12px;">
@@ -18224,6 +18224,7 @@ const IA4_ENTRADA_CHAVES_PERMITIDAS = new Set([
   "utm_creative_format",
   "utm_marketing_tactic",
   "produto",
+  "entrar",
   "cadastro",
   "primeira_arte"
 ]);
@@ -19319,11 +19320,11 @@ async function entrarComGoogle(response){
     const campaign = window.OmascoteCampaign;
     campaign?.action("google");
     campaign?.track("google_credencial");
+    const visitorCheckout = document.body.classList.contains("teste-engine") || Boolean(localStorage.getItem("omascote_visitor_v1"));
     const r = await fetch(`${API_BASE}/auth/google`, {
       method:"POST",
-      headers:{ "Content-Type":"application/json" },
-      body:JSON.stringify({ id_token, visitor_checkout:document.body.classList.contains("teste-engine") ||
-        Boolean(localStorage.getItem("omascote_visitor_v1")) })
+      headers:{ "Content-Type":"application/json", ...(visitorCheckout && token && ia4ContaAutoPendente() ? { Authorization:"Bearer " + token } : {}) },
+      body:JSON.stringify({ id_token, visitor_checkout:visitorCheckout })
     });
 
     const data = await r.json();
@@ -31298,6 +31299,7 @@ abrirCadastroHomeCamposBtn?.addEventListener("click", mostrarCadastroHomeCampos)
 let modoCadastro = false;
 let authVisitanteSubmitting = false;
 let authFinalizacaoAutoAposPix = false;
+let authEntradaChat = false;
 
 function aplicarTextoAuthVisitante(modo){
   if(authFinalizacaoAutoAposPix){
@@ -31330,8 +31332,10 @@ function aplicarTextoAuthVisitante(modo){
     : "Digite seu WhatsApp ou nome do time e senha para acessar seus pedidos.";
 }
 
-function abrirCadastroVisitanteModal(){
-  window.OmascoteSignupUI?.prepare({ primary: !authFinalizacaoAutoAposPix && !omascoteChatAuthPending && !fotoJogosTemRetomadaAuthPendente() });
+function abrirCadastroVisitanteModal({ entradaChat = false } = {}){
+  authEntradaChat = entradaChat;
+  window.OmascoteSignupUI?.prepare({ chatEntry: entradaChat,
+    primary: !authFinalizacaoAutoAposPix && !omascoteChatAuthPending && !fotoJogosTemRetomadaAuthPendente() });
   inicializarLoginGoogle();
   fluxoEscudo3dCadastro = false;
   escudo3dCadastroFile = null;
@@ -31340,7 +31344,7 @@ function abrirCadastroVisitanteModal(){
   aplicarTextoAuthVisitante("cadastro");
   document.getElementById("authProgressWrap")?.style.setProperty("display", "none", "important");
   document.getElementById("authProgressText")?.style.setProperty("display", "none", "important");
-  document.getElementById("authSenha")?.setAttribute("placeholder", "Crie uma senha simples");
+  document.getElementById("authSenha")?.setAttribute("placeholder", entradaChat ? "Sua senha" : "Crie uma senha simples");
 
   ia4Track("iniciou_cadastro", {
     origem: selectedProductInput?.value || "sem_produto"
@@ -31350,8 +31354,12 @@ function abrirCadastroVisitanteModal(){
 
   modoCadastro = true;
 
-  if(labelNomeTime) labelNomeTime.style.display = "none";
-  if(document.getElementById("authNomeTime")) document.getElementById("authNomeTime").style.display = "none";
+  if(entradaChat){
+    document.getElementById("labelAuthWhatsapp").textContent = "Usuário, WhatsApp ou e-mail";
+    document.getElementById("authWhatsapp")?.setAttribute("placeholder", "Ex.: meu-time");
+  }
+  if(labelNomeTime) labelNomeTime.style.display = entradaChat ? "block" : "none";
+  if(document.getElementById("authNomeTime")) document.getElementById("authNomeTime").style.display = entradaChat ? "block" : "none";
   if(labelSenha) labelSenha.style.display = "block";
   if(document.getElementById("authSenha")) document.getElementById("authSenha").style.display = "block";
   if(authEscudo3dArea) authEscudo3dArea.style.display = "none";
@@ -31361,7 +31369,7 @@ function abrirCadastroVisitanteModal(){
 
   if(authCriarContaBtn){
     authCriarContaBtn.style.display = "block";
-    authCriarContaBtn.textContent = "Criar conta e continuar 🚀";
+    authCriarContaBtn.textContent = entradaChat ? "Continuar" : "Criar conta e continuar 🚀";
     authCriarContaBtn.style.width = "100%";
     authCriarContaBtn.style.marginTop = "14px";
   }
@@ -31375,6 +31383,7 @@ function abrirCadastroVisitanteModal(){
   if(authEntrarBtn){
     authEntrarBtn.style.width = "100%";
   }
+  if(entradaChat && authBtnsRow) authBtnsRow.style.display = "none";
 
   if(authCriarContaBtn && authBtnsRow && authBtnsRow.parentNode){
     authBtnsRow.parentNode.insertBefore(authCriarContaBtn, authBtnsRow);
@@ -31390,16 +31399,12 @@ function abrirCadastroVisitanteModal(){
   setTimeout(()=>{ if(window.OmascoteSignupUI) window.OmascoteSignupUI.focus(); else document.getElementById("authWhatsapp")?.focus(); }, 120);
 }
 
-function abrirFinalizacaoContaAutoAposPix({ visitor = false } = {}){
+function abrirFinalizacaoContaAutoAposPix(){
   if(!token || !ia4ContaAutoPendente() || authFinalizacaoAutoAposPix || authVisitanteModal?.classList.contains("open")) return;
   authFinalizacaoAutoAposPix = true;
   fecharModalPixQr();
   abrirCadastroVisitanteModal();
-  authVisitanteModal?.querySelector(".modalTitle")?.replaceChildren(visitor ? "Salvar minha conta" : "Proteja sua conta");
-  if(visitor){
-    authVisitanteModal?.querySelector(".authPromoBox h2")?.replaceChildren("Guarde suas artes");
-    authVisitanteModal?.querySelector(".authPromoBox p")?.replaceChildren("Escolha um login e uma senha para guardar seus pedidos e suas artes grátis restantes.");
-  }
+  authVisitanteModal?.querySelector(".modalTitle")?.replaceChildren("Proteja sua conta");
   document.getElementById("googleLoginBox")?.style.setProperty("display", "none");
   document.getElementById("googleLoginSeparator")?.style.setProperty("display", "none");
   if(authBtnsRow) authBtnsRow.style.display = "none";
@@ -31491,6 +31496,12 @@ function abrirCadastroEscudo3dModal(){
 
 function fecharCadastroVisitanteModal(){
   if(!authVisitanteModal) return;
+  if(authEntradaChat){
+    authEntradaChat = false;
+    document.getElementById("labelAuthWhatsapp").textContent = "Login (Gmail, nome ou WhatsApp)";
+    document.getElementById("authWhatsapp")?.setAttribute("placeholder", "WhatsApp ou nome do time");
+    document.getElementById("authSenha").value = "";
+  }
   if(authFinalizacaoAutoAposPix){
     authFinalizacaoAutoAposPix = false;
     authVisitanteModal.querySelector(".modalTitle")?.replaceChildren(document.createTextNode("Finalizar arte"));
@@ -31547,18 +31558,20 @@ function iniciarProgressoCadastroEscudo3d(){
 
 async function finalizarCadastroVisitante(){
   if(authVisitanteSubmitting) return;
+  const entradaChat = authEntradaChat;
   const loginInformado = String(document.getElementById("authWhatsapp")?.value || "").trim();
-  const whatsapp = !modoCadastro && loginInformado.includes("@") ? loginInformado.toLowerCase() : onlyDigits(loginInformado);
+  const whatsapp = entradaChat ? loginInformado :
+    !modoCadastro && loginInformado.includes("@") ? loginInformado.toLowerCase() : onlyDigits(loginInformado);
   const nome_time = document.getElementById("authNomeTime")?.value?.trim() || whatsapp;
   const senha = document.getElementById("authSenha")?.value || "";
 
-  if(!whatsapp || whatsapp.length < 3){
-    setAuthVisitanteMsg("Digite um login com pelo menos 3 caracteres.", "err");
+  if(!whatsapp || (!entradaChat && whatsapp.length < 3)){
+    setAuthVisitanteMsg(entradaChat ? "Informe seu usuário, WhatsApp ou e-mail." : "Digite um login com pelo menos 3 caracteres.", "err");
     return;
   }
 
-  if(!senha || senha.length < 3){
-    setAuthVisitanteMsg("Digite uma senha com pelo menos 3 caracteres.", "err");
+  if(!senha || (!entradaChat && senha.length < 3)){
+    setAuthVisitanteMsg(entradaChat ? "Informe sua senha." : "Digite uma senha com pelo menos 3 caracteres.", "err");
     return;
   }
 
@@ -31570,12 +31583,18 @@ async function finalizarCadastroVisitante(){
   if(authCriarContaToggle) authCriarContaToggle.disabled = true;
   authCriarContaBtn.textContent = finalizarContaAutoAposPix
     ? "Salvando seu acesso..."
-    : fluxoEscudo3dCadastro ? "Criando seu time..." : "Criando conta...";
+    : entradaChat ? "Entrando..." : fluxoEscudo3dCadastro ? "Criando seu time..." : "Criando conta...";
 
   try{
     let r;
 
-if(finalizarContaAutoAposPix){
+if(entradaChat){
+  r = await fetch(`${API_BASE}/auth/entrar`, {
+    method:"POST",
+    headers:{ "Content-Type":"application/json", ...(token ? { Authorization:"Bearer " + token } : {}) },
+    body:JSON.stringify({ nome_time, whatsapp, senha })
+  });
+}else if(finalizarContaAutoAposPix){
   r = await fetch(`${API_BASE}/auth/finalizar-conta-auto`, {
     method:"POST",
     headers:{
@@ -31600,9 +31619,6 @@ if(finalizarContaAutoAposPix){
 
     let data = await r.json().catch(()=>({}));
 
-    // Cadastro falhou.
-    // Não tenta login automático para evitar entrar em conta já existente.
-
     if(!r.ok || !data.ok || !data.token){
       setAuthVisitanteMsg(data.error || "Não foi possível entrar. Confira os dados.", "err");
       authVisitanteSubmitting = false;
@@ -31611,15 +31627,16 @@ if(finalizarContaAutoAposPix){
       if(authCriarContaToggle) authCriarContaToggle.disabled = false;
       authCriarContaBtn.textContent = finalizarContaAutoAposPix
         ? "Salvar login e senha"
-        : fluxoEscudo3dCadastro ? "Criar meu time e gerar escudo 3D 🚀" : "Criar conta e continuar 🚀";
+        : entradaChat ? "Continuar" : fluxoEscudo3dCadastro ? "Criar meu time e gerar escudo 3D 🚀" : "Criar conta e continuar 🚀";
       return;
     }
 
     const retomarAssistente = fotoJogosTemRetomadaAuthPendente();
+    const criouConta = entradaChat ? data.auth_result === "created" : authModoCadastro;
     token = data.token;
 
-    ia4Track(authModoCadastro ? "cadastro_concluido" : "login_concluido", {
-      metodo: authModoCadastro ? "cadastro" : "login"
+    ia4Track(criouConta ? "cadastro_concluido" : "login_concluido", {
+      metodo: criouConta ? "cadastro" : "login"
     });
 
     localStorage.setItem("omascote_token", data.token);
@@ -31628,12 +31645,12 @@ if(finalizarContaAutoAposPix){
     localStorage.setItem("omascote_usados", String(data.usados_no_ciclo ?? ""));
     localStorage.removeItem("ia4tube_conta_auto_pendente");
 
-    setAuthVisitanteMsg(finalizarContaAutoAposPix
-      ? "Login e senha salvos na sua conta!"
-      : authModoCadastro ? "Conta criada com sucesso!" : "Login realizado com sucesso!", "ok");
+    setAuthVisitanteMsg(finalizarContaAutoAposPix || data.auth_result === "saved"
+      ? "Seus dados de acesso foram salvos."
+      : criouConta ? "Conta criada com sucesso!" : "Você entrou na sua conta.", "ok");
 
     const retomarPedidoChat = Boolean(omascoteChatAuthPending);
-    if(authModoCadastro && !retomarAssistente && !retomarPedidoChat && !finalizarContaAutoAposPix){
+    if(criouConta && !entradaChat && !retomarAssistente && !retomarPedidoChat && !finalizarContaAutoAposPix){
       document.body.classList.remove("visitanteNaoLogado");
 
       const desbloqueio = document.createElement("div");
@@ -31756,7 +31773,7 @@ if(finalizarContaAutoAposPix){
       }
 
       if(retomarAssistente){
-        fotoJogosRetomarAposAutenticacao({ created:authModoCadastro });
+        fotoJogosRetomarAposAutenticacao({ created:criouConta });
         return;
       }
 
@@ -31779,7 +31796,7 @@ if(finalizarContaAutoAposPix){
   authCriarContaBtn.disabled = false;
   if(authEntrarBtn) authEntrarBtn.disabled = false;
   if(authCriarContaToggle) authCriarContaToggle.disabled = false;
-  authCriarContaBtn.textContent = fluxoEscudo3dCadastro ? "Criar meu time e gerar escudo 3D 🚀" : "Criar conta e continuar 🚀";
+  authCriarContaBtn.textContent = entradaChat ? "Continuar" : fluxoEscudo3dCadastro ? "Criar meu time e gerar escudo 3D 🚀" : "Criar conta e continuar 🚀";
 }
 
 authEscudo3dUploadBtn?.addEventListener("click", ()=>{
@@ -31969,6 +31986,13 @@ authCriarContaBtn?.addEventListener("click", ()=>{
   modoCadastro = true;
   finalizarCadastroVisitante();
 });
+for (const id of ["authNomeTime", "authWhatsapp", "authSenha"]){
+  document.getElementById(id)?.addEventListener("keydown", (event)=>{
+    if(!authEntradaChat || event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    void finalizarCadastroVisitante();
+  });
+}
 authVisitanteCloseBtn?.addEventListener("click", ()=>{
   omascoteChatCancelPendingAuth();
   fecharCadastroVisitanteModal();
