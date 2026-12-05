@@ -18040,11 +18040,12 @@ function omascoteChatAwaitRegistration(prepared, authContext){
 
 async function omascoteChatSubmitPreparedOrders(prepared, authContext){
   if(!prepared.length) throw new Error("Nenhum pedido foi preparado.");
-  const visitorTrial = !token && document.body.classList.contains("teste-engine") &&
+  const canUseVisitorTrial = !token && document.body.classList.contains("teste-engine") &&
     prepared.length === 1 && integratedChatFrame.contentWindow?.OmascoteTesterImageBonus?.eligibleImage(
       prepared[0].productKey, prepared[0].order?.fields || prepared[0].values,
       { deliveryMode:modoProgressoPedido(prepared[0].order?.fields || prepared[0].values),
         summary:{ granted:true, active:true, limit:3, remaining:3 } });
+  const visitorTrial = canUseVisitorTrial && (await omascoteVerificarOfertaVisitante()) !== false;
   if(visitorTrial){
     const summary = await omascotePrepararArtesVisitante();
     if(summary.remaining < 1) throw new Error("Você já usou as 3 artes grátis deste navegador. Confira o preço antes de enviar outro pedido.");
@@ -31156,6 +31157,38 @@ function ia4GetDeviceIdAuto(){
 }
 
 let omascoteVisitorAccess;
+let omascoteVisitorOffer = null;
+let omascoteVisitorOfferRequest;
+
+function omascoteOfertaVisitanteDisponivel(){
+  return omascoteVisitorOffer;
+}
+
+function omascoteAtualizarOfertaVisitante(available){
+  if(omascoteVisitorOffer === available) return;
+  omascoteVisitorOffer = available;
+  window.dispatchEvent(new Event("omascote:visitor-offer"));
+}
+
+function omascoteVerificarOfertaVisitante(force = false){
+  if(omascoteVisitorOfferRequest) return omascoteVisitorOfferRequest;
+  if(!force && omascoteVisitorOffer !== null) return Promise.resolve(omascoteVisitorOffer);
+  omascoteVisitorOfferRequest = (async () => {
+    try{
+      const response = await fetch(`${API_BASE}/auth/visitor-art-bonus/status`, {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body:JSON.stringify({ browser_key:omascoteChaveNavegadorVisitante() }),
+        signal:AbortSignal.timeout?.(5000)
+      });
+      const data = response.ok ? await response.json() : null;
+      if(data?.ok && typeof data.available === "boolean") omascoteAtualizarOfertaVisitante(data.available);
+    }catch{}
+    return omascoteVisitorOffer;
+  })().finally(() => { omascoteVisitorOfferRequest = null; });
+  return omascoteVisitorOfferRequest;
+}
+
 function omascoteChaveNavegadorVisitante(){
   const name = "omascote_visitor_v1";
   const valid = value => /^[0-9a-f]{64}$/.test(value || "");
@@ -31206,7 +31239,12 @@ async function omascotePrepararArtesVisitante(){
       signal:AbortSignal.timeout?.(12000)
     });
     const data = await response.json().catch(() => ({}));
-    if(!response.ok || !data.ok || !data.token) throw new Error(data.error || "Não foi possível liberar suas artes grátis agora. Tente novamente.");
+    if(!response.ok || !data.ok || !data.token){
+      if(["VISITOR_IP_CLAIMED", "VISITOR_IP_UNAVAILABLE", "VISITOR_BROWSER_CLAIMED", "VISITOR_ART_DAILY_LIMIT"].includes(data.code)){
+        omascoteAtualizarOfertaVisitante(false);
+      }
+      throw new Error(data.error || "Não foi possível liberar suas artes grátis agora. Tente novamente.");
+    }
     if(previousToken !== token || (localStorage.getItem("omascote_token") || "") !== (previousToken || "")){
       throw new Error("Seu acesso mudou. Escolha a arte novamente.");
     }

@@ -630,6 +630,7 @@
     const fixedFormat = values.futebol_gallery ? (selectedVideo ? 'image_video' : 'image') :
       isCrest || isMascot ? values.delivery_mode : '';
     const [format, setFormat] = React.useState(() => document.body.dataset.testeFormat || 'image');
+    const [visitorAvailable, setVisitorAvailable] = React.useState(() => window.parent.omascoteOfertaVisitanteDisponivel?.());
     const delivery = fixedFormat || format;
     const incompatibleFormat = fixedFormat && fixedFormat !== format;
     const unavailable = delivery === 'image_video' && !props.canVideo && !selectedVideo;
@@ -660,6 +661,12 @@
       const change = () => setFormat(document.body.dataset.testeFormat || 'image');
       window.addEventListener('omascote:teste-format', change);
       return () => window.removeEventListener('omascote:teste-format', change);
+    }, []);
+    React.useEffect(() => {
+      const change = () => setVisitorAvailable(window.parent.omascoteOfertaVisitanteDisponivel?.());
+      window.parent.addEventListener('omascote:visitor-offer', change);
+      change();
+      return () => window.parent.removeEventListener('omascote:visitor-offer', change);
     }, []);
     React.useEffect(() => {
       if (draft.stage !== 'collect') return;
@@ -851,7 +858,8 @@
     else if (isCrest && values.video_model === 'omni') videoPrice = money.format(19.9);
 
     const bonus = window.OmascoteTesterImageBonus;
-    const visitorOffer = localStorage.getItem('omascote_token') ? undefined : { granted: true, active: true, limit: 3, remaining: 3 };
+    const visitorOffer = !localStorage.getItem('omascote_token') && visitorAvailable === true
+      ? { granted: true, active: true, limit: 3, remaining: 3 } : undefined;
     const imageLabel = bonus?.imagePriceLabel({
       productId: flow, draft, deliveryMode: 'image', unitPrice: props.product.price,
       regularLabel: props.product.priceLabel, summary: visitorOffer || bonus.getSummary()

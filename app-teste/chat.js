@@ -139,7 +139,7 @@
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
     const theme = install(doc, 'theme', '/app-teste/engine.css?v=31');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=32');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=36');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
@@ -301,10 +301,11 @@
     const access = hasAccountSession();
     const account = nativeApp?.omascoteTesterAccount;
     const allowance = account?.tester_image_bonus;
-    const remaining = allowance?.granted === true && allowance.active !== false
+    const remaining = access && allowance?.granted === true && allowance.active !== false
       ? Math.max(0, Number(allowance.remaining) || 0) : 0;
-    bonus.hidden = access;
-    creditButtons.hidden = !access || !account;
+    const visitorBlocked = nativeApp?.omascoteOfertaVisitanteDisponivel?.() === false;
+    bonus.hidden = access || visitorBlocked;
+    creditButtons.hidden = access ? !account : !visitorBlocked;
     imageCredit.textContent = String(remaining);
     imageCredit.setAttribute('aria-label', remaining === 1
       ? '1 imagem grátis disponível' : `${remaining} imagens grátis disponíveis`);
@@ -327,6 +328,10 @@
     if (format !== 'image') formatButtons.find(button => button.dataset.format === 'image')?.click();
     bonus.disabled = true;
     try {
+      if (!hasAccountSession() && (await nativeApp.omascoteVerificarOfertaVisitante()) === false) {
+        showNotice('Escolha a imagem para ver o preço.');
+        return;
+      }
       const summary = await nativeApp.omascotePrepararArtesVisitante();
       showNotice(summary.remaining
         ? 'Escolha a imagem que você quer criar.'
@@ -475,6 +480,8 @@
     deliveries.connect(app);
     installModelChoices(app);
     app.addEventListener('omascote:tester-bonus', syncCredits);
+    app.addEventListener('omascote:visitor-offer', syncCredits);
+    if (!hasAccountSession()) void app.omascoteVerificarOfertaVisitante();
     syncCredits();
     bonus.disabled = false;
     const balance = doc.getElementById('accountMenuMessage');
@@ -570,7 +577,7 @@
       if (!nativeApp) return;
       openChat();
       formatButtons.find(formatButton => formatButton.dataset.format === button.dataset.credit)?.click();
-      void nativeApp.refreshMe();
+      if (hasAccountSession()) void nativeApp.refreshMe();
     });
   });
   productButtons.forEach(button => {
@@ -610,6 +617,7 @@
     if (!event.key || event.key === 'omascote_token' || event.key === 'ia4tube_conta_auto_pendente') {
       syncLogin();
       syncCredits();
+      if (event.key === 'omascote_token' && !event.newValue && nativeApp) void nativeApp.omascoteVerificarOfertaVisitante(true);
     }
   });
   window.addEventListener('omascote:visitor-access', () => {
