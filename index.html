@@ -200,6 +200,9 @@ const API_BASE = "https://api.omascote.com.br";
   try{
     const entrada = new URL(window.location.href);
     const destino = new URL("/app", entrada.origin);
+    if(document.referrer.startsWith("android-app://") || entrada.searchParams.get("omascote_app") === "1" || entrada.searchParams.get("modo_app") === "1"){
+      destino.searchParams.set("omascote_app", "1");
+    }
 
     for(const [chaveOriginal, valorOriginal] of entrada.searchParams){
       const chave = String(chaveOriginal || "").toLowerCase();

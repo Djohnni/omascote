@@ -18789,7 +18789,7 @@ function obterMeuClubeOpenAppUrl(){
   const isAndroid = /Android/i.test(navigator.userAgent || "");
   if(!isAndroid) return MEU_CLUBE_APP_WEB_URL;
   const fallback = encodeURIComponent(MEU_CLUBE_PLAY_STORE_URL);
-  return `intent://omascote.com.br/app.html#Intent;scheme=https;package=br.com.omascote.app;S.browser_fallback_url=${fallback};end`;
+  return `intent://omascote.com.br/app#Intent;scheme=https;package=br.com.omascote.app;S.browser_fallback_url=${fallback};end`;
 }
 
 function estaNoAppMeuClube(){

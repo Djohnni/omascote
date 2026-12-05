@@ -13,21 +13,19 @@
     (() => {
       const entrada = new URL(location.href);
       const params = entrada.searchParams;
-      const appAndroid = document.referrer.startsWith('android-app://');
       const recursosAnteriores = ['time', 'dividir', 'avaliar', 'pedido', 'pedidos', 'copa_embed',
-        'futebol_batch_bridge', 'omascote_app', 'modo_app', 'chat_preview', 'payment_id',
+        'futebol_batch_bridge', 'chat_preview', 'payment_id',
         'collection_id', 'preference_id', 'time_a', 'time_b', 'data_hora'];
-      if (appAndroid || params.get('ranking') === 'times' || ['copacolombia', 'copa-colombia'].includes(params.get('origem')) ||
+      if (params.get('ranking') === 'times' || ['copacolombia', 'copa-colombia'].includes(params.get('origem')) ||
           recursosAnteriores.some(key => params.has(key))) {
         entrada.pathname = '/app2';
-        if (appAndroid) params.set('omascote_app', '1');
         location.replace(entrada.href);
       }
     })();
   </script>
   <link rel="stylesheet" href="/app-teste/chat.css?v=23">
   <script defer src="/app-teste/deliveries.js?v=14"></script>
-  <script defer src="/app-teste/chat.js?v=26"></script>
+  <script defer src="/app-teste/chat.js?v=27"></script>
 </head>
 <body>
   <main class="screen" aria-label="Chat de criação do O Mascote">

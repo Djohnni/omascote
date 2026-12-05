@@ -509,6 +509,9 @@
   // The embedded page can be ready while unrelated resources still prevent its load event.
   startStartupChecks();
   const engineUrl = new URL(engine.dataset.src, location.origin);
+  if (document.referrer.startsWith('android-app://') || entry.get('omascote_app') === '1' || entry.get('modo_app') === '1') {
+    engineUrl.searchParams.set('omascote_app', '1');
+  }
   for (const [key, value] of entry) {
     if (['oa_j', 'fbclid', 'gclid'].includes(key) || /^utm_[a-z_]+$/.test(key)) engineUrl.searchParams.set(key, value);
   }
