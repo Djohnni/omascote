@@ -16683,7 +16683,6 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
     </div>
 
     <div class="authVisitanteBody">
-      <p id="chatOrderAuthMessage" class="chat-order-auth-message" hidden></p>
       <div class="authPromoBox">
         <h2>🔥 Seu escudo está sendo criado</h2>
         <p>Em até 2 minutos ele aparece em Meus pedidos.</p>
@@ -18056,9 +18055,21 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
   if(!prepared.length) throw new Error("Nenhum pedido foi preparado.");
   const chatCheckout = document.body.classList.contains("teste-engine");
   const imageCheckout = chatCheckout && prepared.every(item => modoProgressoPedido(item.order?.fields || item.values) !== "image_video");
-  if(imageCheckout && (!token || ia4ContaAutoPendente())){
+  const visitorCheckout = imageCheckout && (!token || ia4ContaAutoPendente());
+  if(visitorCheckout){
     if(authContext?.afterRegistration) throw new Error("Sua sessão mudou. Entre novamente para enviar o pedido.");
-    return omascoteChatAwaitRegistration(prepared, authContext);
+    let allowance;
+    try{
+      allowance = await omascotePrepararArtesVisitante();
+    }catch(error){
+      if(["VISITOR_IP_CLAIMED","VISITOR_BROWSER_CLAIMED","VISITOR_LOGIN_REQUIRED"].includes(error.code)){
+        return omascoteChatAwaitRegistration(prepared, authContext);
+      }
+      throw error;
+    }
+    if(prepared.length > 1 && prepared.length > allowance.remaining){
+      return omascoteChatAwaitRegistration(prepared, authContext);
+    }
   }
   if(!token){
     const contaPreparada = await criarContaAutomaticaAntesPedido({
@@ -18069,6 +18080,11 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
     if(!contaPreparada) throw new Error("Não foi possível preparar sua conta provisória. Toque em Enviar pedido para tentar novamente.");
   }
   const results = [];
+  const orderForChat = item => ({
+    id:item.pedido_id || "",
+    paymentPending:item.pagamento_pendente === true,
+    paymentAmount:Number(item.valor_pendente || 0)
+  });
   for(let index = 0; index < prepared.length; index++){
     const item = prepared[index];
     const product = PRODUCTS[item.productKey];
@@ -18079,7 +18095,7 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
       ? buildEscudo3dLegacyFormData(item.file, item.coupon, item.values)
       : buildLegacyFormDataFromClean(item.productKey, item.order, { allowSavedEscudoFallback:false });
     const freeCount = integratedChatFrame.contentWindow?.OmascoteTesterImageBonus?.reviewedFreeCount?.(item.chatDraftId) || 0;
-    if (!authContext?.afterRegistration && !item.futebolOption && item.chatOrderIndex < freeCount) {
+    if (visitorCheckout || (!authContext?.afterRegistration && !item.futebolOption && item.chatOrderIndex < freeCount)) {
       fd.set("image_bonus_required", "1");
     }
     if (chatCheckout) {
@@ -18095,6 +18111,17 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
     const authMsg = ia4TratarAuthInvalida(response, out);
     if(authMsg) throw new Error(authMsg);
     if(!response.ok || !out?.ok) {
+      const mustEnter = out?.code === "VISITOR_LOGIN_REQUIRED" || out?.code === "VISITOR_BROWSER_CLAIMED" ||
+        (visitorCheckout && out?.code === "IMAGE_BONUS_UNAVAILABLE");
+      if(chatCheckout && !authContext?.afterRegistration && mustEnter){
+        const continued = await omascoteChatAwaitRegistration(prepared.slice(index), authContext);
+        if(!results.length) return continued;
+        return {
+          ok:true,
+          message:continued.ok ? continued.message : continued.error,
+          orders:[...results.map(orderForChat), ...(continued.orders || [])]
+        };
+      }
       if(out?.code === "IMAGE_BONUS_UNAVAILABLE") await refreshMe();
       if(out?.code === "ART_CREDIT_INSUFFICIENT") await refreshMe();
       throw new Error(out?.error || "Não foi possível criar o pedido no motor.");
@@ -18163,11 +18190,7 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
       : finalResults.some(item => item.brinde_escudo_login === true)
         ? "Seu escudo de brinde está em produção. Acompanhe em Meus pedidos."
       : `${ids.length} pedido(s) enviado(s) ao motor. Acompanhe em Meus pedidos.`,
-    orders:finalResults.map(item => ({
-      id:item.pedido_id || "",
-      paymentPending:item.pagamento_pendente === true,
-      paymentAmount:Number(item.valor_pendente || 0)
-    }))
+    orders:finalResults.map(orderForChat)
   };
 }
 
@@ -18735,7 +18758,6 @@ function abrirMinhaContaPeloAtendimento(){
 }
 
 function abrirPedidosPeloAtendimento(event){
-  if(omascoteChatAbrirCadastroImagemVisitante()) return;
   if(document.body.classList.contains("vitrineGuidedActive")){
     togglePedidosTopo(event);
     return;
@@ -19367,7 +19389,6 @@ async function entrarComGoogle(response){
     localStorage.setItem("omascote_usados", String(data.usados_no_ciclo ?? ""));
     localStorage.setItem("omascote_saldo", String(data.saldo ?? ""));
     localStorage.removeItem("ia4tube_conta_auto_pendente");
-    sessionStorage.removeItem("omascote_visitor_image_in_production");
 
     document.body.classList.remove("visitanteNaoLogado");
 
@@ -31328,7 +31349,9 @@ async function omascotePrepararArtesVisitante(){
       if(["VISITOR_IP_CLAIMED", "VISITOR_IP_UNAVAILABLE", "VISITOR_BROWSER_CLAIMED", "VISITOR_ART_DAILY_LIMIT"].includes(data.code)){
         omascoteAtualizarOfertaVisitante(false);
       }
-      throw new Error(data.error || "Não foi possível liberar suas artes grátis agora. Tente novamente.");
+      const error = new Error(data.error || "Não foi possível liberar suas artes grátis agora. Tente novamente.");
+      error.code = data.code;
+      throw error;
     }
     if(previousToken !== token || (localStorage.getItem("omascote_token") || "") !== (previousToken || "")){
       throw new Error("Seu acesso mudou. Escolha a arte novamente.");
@@ -31457,18 +31480,6 @@ let authVisitanteSubmitting = false;
 let authFinalizacaoAutoAposPix = false;
 let authEntradaChat = false;
 
-function omascoteChatImagemVisitantePendente(){
-  const bonus = window.omascoteTesterAccount?.tester_image_bonus;
-  return Boolean(token && ia4ContaAutoPendente() && (sessionStorage.getItem("omascote_visitor_image_in_production") === "1" ||
-    (bonus?.campaignId === "chat-visitor" && Number(bonus.used) > 0)));
-}
-
-function omascoteChatAbrirCadastroImagemVisitante(){
-  if(!omascoteChatImagemVisitantePendente()) return false;
-  abrirCadastroVisitanteModal({ entradaChat:true });
-  return true;
-}
-
 function aplicarTextoAuthVisitante(modo){
   if(authFinalizacaoAutoAposPix){
     const titulo = document.querySelector(".authPromoBox h2");
@@ -31503,13 +31514,6 @@ function aplicarTextoAuthVisitante(modo){
 function abrirCadastroVisitanteModal({ entradaChat = false, pedidoPendente = false } = {}){
   authEntradaChat = entradaChat;
   if(entradaChat) omascoteMedirAcessoChat("login_aberto", {alvo:pedidoPendente ? "pedido" : "conta"});
-  const orderMessage = document.getElementById("chatOrderAuthMessage");
-  const orderText = entradaChat && !pedidoPendente && omascoteChatImagemVisitantePendente()
-    ? "Sua imagem já está em produção. Entre para ver." : "";
-  if(orderMessage){
-    orderMessage.textContent = orderText || "";
-    orderMessage.hidden = !orderText;
-  }
   window.OmascoteSignupUI?.prepare({ chatEntry: entradaChat, checkout: pedidoPendente,
     primary: !authFinalizacaoAutoAposPix && !omascoteChatAuthPending && !fotoJogosTemRetomadaAuthPendente() });
   inicializarLoginGoogle();
@@ -31672,8 +31676,6 @@ function abrirCadastroEscudo3dModal(){
 
 function fecharCadastroVisitanteModal(){
   if(!authVisitanteModal) return;
-  const orderMessage = document.getElementById("chatOrderAuthMessage");
-  if(orderMessage) orderMessage.hidden = true;
   if(authEntradaChat){
     authEntradaChat = false;
     document.getElementById("labelAuthWhatsapp").textContent = "Login (Gmail, nome ou WhatsApp)";
@@ -31825,7 +31827,6 @@ if(entradaChat){
     localStorage.setItem("omascote_plano", String(data.plano ?? ""));
     localStorage.setItem("omascote_usados", String(data.usados_no_ciclo ?? ""));
     localStorage.removeItem("ia4tube_conta_auto_pendente");
-    sessionStorage.removeItem("omascote_visitor_image_in_production");
 
     setAuthVisitanteMsg(finalizarContaAutoAposPix || data.auth_result === "saved"
       ? "Seus dados de acesso foram salvos."

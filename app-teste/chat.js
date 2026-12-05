@@ -140,7 +140,7 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=46');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=50');
     const skin = install(doc, 'skin', '/app-teste/form.js?v=47');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
@@ -416,7 +416,6 @@
     closeModelOptions(true);
     if (!nativeApp) return showNotice('Aguarde o chat carregar.');
     showNotice();
-    if (action === 'orders' && nativeApp.omascoteChatAbrirCadastroImagemVisitante?.()) return;
     if (action === 'login' && (!hasAccountSession() || visitorHasAccess() ||
         localStorage.getItem('ia4tube_conta_auto_pendente') === '1')) {
       openChat();
@@ -487,7 +486,7 @@
     chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=46');
+    install(doc, 'theme', '/app-teste/engine.css?v=50');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);
@@ -524,8 +523,7 @@
           mode:draft?.values?.delivery_mode === 'image_video' ? 'image_video' : 'image'
         });
       }
-      if (event.data?.type === 'omascote-chat:open-account' ||
-          (event.data?.type === 'omascote-chat:open-orders' && !app.omascoteChatImagemVisitantePendente?.())) showNative(true);
+      if (event.data?.type === 'omascote-chat:open-account' || event.data?.type === 'omascote-chat:open-orders') showNative(true);
       if (event.data?.type === 'omascote-chat:guided-home') openChat();
       if (event.data?.type === 'omascote-chat:visual-result') showNotice(event.data.ok ? '' : event.data.error);
     });

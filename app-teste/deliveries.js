@@ -198,7 +198,7 @@
       button.type = 'button';
       button.className = 'teste-pay';
       button.textContent = 'Entrar para ver sua imagem';
-      button.addEventListener('click', () => app.omascoteChatAbrirCadastroImagemVisitante?.());
+      button.addEventListener('click', () => app.abrirCadastroVisitanteModal({ entradaChat:true }));
       item.append(button);
       return { item, kind: 'sign-in' };
     }
@@ -291,7 +291,7 @@
       order.paymentCredential = token;
       order.paymentAmount = Number(current.valor_pendente) || 0;
       order.imageReady = !order.paymentPending && (current.imagem_pronta === true || status === 'pronto');
-      if (current.cadastro_pendente === true) order.requiresAccount = true;
+      order.requiresAccount = current.cadastro_pendente === true;
       order.preview = order.imageReady ? previewUrl(current.imagem_url) : '';
       order.approved = current.aprovado_cliente === true;
       order.videoReady = order.imageReady && current.video_pronto === true;
