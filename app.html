@@ -31237,13 +31237,10 @@ function omascoteCarregarCatalogoArtes(){
 }
 
 async function omascoteComprarPacoteArte(pacote){
-  if(!token){
-    try{
-      if((await omascoteVerificarOfertaVisitante()) === true) await omascotePrepararArtesVisitante();
-    }catch{}
-    if(!token && !await criarContaAutomaticaAntesPedido({nome_time:"Meu time", silent:true})){
-      throw new Error("Não foi possível preparar o acesso para pagar. Tente novamente.");
-    }
+  if(!token || ia4ContaAutoPendente()){
+    const error = new Error("Entre para guardar os créditos na sua conta.");
+    error.code = "ART_CREDIT_ACCOUNT_REQUIRED";
+    throw error;
   }
   const storageKey = "omascote_art_pix_" + pacote;
   const requestId = sessionStorage.getItem(storageKey) || crypto.randomUUID();
@@ -31257,7 +31254,11 @@ async function omascoteComprarPacoteArte(pacote){
   });
   const data = await ia4LerJsonSeguro(r);
   if(credential !== token) throw new Error("A conta mudou. Escolha o pacote novamente.");
-  if(!r.ok || !data.ok) throw new Error(data.error || "Não foi possível gerar o Pix.");
+  if(!r.ok || !data.ok){
+    const error = new Error(data.error || "Não foi possível gerar o Pix.");
+    error.code = data.code;
+    throw error;
+  }
   if(data.status !== "pending"){
     sessionStorage.removeItem(storageKey);
     void refreshMe();

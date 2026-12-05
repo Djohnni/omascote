@@ -366,7 +366,10 @@
             closeCreditPanel();
             showNotice(message);
           } catch (error) {
-            creditPanelStatus(error?.message || 'Não foi possível gerar o Pix. Tente novamente.');
+            if (error?.code === 'ART_CREDIT_ACCOUNT_REQUIRED') {
+              openAction('login');
+              showNotice(error.message);
+            } else creditPanelStatus(error?.message || 'Não foi possível gerar o Pix. Tente novamente.');
           } finally {
             buyingCreditPack = false;
             button.disabled = false;
