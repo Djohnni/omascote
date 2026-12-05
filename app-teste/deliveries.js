@@ -254,6 +254,9 @@
           if (!previousItem && scroll?.contains(anchor) && !anchor.nextElementSibling) added = true;
         }
         attach(card, anchor);
+        if (kind === 'art' && scroll?.contains(anchor)) {
+          window.OmascoteCampaign?.track('arte_exibida', { formato:order.mode }, {once:'arte_exibida:' + order.id});
+        }
         if (kind === 'pix') {
           const label = order.paymentAmount > 0 ? 'Pagar Pix · ' + money.format(order.paymentAmount) : 'Pagar Pix';
           if (card.pay.textContent !== label) card.pay.textContent = label;

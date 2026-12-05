@@ -44,6 +44,8 @@
   let packKind = 'image';
   let buyingCreditPack = false;
   const deliveries = window.createTestDeliveries();
+  const campaign = window.OmascoteCampaign;
+  const measure = (step, detail = {}, options) => campaign?.track(step, { formato:format, ...detail }, options);
 
   const viewport = window.visualViewport;
   if (viewport) {
@@ -114,6 +116,7 @@
 
   function showStartupError() {
     stopStartupChecks();
+    measure('chat_erro', {}, { once:'chat_erro', immediate:true });
     startupStatus.textContent = 'Não foi possível abrir o chat. Tente de novo.';
     startupRetry.hidden = false;
   }
@@ -138,7 +141,7 @@
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
     const theme = install(doc, 'theme', '/app-teste/engine.css?v=46');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=44');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=47');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
@@ -153,6 +156,7 @@
         syncComposerVisibility();
         startup.hidden = true;
         productButtons.forEach(button => { button.disabled = false; });
+        measure('chat_pronto', {}, { once:'chat_pronto' });
         doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-ready'));
         openEntryAction(doc);
       };
@@ -230,7 +234,7 @@
       if (typeof receive !== 'function') return false;
       const select = id => {
         if (receive(id) === false) return false;
-        app.OmascoteCampaign?.track('modelo', { produto: product, formato: id === 'image' ? 'imagem' : 'video', versao: id });
+        measure('modelo', { produto:product, formato:id === 'image' ? 'image' : 'image_video', versao:id });
         return true;
       };
       if (format === 'image') {
@@ -338,6 +342,7 @@
         button.append(label, price);
         button.addEventListener('click', async () => {
           if (buyingCreditPack) return;
+          measure('pacote_escolhido', { formato:kind === 'video' ? 'image_video' : 'image', alvo:'pacote_' + pack.quantity });
           buyingCreditPack = true;
           button.disabled = true;
           creditPanelStatus('Gerando Pix…');
@@ -417,6 +422,7 @@
       openChat();
       nativeApp.abrirCadastroVisitanteModal({ entradaChat:true });
     } else if (action === 'balance') {
+      measure('saldo_aberto');
       openChat();
       creditPanel.hidden = false;
       creditPanelToggle.setAttribute('aria-expanded', 'true');
@@ -425,6 +431,7 @@
       creditPanel.querySelector('[data-close-credit-panel]').focus();
       void showCreditPacks(format === 'image_video' ? 'video' : 'image');
     } else if (action === 'orders' || action === 'login') {
+      if (action === 'orders') measure('pedidos_abertos');
       showNative(true);
       nativeApp.document.body.classList.remove('vitrineGuidedActive');
       nativeApp.definirMenuContaAberto?.(false);
@@ -433,10 +440,10 @@
         nativeApp.abrirMinhaContaPeloAtendimento();
       }
     } else if (action === 'bonus') {
-      nativeApp.OmascoteCampaign?.action('oferta');
-      nativeApp.OmascoteCampaign?.track('oferta');
+      measure('oferta');
       void openVisitorOffer();
     } else {
+      measure('ajuda', {}, {once:'chat_ajuda'});
       openChat();
       if (!hasAccountSession() || visitorHasAccess()) void openVisitorOffer();
       else nativeApp.document.getElementById('firstArtStart')?.click();
@@ -511,8 +518,11 @@
       if (event.source !== chatFrame.contentWindow || event.origin !== location.origin) return;
       if (event.data?.type === 'omascote-chat:visual-ready' && event.data.ready === true) bindChatDocument?.();
       if (event.data?.type === 'omascote-chat:create-order' || event.data?.type === 'omascote-chat:create-order-batch') {
-        const values = event.data.draft?.values || event.data.items?.[0]?.draft?.values;
-        orders.set(event.data.requestId, values?.delivery_mode === 'image_video' ? 'image_video' : 'image');
+        const draft = event.data.draft || event.data.items?.[0]?.draft;
+        orders.set(event.data.requestId, {
+          product:draft?.flow,
+          mode:draft?.values?.delivery_mode === 'image_video' ? 'image_video' : 'image'
+        });
       }
       if (event.data?.type === 'omascote-chat:open-account' ||
           (event.data?.type === 'omascote-chat:open-orders' && !app.omascoteChatImagemVisitantePendente?.())) showNative(true);
@@ -526,6 +536,15 @@
       if (!doc || resultDocument === doc) return;
       resultDocument = doc;
       syncChat(doc);
+      const observeScroll = event => {
+        const scroll = event.target.closest?.('.lab-scroll');
+        if (event.isTrusted && scroll && scroll.scrollHeight > scroll.clientHeight + 4) campaign?.scroll();
+      };
+      doc.addEventListener('wheel', observeScroll, { passive:true });
+      doc.addEventListener('touchmove', observeScroll, { passive:true });
+      doc.addEventListener('click', event => {
+        if (event.isTrusted && event.target.closest?.('.lab-conversation-bar button')) measure('historico_aberto');
+      });
       chatFrame.contentWindow.addEventListener('omascote:teste-select-image', () => {
         formatButtons.find(button => button.dataset.format === 'image')?.click();
       });
@@ -535,7 +554,7 @@
         requestedAnnouncement = format === 'image_video' && product === 'contratacao' ? values.announcement || '' : '';
         selectedProduct = product;
         productButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.product === product)));
-        nativeApp.OmascoteCampaign?.track('produto', { produto: product, alvo: 'ajuda' });
+        measure('produto', { produto:product });
         showNotice();
         syncChat();
       });
@@ -543,9 +562,11 @@
       chatFrame.contentWindow.addEventListener('omascote:teste-announcement-consumed', () => { requestedAnnouncement = ''; });
       chatFrame.contentWindow.addEventListener('message', event => {
         if (event.source !== app || event.origin !== location.origin || event.data?.type !== 'omascote-chat:order-result') return;
-        const mode = orders.get(event.data.requestId);
+        const order = orders.get(event.data.requestId);
         orders.delete(event.data.requestId);
-        if (mode && event.data.result?.ok) deliveries.track(event.data.result.orders || [], mode);
+        if (!order) return;
+        if (event.data.result?.ok) deliveries.track(event.data.result.orders || [], order.mode);
+        else if (!event.data.result?.loginInterrompido) measure('pedido_erro', { produto:order.product, formato:order.mode });
       });
     };
     frame.addEventListener('load', bindChatDocument);
@@ -563,6 +584,7 @@
       if (format !== button.dataset.format) closeModelOptions(true);
       format = button.dataset.format;
       formatButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      measure('formato');
       syncChat();
     });
   });
@@ -597,6 +619,18 @@
   document.querySelectorAll('[data-action]').forEach(button => {
     button.addEventListener('click', () => openAction(button.dataset.action));
   });
+  function measureMessage(event) {
+    const form = event.target.closest?.('.composer');
+    if (event.isTrusted && form?.querySelector('textarea')?.value.trim() &&
+        !form.querySelector('button[type="submit"]')?.disabled) measure('mensagem');
+  }
+  composerMount.addEventListener('submit', measureMessage, true);
+  composerMount.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) measureMessage(event);
+  }, true);
+  composerMount.addEventListener('click', event => {
+    if (event.isTrusted && event.target.closest?.('.chat-whatsapp')) measure('whatsapp_aberto', {}, {immediate:true});
+  });
   const syncLogin = () => {
     if (!login) return;
     const label = hasAccountSession() && localStorage.getItem('ia4tube_conta_auto_pendente') !== '1' ? 'Minha conta' : 'Entrar';
@@ -618,7 +652,10 @@
   syncLogin();
   syncCredits();
   back.addEventListener('click', openChat);
-  startupRetry.addEventListener('click', () => location.reload());
+  startupRetry.addEventListener('click', () => {
+    measure('chat_tentou_reabrir', {}, {immediate:true});
+    location.reload();
+  });
   engine.addEventListener('load', checkStartup);
   // The embedded page can be ready while unrelated resources still prevent its load event.
   startStartupChecks();

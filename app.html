@@ -85,7 +85,7 @@
   <link rel="stylesheet" href="/admin-orders.css?v=20261126-admin-pedidos-1">
   <script defer src="/admin-orders.js?v=20261130-campanha-1"></script>
   <link rel="stylesheet" href="/social-browser-help.css?v=20261205-cadastro45">
-  <script defer src="/campaign-analytics.js?v=20261204-rotas"></script>
+  <script defer src="/campaign-analytics.js?v=20261205-chat"></script>
   <script defer src="/social-browser-help.js?v=20261205-cadastro45"></script>
   <link rel="stylesheet" href="/vitrine-chat.css?v=20261204-formulario">
   <link rel="stylesheet" href="/product-gallery.css?v=20261130-galerias-1">
@@ -18003,7 +18003,14 @@ function omascoteChatCancelPendingAuth(message = "Cadastro cancelado. Seu pedido
   if(!pending) return;
   omascoteChatAuthPending = null;
   clearTimeout(pending.timeoutId);
-  pending.resolve({ ok:false, error:message });
+  pending.resolve({ ok:false, loginInterrompido:true, error:message });
+}
+
+function omascoteMedirAcessoChat(step, details = {}){
+  const pedido = omascoteChatAuthPending?.prepared[0];
+  window.OmascoteCampaign?.track(step, {
+    produto:pedido?.productKey, formato:pedido && modoProgressoPedido(pedido.order?.fields || pedido.values), ...details
+  });
 }
 
 function omascoteChatResumeAfterAuth(accountRefresh){
@@ -18106,7 +18113,7 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
         produto:item.productKey,
         formato:modoProgressoPedido(item.order?.fields || item.values),
         tipo_pedido:covered ? "bonus" : out.pagamento_pendente === true ? "pix_pendente" : "outro"
-      }, {once:"pedido:" + out.pedido_id, orderRef:out.pagamento_pendente === true ? out.pedido_id : ""});
+      }, {once:"pedido:" + out.pedido_id, orderRef:out.pedido_id});
       if(covered) campaign?.track("bonus_usado", {produto:item.productKey}, {once:"bonus:" + out.pedido_id});
     }
     if(out.brinde_escudo_login === true) ia4Track("escudo_brinde_resgatado", {produto:"escudo3d"});
@@ -19344,6 +19351,7 @@ async function entrarComGoogle(response){
     const data = await r.json();
 
     if(!r.ok || !data.ok || !data.token){
+      if(authEntradaChat) omascoteMedirAcessoChat("login_erro", {alvo:"google"});
       alert(data.error || "Não foi possível entrar com Google.");
       return;
     }
@@ -19351,6 +19359,7 @@ async function entrarComGoogle(response){
     const retomarAssistente = fotoJogosTemRetomadaAuthPendente();
     token = data.token;
     campaign?.track("google_confirmado", {}, {immediate:true});
+    if(authEntradaChat) omascoteMedirAcessoChat("login_confirmado", {alvo:"google"});
 
     localStorage.setItem("omascote_token", data.token);
     localStorage.setItem("omascote_nome_time", data.nome_time || "");
@@ -31493,6 +31502,7 @@ function aplicarTextoAuthVisitante(modo){
 
 function abrirCadastroVisitanteModal({ entradaChat = false, pedidoPendente = false } = {}){
   authEntradaChat = entradaChat;
+  if(entradaChat) omascoteMedirAcessoChat("login_aberto", {alvo:pedidoPendente ? "pedido" : "conta"});
   const orderMessage = document.getElementById("chatOrderAuthMessage");
   const orderText = entradaChat && !pedidoPendente && omascoteChatImagemVisitantePendente()
     ? "Sua imagem já está em produção. Entre para ver." : "";
@@ -31683,6 +31693,7 @@ function fecharCadastroVisitanteModal(){
 }
 
 function setAuthVisitanteMsg(texto, tipo){
+  if(authEntradaChat && tipo === "err") omascoteMedirAcessoChat("login_erro", {alvo:"senha"});
   if(!authVisitanteMsg) return;
   authVisitanteMsg.textContent = texto || "";
   authVisitanteMsg.className = "authVisitanteMsg " + (tipo || "");
@@ -31727,6 +31738,7 @@ function iniciarProgressoCadastroEscudo3d(){
 async function finalizarCadastroVisitante(){
   if(authVisitanteSubmitting) return;
   const entradaChat = authEntradaChat;
+  if(entradaChat) omascoteMedirAcessoChat("login_tentado", {alvo:"senha"});
   const loginInformado = String(document.getElementById("authWhatsapp")?.value || "").trim();
   const whatsapp = entradaChat ? loginInformado :
     !modoCadastro && loginInformado.includes("@") ? loginInformado.toLowerCase() : onlyDigits(loginInformado);
@@ -31802,6 +31814,7 @@ if(entradaChat){
     const retomarAssistente = fotoJogosTemRetomadaAuthPendente();
     const criouConta = entradaChat ? data.auth_result === "created" : authModoCadastro;
     token = data.token;
+    if(entradaChat) omascoteMedirAcessoChat("login_confirmado", {alvo:criouConta ? "cadastro" : "senha"});
 
     ia4Track(criouConta ? "cadastro_concluido" : "login_concluido", {
       metodo: criouConta ? "cadastro" : "login"
@@ -32163,11 +32176,13 @@ for (const id of ["authNomeTime", "authWhatsapp", "authSenha"]){
   });
 }
 authVisitanteCloseBtn?.addEventListener("click", ()=>{
+  if(authEntradaChat) omascoteMedirAcessoChat("login_fechado");
   omascoteChatCancelPendingAuth();
   fecharCadastroVisitanteModal();
 });
 authVisitanteModal?.addEventListener("click", (e)=>{
   if(e.target === authVisitanteModal){
+    if(authEntradaChat) omascoteMedirAcessoChat("login_fechado");
     omascoteChatCancelPendingAuth();
     fecharCadastroVisitanteModal();
   }
@@ -34867,6 +34882,7 @@ async function copiarPixPedido(id) {
     }
 
     const copiado = await copiarTextoPix(data.pix_copia_cola);
+    if(copiado) window.OmascoteCampaign?.track("pix_copiado", {}, {once:"pix_copiado:" + id});
     if(!copiado){
       abrirModalPixQr(id, data);
       mostrarCodigoPixCopiaManual(data.pix_copia_cola);

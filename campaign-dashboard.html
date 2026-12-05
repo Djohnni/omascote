@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Análise de campanhas | O Mascote</title>
-  <script defer src="/campaign-dashboard.js?v=20261130-1"></script>
+  <script defer src="/campaign-dashboard.js?v=20261205-chat"></script>
   <style>
     :root { color-scheme:light; font:16px/1.5 Arial,sans-serif; color:#123328; background:#f5f8f6; }
     * { box-sizing:border-box; }
@@ -30,6 +30,9 @@
     th { font-size:14px; }
     th:last-child, td:last-child { padding-right:0; }
     #status { margin:18px 0 0; }
+    .stage-count { display:grid; grid-template-columns:minmax(72px,1fr) max-content; align-items:center; gap:10px; }
+    .stage-count progress { width:100%; accent-color:#078451; }
+    .subtle { margin:0 0 12px; color:#41594d; }
   </style>
 </head>
 <body>
@@ -51,6 +54,21 @@
         </select>
       </label>
       <label>Produto selecionado <select name="produto" id="product"></select></label>
+      <label>Tela de entrada
+        <select name="superficie">
+          <option value="chat" selected>Chat</option>
+          <option value="">Todas</option>
+          <option value="vitrine">Vitrine</option>
+          <option value="historico">Registros anteriores</option>
+        </select>
+      </label>
+      <label>Formato
+        <select name="formato">
+          <option value="">Todos</option>
+          <option value="image">Imagem</option>
+          <option value="image_video">Vídeo</option>
+        </select>
+      </label>
       <button type="submit">Aplicar filtros</button>
     </form>
     <datalist id="origens"></datalist>
@@ -60,6 +78,24 @@
     <p id="status" role="status"></p>
     <div id="report" hidden>
       <div id="summary"></div>
+      <div id="chat-report" hidden>
+        <section>
+          <h2>Da chegada à arte pronta</h2>
+          <p id="formats" class="subtle"></p>
+          <table><thead><tr><th>Etapa</th><th>Visitas do chat</th></tr></thead><tbody id="funnel"></tbody></table>
+        </section>
+        <section>
+          <h2>Produtos mais escolhidos</h2>
+          <table>
+            <thead><tr><th>Produto</th><th>Selecionaram</th><th>Viram exemplo</th><th>Abriram formulário</th><th>Pedidos aceitos</th><th>Artes prontas</th></tr></thead>
+            <tbody id="product-activity"></tbody>
+          </table>
+        </section>
+        <section>
+          <h2>Interações e bloqueios no chat</h2>
+          <table><thead><tr><th>Ação</th><th>Visitas</th></tr></thead><tbody id="chat-actions"></tbody></table>
+        </section>
+      </div>
       <section>
         <h2>Passagens entre etapas</h2>
         <table>

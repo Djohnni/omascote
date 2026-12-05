@@ -1,26 +1,50 @@
 /* Campaign measurement. Only campaign tags and fixed interface metadata leave this module. */
 (() => {
   'use strict';
-  if (document.body.dataset.vitrine !== 'true' || document.body.dataset.page !== 'home' ||
-      (typeof ia4RotaPublicaAtual === 'function' && ia4RotaPublicaAtual())) return;
+  if (window.frameElement?.id === 'engine' && window.parent.OmascoteCampaign?.connectGoogle) {
+    window.OmascoteCampaign = window.parent.OmascoteCampaign;
+    window.OmascoteCampaign.connectGoogle(window);
+    return;
+  }
+  const chat = document.body.hasAttribute('data-campaign-chat');
+  if (!chat && (document.body.dataset.vitrine !== 'true' || document.body.dataset.page !== 'home' ||
+      (typeof ia4RotaPublicaAtual === 'function' && ia4RotaPublicaAtual()))) return;
 
   const currentUrl = new URL(location.href);
   const pagePath = window.frameElement?.id === 'engine' ? window.parent.location.pathname : currentUrl.pathname;
-  const environment = typeof ia4DetectarAmbienteNavegacao === 'function' ? ia4DetectarAmbienteNavegacao() : {};
+  const ua = navigator.userAgent;
+  const socialApp = [/Messenger|Orca-Android/i, /Instagram/i, /WhatsApp/i, /FBAN|FBAV|FB_IAB|FB4A|FBIOS/i]
+    .findIndex(pattern => pattern.test(ua));
+  const system = [/Android/i, /iPhone|iPad|iPod/i, /Windows/i, /Macintosh|Mac OS X/i]
+    .findIndex(pattern => pattern.test(ua));
+  const environment = typeof ia4DetectarAmbienteNavegacao === 'function' ? ia4DetectarAmbienteNavegacao() : {
+    appSocial:['messenger','instagram','whatsapp','facebook'][socialApp],
+    sistema:['android','ios','windows','macos'][system],
+    navegadorInterno:socialApp >= 0 && !document.referrer.startsWith('android-app://') &&
+      currentUrl.searchParams.get('omascote_app') !== '1' && currentUrl.searchParams.get('modo_app') !== '1' &&
+      !matchMedia('(display-mode: standalone)').matches
+  };
   const api = document.querySelector('meta[name="omascote-api-base"]')?.content;
   const endpoint = api && new URL('/evento', api);
-  const test = document.querySelector('meta[name="omascote-environment"]')?.content === 'local-real';
-  const storageKey = 'omascote_campaign_visit_v1';
+  const test = document.querySelector('meta[name="omascote-environment"]')?.content === 'local-real' ||
+    (chat && !['/app','/app.html','/app/'].includes(pagePath));
+  const surface = chat ? 'chat' : 'vitrine';
+  const storageKey = test ? 'omascote_campaign_preview' : 'omascote_campaign_visit_v1';
   const handoffKey = 'oa_j';
   const idPattern = /^[a-f0-9]{32}$/;
   const sessionTimeout = 30 * 60 * 1000;
   const form = new Set(['aba_visitada', 'aba_bloqueio']);
+  const chatActions = new Set(['produto','galeria','exemplo_video','versao','modelo','formato','mensagem',
+    'campo','anexo','opcional','envio_tentado','saldo_aberto','pacote_escolhido','pedidos_abertos',
+    'historico_aberto','whatsapp_aberto','login_aberto','oferta','ajuda','chat_tentou_reabrir']);
   const allowed = new Set([
     'chegada', 'vitrine', 'rolagem', 'primeira_acao', 'oferta', 'ajuda', 'login_aberto',
     'google_iniciado', 'google_credencial', 'google_confirmado', 'bonus_disponivel', 'catalogo_guiado',
     'navegador_saida', 'navegador_chegada', 'link_copiado', 'produto', 'galeria',
     'versao', 'modelo', 'formulario', 'validacao', 'pedido_aceito', 'bonus_usado',
-    'pix_aberto', 'pix_confirmado', 'download', 'saida_observada'
+    'pix_aberto', 'pix_confirmado', 'download', 'saida_observada',
+    'chat_pronto','chat_erro','pedido_erro','login_confirmado','login_erro','login_fechado',
+    'login_tentado','arte_exibida','pix_copiado', ...chatActions
   ]);
   const products = new Set([
     'mascote_uniforme','escudo3d','proximo_jogo','resultado','jogador_escudo',
@@ -43,24 +67,26 @@
 
   let previous;
   try { previous = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch {}
-  const reusable = idPattern.test(previous?.id || '') && Date.now() - previous.updated < sessionTimeout &&
+  const reusable = previous?.surface === surface && idPattern.test(previous?.id || '') && Date.now() - previous.updated < sessionTimeout &&
     (attribution === '{}' || previous.attribution === attribution);
   const continuation = isHandoff && (!reusable || previous.id !== inbound);
   const visit = continuation || !reusable
-    ? {id:continuation ? inbound : randomId(), attribution, campaign, action:continuation, stage:'chegada'}
+    ? {id:continuation ? inbound : randomId(), attribution, campaign, surface, action:continuation && !chat, stage:'chegada'}
     : previous;
   const insideBrowser = environment.navegadorInterno ? 'interno' : 'externo';
   const dimensions = {
     ...visit.campaign,
     ambiente_navegacao:insideBrowser,
     aplicativo_origem:keyValue(environment.appSocial) || 'navegador',
-    dispositivo:keyValue(environment.sistema) || 'outro'
+    dispositivo:keyValue(environment.sistema) || 'outro',
+    superficie:surface
   };
   const sent = new Set();
   let batch = [];
   let timer = null;
   let sending = 0;
   const googleQueue = [];
+  let googleWindow = window;
   let lastPageState = '';
   let timeVisible = 0;
   let visibleFrom = document.hidden ? null : performance.now();
@@ -97,6 +123,7 @@
   function track(step, meta = {}, {once = '', stage = true, immediate = false, orderRef = ''} = {}) {
     if (!allowed.has(step) || (once && sent.has(once))) return;
     if (once) sent.add(once);
+    if (chat && chatActions.has(step)) action(step);
     const product = products.has(meta.produto) ? meta.produto : '';
     const detail = {};
     for (const key of ['alvo','etapa_formulario','versao','formato','tipo_pedido','ultima_etapa','interacao']) {
@@ -108,10 +135,10 @@
     const name = 'campanha_' + step;
     const google = {...dimensions, ...detail, etapa_campanha:step};
     // The correlation identifiers are for the site's collector only.
-    if (window.OmascoteAnalyticsReady) window.gtag?.('event',name,google);
+    if (googleWindow.OmascoteAnalyticsReady) googleWindow.gtag?.('event',name,google);
     else if (!test && googleQueue.length < 72) googleQueue.push([name,google]);
     if (stage) visit.stage = step;
-    if (product) visit.product = product;
+    if (stage) visit.product = product;
     save();
     if (!endpoint || test) return;
     const reference = step === 'pedido_aceito' && /^[a-zA-Z0-9_-]{1,120}$/.test(orderRef) ? orderRef : '';
@@ -156,10 +183,25 @@
     }
   }
 
-  window.OmascoteCampaign = Object.freeze({track,action,screen,handoff});
-  window.addEventListener('omascote:analytics-ready', () => {
-    for (const event of googleQueue.splice(0)) window.gtag?.('event', ...event);
-  });
+  function connectGoogle(view) {
+    googleWindow = view;
+    const send = () => {
+      if (googleWindow !== view || !view.OmascoteAnalyticsReady) return;
+      for (const event of googleQueue.splice(0)) view.gtag?.('event', ...event);
+    };
+    view.addEventListener('omascote:analytics-ready', send, {once:true});
+    send();
+  }
+
+  function scroll() {
+    if (visit.scrolled) return;
+    visit.scrolled = true;
+    track('rolagem');
+  }
+
+  window.OmascoteCampaign = Object.freeze({track,action,screen,handoff,scroll,connectGoogle});
+  connectGoogle(window);
+  if (chat && continuation) track('chegada',{}, {immediate:true});
   if (continuation) track('navegador_chegada',{}, {immediate:true});
   else if (!reusable) track('chegada',{}, {immediate:true});
   else save();
@@ -168,7 +210,7 @@
   function recordStorefront() {
     if (home && !home.hidden && home.getClientRects().length) track('vitrine',{}, {once:'vitrine',stage:false});
   }
-  requestAnimationFrame(() => requestAnimationFrame(recordStorefront));
+  if (!chat) requestAnimationFrame(() => requestAnimationFrame(recordStorefront));
   document.addEventListener('click', event => {
     if (!event.isTrusted || !(event.target instanceof Element)) return;
     const button = event.target.closest('button, a, select, summary');
@@ -187,8 +229,7 @@
   },true);
   window.addEventListener('scroll', () => {
     if (visit.scrolled || !home || home.hidden || window.scrollY < 120 || visit.action) return;
-    visit.scrolled = true;
-    track('rolagem');
+    scroll();
   },{passive:true});
 
   function sendPageState() {

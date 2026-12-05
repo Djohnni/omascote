@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="description" content="Crie imagens e vídeos para o seu time no chat do O Mascote.">
   <meta name="theme-color" content="#0f1915">
+  <meta name="omascote-api-base" content="https://api.omascote.com.br">
   <title>O Mascote · Chat de criação</title>
   <link rel="canonical" href="https://omascote.com.br/app">
   <link rel="icon" href="/favicon.ico">
@@ -24,10 +25,11 @@
     })();
   </script>
   <link rel="stylesheet" href="/app-teste/chat.css?v=39">
-  <script defer src="/app-teste/deliveries.js?v=42"></script>
-  <script defer src="/app-teste/chat.js?v=46"></script>
+  <script defer src="/campaign-analytics.js?v=20261205-chat"></script>
+  <script defer src="/app-teste/deliveries.js?v=47"></script>
+  <script defer src="/app-teste/chat.js?v=47"></script>
 </head>
-<body>
+<body data-campaign-chat>
   <main class="screen" aria-label="Chat de criação do O Mascote">
     <header class="header">
       <div class="header-main">
@@ -53,7 +55,7 @@
       </nav>
     </header>
     <section class="content" aria-label="Conversa">
-      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" data-src="/app2.html?chat_preview=1&amp;chat_assets=45"></iframe>
+      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" data-src="/app2.html?chat_preview=1&amp;chat_assets=47"></iframe>
       <div id="startup">
         <p id="startup-status" role="status">Preparando o chat…</p>
         <button id="startup-retry" type="button" hidden>Tentar de novo</button>

@@ -14,6 +14,7 @@
   }
   mascot.hideDelivery = delivery => hasMascotDelivery(delivery) || originalHideDelivery(delivery);
   const nativeFetch = window.fetch.bind(window);
+  const campaign = window.parent.OmascoteCampaign;
   const greetings = /^(?:(?:oi+|ola+|opa|e ai)(?: (?:bom dia|boa tarde|boa noite))?|bom dia|boa tarde|boa noite)(?: (?:tudo bem|tudo bom|como vai|beleza))?$/;
   const videoQuestion = new RegExp('^(?:' + [
     '(?:voces? (?:tambem )?|o mascote )?(?:faz|fazem|faco|tem|fazemos|oferece|oferecem|cria|criam|gera|geram) ',
@@ -169,6 +170,8 @@
         closeExample = undefined;
         if (!open) return;
         expand(true);
+        const format = imageMode() ? 'image' : 'image_video';
+        campaign?.track('galeria', { produto:product, formato:format, alvo:'chat' });
         closeExample = () => {
           panel.querySelector('video')?.pause();
           expand(false);
@@ -189,6 +192,9 @@
           media.poster = mascot?.posterSrc || crest?.dataset.poster || poster || '';
           media.setAttribute('aria-label', `Exemplo em vídeo de ${name}`);
           media.src = source;
+          media.addEventListener('play', () => campaign?.track('exemplo_video', {
+            produto:product, formato:format
+          }), { once:true });
         } else {
           media = document.createElement('img');
           media.alt = `Exemplo de ${name}`;
@@ -524,6 +530,7 @@
       if (mascotDelivery?.id === draft.id) mascotDelivery = null;
     }, [draft.id]);
     React.useEffect(() => {
+      campaign?.track('formulario', { produto:flow, formato:delivery }, { once:'formulario:' + draft.id });
       const frame = requestAnimationFrame(() => {
         const form = container.current;
         if (form && !form.nextElementSibling?.matches('.lab-message')) {
@@ -532,6 +539,12 @@
       });
       return () => cancelAnimationFrame(frame);
     }, [draft.id]);
+    React.useEffect(() => {
+      for (const field of new Set(files.map(file => file.field))) {
+        campaign?.track('anexo', { produto:flow, formato:delivery, etapa_formulario:field },
+          { once:'anexo:' + draft.id + ':' + field });
+      }
+    }, [files, draft.id, delivery, flow]);
 
     function update(key, value) {
       setError('');
@@ -559,6 +572,7 @@
 
     function chooseMatchPhoto(choice) {
       if (choice === activePhotoChoice) return;
+      campaign?.track('versao', { produto:flow, formato:delivery, versao:choice === 'Sem foto' ? 'so_escudos' : choice.toLowerCase() });
       const mode = (sportContext.individual && individualPhotoModes[choice]) || choice;
       uploadParts(photoField || { key: 'match_photo', type: 'images', maxFiles: 1 }).removals[0]?.props.onClick();
       update('photo_mode', mode);
@@ -747,10 +761,15 @@
 
     function send() {
       if (props.busy || props.pendingDelivery || unavailableMessage || multiplePlayers) return;
+      campaign?.track('envio_tentado', { produto:flow, formato:delivery });
+      const blocked = (field, reason) => campaign?.track('validacao', {
+        produto:flow, formato:delivery, etapa_formulario:field, alvo:reason
+      });
       const missing = [...container.current.querySelectorAll('input[required]')].find(input => !input.value.trim());
       if (missing) {
         setError('Preencha o campo “' + missing.getAttribute('aria-label') + '”.');
         missing.focus();
+        blocked(missing.dataset.field, 'campo_obrigatorio');
         return;
       }
       const scoreField = isResult && sportContext.structuredScore ? container.current.querySelector('[data-field="score"]') : null;
@@ -760,12 +779,14 @@
       if (inputError) {
         setError(inputError);
         if (scoreField && !scorePair.test(scoreField.value.trim())) scoreField.focus();
+        blocked(scoreField && !scorePair.test(scoreField.value.trim()) ? 'score' : 'players', 'dados_invalidos');
         return;
       }
       const missingUpload = uploadItems.find(field => field.required && !files.some(file => file.field === field.key));
       if (missingUpload) {
         setError('Adicione: ' + (uploadLabels[missingUpload.key] || missingUpload.label) + '.');
         container.current?.querySelector('[data-field="' + missingUpload.key + '"] button')?.focus();
+        blocked(missingUpload.key, 'anexo_obrigatorio');
         return;
       }
       let orderDraft = draft;
@@ -774,6 +795,7 @@
         if (!hasPhoto && !values.mascot_description?.trim()) {
           setError('Escreva ou adicione o mascote.');
           container.current.querySelector('[data-field="mascot_description"]')?.focus();
+          blocked('mascot_description', 'descricao_ou_anexo');
           return;
         }
         const mode = hasPhoto ? 'Mascote' : 'Não tenho mascote';
@@ -782,14 +804,16 @@
       const issues = props.validate(orderDraft);
       if (issues.length) {
         setError(issues[0]);
+        blocked('', 'dados_invalidos');
         return;
       }
       if (selectedVideo) {
         try { videoQuote(orderDraft); }
-        catch (failure) { setError(failure.message); return; }
+        catch (failure) { setError(failure.message); blocked('', 'video_indisponivel'); return; }
       }
       if (mascotVideo && !mascotVideo.orderEnabled) {
         setError('Este vídeo ainda está em preparação.');
+        blocked('', 'video_indisponivel');
         return;
       }
       setError('');
@@ -803,6 +827,11 @@
     }
 
     return h('section', { className: 'lab-form teste-form', ref: container, 'data-teste-product': flow,
+      onFocus: event => {
+        const field = event.target.closest('[data-field]')?.dataset.field;
+        if (field) campaign?.track('campo', { produto:flow, formato:delivery, etapa_formulario:field },
+          { once:'campo:' + draft.id + ':' + field });
+      },
       'aria-label': 'Informações para ' + props.product.name },
       h('p', { className: 'teste-heading' }, heading),
       h('span', { className: 'sr-only', 'aria-live': 'polite' }, props.saveStatus),
@@ -816,7 +845,9 @@
           offersMascotInput ? h('div', { className: 'teste-mascot-input' },
             text('mascot_description', 'Descrição do mascote', 'Escreva ou adicione o mascote'), attachment(photoField, true)) : null,
           ...details,
-          optional.length ? h('details', { className: 'teste-optional' },
+          optional.length ? h('details', { className: 'teste-optional', onToggle: event => {
+            if (event.currentTarget.open) campaign?.track('opcional', { produto:flow, formato:delivery });
+          } },
             h('summary', null, 'Opcional'), h('div', { className: 'teste-optional-fields' }, optional)) : null,
           multiplePlayers ? h('div', { className: 'teste-player-reset' },
             h('p', { className: 'teste-error', role: 'status' }, 'Este rascunho tem mais de um jogador.'),

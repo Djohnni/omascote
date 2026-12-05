@@ -10,15 +10,24 @@
   }
 
   const stages = {
-    chegada:'Página aberta', vitrine:'Vitrine exibida', rolagem:'Rolou a vitrine',
-    primeira_acao:'Primeira ação', oferta:'Ganhe 2 artes grátis', ajuda:'Ajuda na primeira arte',
+    chegada:'Página aberta', vitrine:'Vitrine exibida', rolagem:'Rolagem',
+    primeira_acao:'Primeira ação', oferta:'Abriu oferta de artes grátis', ajuda:'Ajuda na primeira arte',
     login_aberto:'Abriu o login', navegador_saida:'Tentou abrir outro navegador',
     navegador_chegada:'Chegou ao outro navegador', link_copiado:'Copiou o link',
     google_iniciado:'Tocou no Google', google_credencial:'Conta escolhida no Google',
     google_confirmado:'Login confirmado', bonus_disponivel:'Bônus disponível', catalogo_guiado:'Lista de produtos da ajuda',
     produto:'Produto selecionado', galeria:'Galeria aberta', modelo:'Modelo selecionado',
     formulario:'Formulário', pedido_aceito:'Pedido aceito', bonus_usado:'Bônus usado',
-    pix_aberto:'Pix aberto', pix_confirmado:'Pix confirmado', download:'Download enviado'
+    pix_aberto:'Pix aberto', pix_confirmado:'Pix confirmado', download:'Download enviado',
+    chat_pronto:'Chat carregado', chat_erro:'Chat não carregou', chat_tentou_reabrir:'Tentou recarregar o chat',
+    formato:'Trocou o formato', mensagem:'Enviou mensagem', exemplo_video:'Reproduziu vídeo de exemplo',
+    versao:'Versão selecionada', campo:'Abriu campo', anexo:'Adicionou anexo', opcional:'Abriu campos opcionais',
+    envio_tentado:'Tocou em Enviar pedido', pedido_erro:'Erro ao enviar pedido', validacao:'Pedido bloqueado pelo formulário',
+    login_tentado:'Tentou entrar com senha', login_confirmado:'Entrou na conta', login_erro:'Erro ao entrar',
+    login_fechado:'Fechou cadastro', saldo_aberto:'Abriu saldo', pacote_escolhido:'Escolheu pacote',
+    pedidos_abertos:'Abriu Meus pedidos', historico_aberto:'Abriu ações da conversa',
+    whatsapp_aberto:'Tocou no WhatsApp', pix_copiado:'Copiou Pix', arte_pronta:'Arte pronta',
+    arte_exibida:'Arte disponível na conversa'
   };
   const products = {
     mascote_uniforme:'Mascote do Time', escudo3d:'Escudo 3D', proximo_jogo:'Próximo Jogo',
@@ -29,10 +38,16 @@
     mascot:'Seu mascote', crest:'Seu escudo', sport:'Esporte', matchup:'Confronto',
     'match_datetime-competition':'Data e competição', 'home_crest-away_crest':'Escudos dos times',
     score:'Placar', team_crest:'Escudo', 'players-player_photos':'Jogadores e fotos',
-    'player_photos-jersey_reference':'Fotos e camiseta', optional:'Campos opcionais', final:'Finalizar pedido'
+    'player_photos-jersey_reference':'Fotos e camiseta', optional:'Campos opcionais', final:'Finalizar pedido',
+    home_crest:'Escudo A', away_crest:'Escudo B', player_photos:'Foto do jogador', match_photo:'Foto para a arte',
+    mascot_description:'Descrição do mascote', uniform_image:'Uniforme', team_photo:'Foto do time',
+    home_team:'Time A', away_team:'Time B', match_date:'Data do jogo', match_time:'Horário do jogo',
+    senha:'Senha', cadastro:'Cadastro com senha', google:'Google', pedido:'Pedido pendente', conta:'Entrar na conta'
   };
   const date = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
   const formatNumber = new Intl.NumberFormat('pt-BR');
+  const percent = new Intl.NumberFormat('pt-BR',{style:'percent',maximumFractionDigits:1});
+  const formatLabels = {image:'Imagem',image_video:'Vídeo'};
   const product = document.getElementById('product');
   product.add(new Option('Todos',''));
   for (const [id,label] of Object.entries(products)) product.add(new Option(label,id));
@@ -55,6 +70,34 @@
       step && (formStages[step] || step.replaceAll(/[-_]/g,' '))].filter(Boolean).join(' · ');
   }
 
+  function renderChat(data) {
+    const chat = document.getElementById('chat-report');
+    const total = data.funil_chat?.[0]?.visitas || 0;
+    chat.hidden = !total;
+    if (!total) return;
+    const funnel = document.getElementById('funnel');
+    funnel.replaceChildren();
+    for (const {etapa,visitas} of data.funil_chat) {
+      const row = funnel.insertRow();
+      row.insertCell().textContent = stageLabel(etapa);
+      const cell = row.insertCell();
+      cell.className = 'stage-count';
+      const bar = document.createElement('progress');
+      bar.max = total;
+      bar.value = visitas;
+      bar.setAttribute('aria-label',stageLabel(etapa));
+      const label = document.createElement('span');
+      label.textContent = formatNumber.format(visitas) + ' · ' + percent.format(visitas / total);
+      cell.append(bar,label);
+    }
+    document.getElementById('formats').textContent = data.formatos_chat.map(({formato,visitas}) =>
+      formatLabels[formato] + ' · ' + formatNumber.format(visitas)).join('  |  ');
+    rows('product-activity',data.produtos_chat.map(item => [
+      products[item.produto] || item.produto,item.selecoes,item.exemplos,item.formularios,item.pedidos,item.artes_prontas
+    ]));
+    rows('chat-actions',data.acoes_chat.map(item => [stageLabel([item.etapa,item.produto,item.detalhe].join(':')),item.visitas]));
+  }
+
   function render(data) {
     const counter = document.getElementById('summary');
     counter.replaceChildren();
@@ -72,6 +115,7 @@
     rows('transitions',data.passagens.map(item => [stageLabel(item.de) + ' → ' + stageLabel(item.para),item.iniciaram,item.avancaram,item.encerraram]));
     rows('last-stages',data.ultimas.map(item => [stageLabel(item.etapa),item.visitas]));
     rows('sources',data.origens.map(item => [item.origem + ' / ' + item.midia,item.visitas,item.so_abriu,item.pedidos]));
+    renderChat(data);
     for (const [key,list] of Object.entries(data.opcoes)) {
       const target = document.getElementById(key);
       if (target) target.replaceChildren(...list.map(value => new Option(value,value)));
