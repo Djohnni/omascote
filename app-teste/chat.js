@@ -136,7 +136,7 @@
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
     const theme = install(doc, 'theme', '/app-teste/engine.css?v=21');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=22');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=25');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();

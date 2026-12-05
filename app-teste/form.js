@@ -94,7 +94,7 @@
     selectedOption,
     productAt: number => productOrder[number - 1],
     rangeMessage: catalogRange,
-    openTypedAnnouncement,
+    typedAnnouncement,
     imageMode,
     values(product, seed) {
       const fields = { ...seed };
@@ -560,13 +560,12 @@
     };
   }
 
-  function openTypedAnnouncement(input) {
+  function typedAnnouncement(input) {
     const value = input.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase().trim().replace(/[.!?]+$/, '').replace(/\s+/g, ' ');
     const intent = /^(?:(?:eu )?quero (?:fazer )?(?:uma )?)?(renovacao|renovar|contratacao|contratar)(?: (?:de |do |um )?jogador)?$/.exec(value);
-    if (!intent) return false;
-    const announcement = intent[1].startsWith('renov') ? 'Renovado' : 'Contratado';
-    return openListProduct('contratacao', { announcement });
+    if (!intent) return null;
+    return intent[1].startsWith('renov') ? 'Renovado' : 'Contratado';
   }
 
   function TestForm(props) {
