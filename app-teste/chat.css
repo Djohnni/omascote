@@ -9,17 +9,20 @@
   --soft: #a9bdb2;
 }
 * { box-sizing: border-box; }
-body { margin: 0; }
+html, body { margin: 0; overflow: hidden; }
 [hidden] { display: none !important; }
 button { color: inherit; font: inherit; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .screen {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--chat-viewport-top, 0px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(100%, 550px);
   height: 100vh;
-  height: 100dvh;
+  height: var(--chat-viewport-height, 100dvh);
   margin-inline: auto;
 }
 .header { display: grid; gap: 3px; padding: 0 12px 5px; }
@@ -101,6 +104,49 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 }
 @keyframes enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
 .footer { padding: 0 12px max(6px, env(safe-area-inset-bottom)); }
+.footer .composer-area { padding: 4px 0 1px; }
+.footer .composer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  border: 1px solid #395347;
+  border-radius: 16px;
+  background: #111c17;
+}
+.footer .composer:focus-within { border-color: #44b871; }
+.footer .composer textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 120px;
+  padding: 8px 2px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  field-sizing: content;
+  resize: none;
+}
+.footer .composer textarea::placeholder { color: #a0b1a7; }
+.footer .composer :is(button, .lab-send-loading) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--soft);
+}
+.footer .composer button[type="submit"] { background: var(--green); color: #103322; }
+.footer .composer button:disabled { opacity: .55; cursor: default; }
+.footer .composer svg { width: 20px; height: 20px; }
 .products { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
 .products button { display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: #c9d8ce; }
 .products button[aria-pressed="true"] { color: var(--green); }

@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const engine = document.getElementById('engine');
+  const screen = document.querySelector('.screen');
+  const composerMount = document.getElementById('teste-chat-composer');
   const startup = document.getElementById('startup');
   const back = document.getElementById('back');
   const variants = document.getElementById('versions');
@@ -34,6 +36,40 @@
     if (activeGeneration) updateGeneration(activeGeneration);
   });
 
+  const viewport = window.visualViewport;
+  if (viewport) {
+    const fitViewport = () => {
+      if (viewport.scale !== 1 || !viewport.height) return;
+      screen.style.setProperty('--chat-viewport-height', `${viewport.height}px`);
+      screen.style.setProperty('--chat-viewport-top', `${viewport.offsetTop}px`);
+    };
+    viewport.addEventListener('resize', fitViewport, { passive: true });
+    viewport.addEventListener('scroll', fitViewport, { passive: true });
+    window.addEventListener('pageshow', fitViewport);
+    fitViewport();
+  }
+
+  function syncComposerVisibility() {
+    composerMount.hidden = engine.inert || !back.hidden || engine.getAttribute('aria-busy') === 'true';
+  }
+
+  function trackComposerDialogs(doc) {
+    const sync = () => {
+      const store = engine.contentDocument;
+      const chat = chatFrame?.contentDocument;
+      if (doc !== store && doc !== chat) {
+        observer.disconnect();
+        return;
+      }
+      composerMount.inert = Boolean(store?.querySelector('.modalMask.open, dialog[open]') ||
+        chat?.querySelector('[role="dialog"]:is([data-open], [aria-modal="true"])'));
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(doc.body, { subtree: true, childList: true, attributes: true,
+      attributeFilter: ['open', 'aria-hidden', 'aria-modal', 'data-open'] });
+    sync();
+  }
+
   function showNotice(message = '') {
     notice.textContent = message;
     notice.hidden = !message;
@@ -62,10 +98,12 @@
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
     const theme = install(doc, 'theme', '/app-teste/engine.css?v=21');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=21');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=22');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       engine.setAttribute('aria-busy', 'true');
+      syncComposerVisibility();
+      trackComposerDialogs(doc);
       startup.textContent = 'Preparando o chat…';
       startup.hidden = false;
       productButtons.forEach(button => { button.disabled = true; });
@@ -75,6 +113,7 @@
         shown = true;
         deliveries.mount(doc);
         engine.setAttribute('aria-busy', 'false');
+        syncComposerVisibility();
         startup.hidden = true;
         productButtons.forEach(button => { button.disabled = false; });
         doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-ready'));
@@ -95,6 +134,7 @@
     if (open) closeModelOptions(true);
     variants.hidden = !open;
     engine.inert = open || !modelOptions.hidden;
+    syncComposerVisibility();
     nextMatch.setAttribute('aria-expanded', String(open));
     if (open) variants.querySelector('[data-close-versions]').focus();
   }
@@ -105,6 +145,7 @@
     modelOptions.hidden = true;
     modelList.replaceChildren();
     engine.inert = !variants.hidden;
+    syncComposerVisibility();
     if (cancel) onCancel?.();
   }
 
@@ -133,6 +174,7 @@
       modelList.append(button);
     });
     engine.inert = true;
+    syncComposerVisibility();
     modelOptions.hidden = false;
     modelList.querySelector('button').focus();
     return true;
@@ -191,6 +233,7 @@
   function showNative(open) {
     nativeApp.document.body.classList.toggle('teste-native', open);
     back.hidden = !open;
+    syncComposerVisibility();
   }
 
   function openChat() {
@@ -290,6 +333,7 @@
     if (nativeApp === app && doc.body.classList.contains('teste-engine')) return;
     nativeApp = app;
     chatFrame = doc.getElementById('integratedChatFrame');
+    trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
     install(doc, 'theme', '/app-teste/engine.css?v=21');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');

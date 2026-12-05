@@ -94,6 +94,7 @@
     selectedOption,
     productAt: number => productOrder[number - 1],
     rangeMessage: catalogRange,
+    openTypedAnnouncement,
     imageMode,
     values(product, seed) {
       const fields = { ...seed };
@@ -559,27 +560,14 @@
     };
   }
 
-  function openTypedAnnouncement(event, composer) {
-    const entry = composer?.querySelector('textarea');
-    if (!entry || composer.querySelector('button[type="submit"]')?.disabled !== false) return;
-    const value = entry.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  function openTypedAnnouncement(input) {
+    const value = input.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase().trim().replace(/[.!?]+$/, '').replace(/\s+/g, ' ');
     const intent = /^(?:(?:eu )?quero (?:fazer )?(?:uma )?)?(renovacao|renovar|contratacao|contratar)(?: (?:de |do |um )?jogador)?$/.exec(value);
-    if (!intent) return;
+    if (!intent) return false;
     const announcement = intent[1].startsWith('renov') ? 'Renovado' : 'Contratado';
-    if (!openListProduct('contratacao', { announcement })) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(entry, '');
-    entry.dispatchEvent(new Event('input', { bubbles: true }));
+    return openListProduct('contratacao', { announcement });
   }
-
-  document.addEventListener('submit', event => openTypedAnnouncement(event, event.target.closest('form.composer')), true);
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.target instanceof HTMLTextAreaElement) {
-      openTypedAnnouncement(event, event.target.closest('form.composer'));
-    }
-  }, true);
 
   function TestForm(props) {
     const React = props.react;
