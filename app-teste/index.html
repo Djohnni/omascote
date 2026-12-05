@@ -23,9 +23,9 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/app-teste/chat.css?v=34">
+  <link rel="stylesheet" href="/app-teste/chat.css?v=35">
   <script defer src="/app-teste/deliveries.js?v=29"></script>
-  <script defer src="/app-teste/chat.js?v=34"></script>
+  <script defer src="/app-teste/chat.js?v=35"></script>
 </head>
 <body>
   <main class="screen" aria-label="Chat de criação do O Mascote">
@@ -44,12 +44,18 @@
       </div>
       <nav class="account" aria-label="Opções do O Mascote">
         <button type="button" data-action="orders">Meus pedidos</button>
-        <button type="button" data-action="bonus" disabled>Ganhe 3 artes grátis</button>
+        <div class="credit-slot">
+          <button type="button" data-action="bonus" hidden disabled>Ganhe 3 artes grátis</button>
+          <div class="credit-buttons" role="group" aria-label="Artes grátis disponíveis" hidden>
+            <button type="button" data-credit="image" aria-label="0 imagens grátis disponíveis" title="Imagens grátis">0</button>
+            <button type="button" data-credit="image_video" aria-label="0 vídeos grátis disponíveis" title="Vídeos grátis">0</button>
+          </div>
+        </div>
         <button type="button" data-action="help">Ajuda na primeira arte</button>
       </nav>
     </header>
     <section class="content" aria-label="Conversa">
-      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" data-src="/app2.html?chat_preview=1&amp;chat_assets=34"></iframe>
+      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" data-src="/app2.html?chat_preview=1&amp;chat_assets=35"></iframe>
       <div id="startup">
         <p id="startup-status" role="status">Preparando o chat…</p>
         <button id="startup-retry" type="button" hidden>Tentar de novo</button>

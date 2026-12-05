@@ -29962,13 +29962,15 @@ async function refreshMe(){
   }
 
   ia4SetSaldoCarregando();
+  const sessionToken = token;
 
   try{
     const r = await fetch(`${API_BASE}/me`, {
       cache:"no-store",
-      headers: { "Authorization": "Bearer " + token }
+      headers: { "Authorization": "Bearer " + sessionToken }
     });
     const data = await ia4LerJsonSeguro(r);
+    if(sessionToken !== token) return { ok:false, sessaoAlterada:true };
 
     if(ia4TratarAuthInvalida(r, data)){
       if(statusEl) statusEl.textContent = "Sessão expirada. Entre novamente.";
@@ -29989,6 +29991,12 @@ async function refreshMe(){
       return { ok:false, temporario:true, status:r.status };
     }
 
+    if(data.conta_auto_pendente !== true && data.tester_image_bonus?.granted !== true &&
+        new URLSearchParams(location.search).get("chat_preview") === "1"){
+      const allowance = await omascoteBonusDaConta(sessionToken);
+      if(sessionToken !== token) return { ok:false, sessaoAlterada:true };
+      if(allowance) data.tester_image_bonus = allowance;
+    }
     window.omascoteTesterAccount = data;
     ia4EsconderBotaoInstalarApp();
     window.OmascoteTesterBonus?.setAccount(data);
@@ -31159,6 +31167,31 @@ function omascoteChaveNavegadorVisitante(){
     (location.protocol === "https:" ? "; Secure" : "");
   if(saved !== key) localStorage.setItem(name, key);
   return key;
+}
+
+let omascoteAccountBonusRequest;
+function omascoteBonusDaConta(credential){
+  if(omascoteAccountBonusRequest?.credential === credential) return omascoteAccountBonusRequest.promise;
+  const claim = { credential };
+  claim.promise = (async () => {
+    try{
+      const response = await fetch(`${API_BASE}/auth/visitor-art-bonus/claim`, {
+        method:"POST",
+        headers:{ "Content-Type":"application/json", Authorization:"Bearer " + credential },
+        body:JSON.stringify({ browser_key:omascoteChaveNavegadorVisitante() }),
+        signal:AbortSignal.timeout?.(8000)
+      });
+      if(!response.ok) return null;
+      const data = await response.json();
+      return data.ok ? data.tester_image_bonus : null;
+    }catch{
+      return null;
+    }finally{
+      if(omascoteAccountBonusRequest === claim) omascoteAccountBonusRequest = null;
+    }
+  })();
+  omascoteAccountBonusRequest = claim;
+  return claim.promise;
 }
 
 async function omascotePrepararArtesVisitante(){

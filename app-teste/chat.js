@@ -19,6 +19,8 @@
   const productButtons = [...document.querySelectorAll('[data-product]')];
   const nextMatch = document.querySelector('[data-product="proximo_jogo"]');
   const bonus = document.querySelector('[data-action="bonus"]');
+  const creditButtons = document.querySelector('.credit-buttons');
+  const imageCredit = creditButtons.querySelector('[data-credit="image"]');
   const login = document.querySelector('[data-action="login"]');
   const formatButtons = [...document.querySelectorAll('[data-format]')];
   const secondsPerBar = 50;
@@ -295,6 +297,19 @@
     catch { return false; }
   }
 
+  function syncCredits() {
+    const access = hasAccountSession();
+    const account = nativeApp?.omascoteTesterAccount;
+    const allowance = account?.tester_image_bonus;
+    const remaining = allowance?.granted === true && allowance.active !== false
+      ? Math.max(0, Number(allowance.remaining) || 0) : 0;
+    bonus.hidden = access;
+    creditButtons.hidden = !access || !account;
+    imageCredit.textContent = String(remaining);
+    imageCredit.setAttribute('aria-label', remaining === 1
+      ? '1 imagem grátis disponível' : `${remaining} imagens grátis disponíveis`);
+  }
+
   function openChat() {
     if (!back.hidden) nativeApp.definirMenuContaAberto?.(false);
     showNative(false);
@@ -459,14 +474,8 @@
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);
-    const originalBonus = doc.querySelector('[data-vitrine-login]');
-    if (originalBonus) {
-      const syncBonus = () => { bonus.hidden = hasAccountSession() || originalBonus.hidden; };
-      new MutationObserver(syncBonus).observe(originalBonus, { attributes: true, attributeFilter: ['hidden'] });
-      window.addEventListener('omascote:visitor-access', syncBonus);
-      window.addEventListener('storage', syncBonus);
-      syncBonus();
-    }
+    app.addEventListener('omascote:tester-bonus', syncCredits);
+    syncCredits();
     bonus.disabled = false;
     const balance = doc.getElementById('accountMenuMessage');
     const balanceTitle = doc.querySelector('#saldoMenu .saldoPixTitle');
@@ -556,6 +565,14 @@
       syncChat();
     });
   });
+  creditButtons.querySelectorAll('[data-credit]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (!nativeApp) return;
+      openChat();
+      formatButtons.find(formatButton => formatButton.dataset.format === button.dataset.credit)?.click();
+      void nativeApp.refreshMe();
+    });
+  });
   productButtons.forEach(button => {
     button.addEventListener('click', () => {
       if (button === nextMatch) showVersions(variants.hidden);
@@ -590,10 +607,17 @@
     login.querySelector('span').hidden = label !== 'Entrar';
   };
   window.addEventListener('storage', event => {
-    if (!event.key || event.key === 'omascote_token' || event.key === 'ia4tube_conta_auto_pendente') syncLogin();
+    if (!event.key || event.key === 'omascote_token' || event.key === 'ia4tube_conta_auto_pendente') {
+      syncLogin();
+      syncCredits();
+    }
   });
-  window.addEventListener('omascote:visitor-access', syncLogin);
+  window.addEventListener('omascote:visitor-access', () => {
+    syncLogin();
+    syncCredits();
+  });
   syncLogin();
+  syncCredits();
   back.addEventListener('click', openChat);
   startupRetry.addEventListener('click', () => location.reload());
   engine.addEventListener('load', checkStartup);
