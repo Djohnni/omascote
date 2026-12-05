@@ -531,3 +531,10 @@ body.teste-chat[data-teste-format="image_video"] .delivery-dialog .delivery-opti
 body.teste-chat[data-teste-format="image_video"] .delivery-dialog .delivery-or {
   display: none;
 }
+body.teste-engine .chat-order-auth-message {
+  margin: 2px 0 14px;
+  color: #174b2f;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}

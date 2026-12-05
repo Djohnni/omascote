@@ -191,6 +191,18 @@
       return { item, kind: 'failed' };
     }
 
+    function createSignInCard(doc) {
+      const item = doc.createElement('article');
+      item.className = 'teste-delivery teste-payment';
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.className = 'teste-pay';
+      button.textContent = 'Entrar para ver sua imagem';
+      button.addEventListener('click', () => app.omascoteChatAbrirCadastroImagemVisitante?.());
+      item.append(button);
+      return { item, kind: 'sign-in' };
+    }
+
     function updateProgress() {
       let visible = false;
       for (const [id, card] of view.cards) {
@@ -222,8 +234,9 @@
         const anchor = exact.get(order.id) || legacy.find(({ start, end }) =>
           order.orderedAt >= start && order.orderedAt < end)?.message;
         const current = token && order.paymentCredential === token && !order.missing;
+        const requiresSignIn = order.requiresAccount && app.ia4ContaAutoPendente?.();
         const kind = !current ? null : order.paymentPending && !order.failed ? 'pix' :
-          order.imageReady && (order.ready || order.failed) ? 'art' : order.failed ? 'failed' :
+          order.imageReady && (order.ready || order.failed) ? (requiresSignIn ? 'sign-in' : 'art') : order.failed ? 'failed' :
           Number.isFinite(order.startedAt) ? 'progress' : null;
         let previousItem;
         if (card && (!anchor || card.kind !== kind)) {
@@ -235,7 +248,7 @@
         if (!anchor || !kind) continue;
         if (!card) {
           card = kind === 'pix' ? createPaymentCard(order, doc) : kind === 'progress' ? createProgressCard(order, doc) :
-            kind === 'failed' ? createFailureCard(doc) : createCard(order);
+            kind === 'failed' ? createFailureCard(doc) : kind === 'sign-in' ? createSignInCard(doc) : createCard(order);
           previousItem?.replaceWith(card.item);
           cards.set(order.id, card);
           if (!previousItem && scroll?.contains(anchor) && !anchor.nextElementSibling) added = true;
@@ -275,6 +288,7 @@
       order.paymentCredential = token;
       order.paymentAmount = Number(current.valor_pendente) || 0;
       order.imageReady = !order.paymentPending && (current.imagem_pronta === true || status === 'pronto');
+      if (current.cadastro_pendente === true) order.requiresAccount = true;
       order.preview = order.imageReady ? previewUrl(current.imagem_url) : '';
       order.approved = current.aprovado_cliente === true;
       order.videoReady = order.imageReady && current.video_pronto === true;
@@ -337,7 +351,8 @@
     }
 
     function remember() {
-      const saved = [...orders.values()].slice(-20).map(({ id, mode, createdAt, startedAt }) => ({ id, mode, createdAt, startedAt }));
+      const saved = [...orders.values()].slice(-20).map(({ id, mode, createdAt, startedAt, requiresAccount }) =>
+        ({ id, mode, createdAt, startedAt, requiresAccount }));
       try { sessionStorage.setItem(storageKey, JSON.stringify(saved)); }
       catch { /* Delivery still works when storage is unavailable. */ }
     }
@@ -349,6 +364,7 @@
         const existing = orders.get(id);
         const record = existing || { id, mode, createdAt: Date.now() };
         record.mode ??= mode;
+        if (order.requiresAccount === true) record.requiresAccount = true;
         if (!record.paymentCredential) Object.assign(record, {
           paymentPending: order.paymentPending === true,
           paymentAmount: Number(order.paymentAmount) || 0,

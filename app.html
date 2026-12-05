@@ -16683,6 +16683,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
     </div>
 
     <div class="authVisitanteBody">
+      <p id="chatOrderAuthMessage" class="chat-order-auth-message" hidden></p>
       <div class="authPromoBox">
         <h2>🔥 Seu escudo está sendo criado</h2>
         <p>Em até 2 minutos ele aparece em Meus pedidos.</p>
@@ -18040,15 +18041,31 @@ function omascoteChatAwaitRegistration(prepared, authContext){
 
 async function omascoteChatSubmitPreparedOrders(prepared, authContext){
   if(!prepared.length) throw new Error("Nenhum pedido foi preparado.");
-  const canUseVisitorTrial = !token && document.body.classList.contains("teste-engine") &&
-    prepared.length === 1 && integratedChatFrame.contentWindow?.OmascoteTesterImageBonus?.eligibleImage(
-      prepared[0].productKey, prepared[0].order?.fields || prepared[0].values,
-      { deliveryMode:modoProgressoPedido(prepared[0].order?.fields || prepared[0].values),
-        summary:{ granted:true, active:true, limit:3, remaining:3 } });
-  const visitorTrial = canUseVisitorTrial && (await omascoteVerificarOfertaVisitante()) !== false;
-  if(visitorTrial){
-    const summary = await omascotePrepararArtesVisitante();
-    if(summary.remaining < 1) throw new Error("Você já usou as 3 artes grátis deste navegador. Confira o preço antes de enviar outro pedido.");
+  const chatCheckout = document.body.classList.contains("teste-engine");
+  const imageCheckout = chatCheckout && prepared.every(item => modoProgressoPedido(item.order?.fields || item.values) !== "image_video");
+  let visitorTrial = false;
+  if(imageCheckout && (!token || ia4ContaAutoPendente())){
+    const item = prepared[0];
+    const fields = item.order?.fields || item.values;
+    const canUseVisitorTrial = prepared.length === 1 &&
+      integratedChatFrame.contentWindow?.OmascoteTesterImageBonus?.eligibleImage(item.productKey, fields,
+        { deliveryMode:modoProgressoPedido(fields), summary:{ granted:true, active:true, limit:3, remaining:3 } });
+    if(canUseVisitorTrial && !token && (await omascoteVerificarOfertaVisitante()) !== false){
+      try{
+        const summary = await omascotePrepararArtesVisitante();
+        visitorTrial = summary?.campaignId === "chat-visitor" && summary.granted === true;
+      }catch(error){
+        if(omascoteOfertaVisitanteDisponivel() !== false) throw error;
+      }
+    }else if(canUseVisitorTrial && token){
+      await refreshMe();
+      const summary = window.omascoteTesterAccount?.tester_image_bonus;
+      visitorTrial = summary?.campaignId === "chat-visitor" && summary.granted === true;
+    }
+    if((!token || ia4ContaAutoPendente()) && !visitorTrial){
+      abrirCadastroVisitanteModal({ entradaChat:true, pedidoPendente:true });
+      throw new Error("Entre ou crie sua conta para conferir o saldo e confirmar o pedido.");
+    }
   }
   if(!token){
     const contaPreparada = await criarContaAutomaticaAntesPedido({
@@ -18070,7 +18087,7 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
       : buildLegacyFormDataFromClean(item.productKey, item.order, { allowSavedEscudoFallback:false });
     const freeCount = integratedChatFrame.contentWindow?.OmascoteTesterImageBonus?.reviewedFreeCount?.(item.chatDraftId) || 0;
     if (visitorTrial || (!item.futebolOption && item.chatOrderIndex < freeCount)) fd.set("image_bonus_required", "1");
-    if (document.body.classList.contains("teste-engine")) {
+    if (chatCheckout) {
       fd.set("art_credit_checkout", "1");
       const kind = modoProgressoPedido(item.order?.fields || item.values) === "image_video" ? "video" : "image";
       if (omascoteSaldoPagoArtes()[kind] > 0) fd.set("art_credit_required", "1");
@@ -18085,7 +18102,14 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
     if(!response.ok || !out?.ok) {
       if(out?.code === "IMAGE_BONUS_UNAVAILABLE") await refreshMe();
       if(out?.code === "ART_CREDIT_INSUFFICIENT") await refreshMe();
+      if(visitorTrial && ["IMAGE_BONUS_UNAVAILABLE","VISITOR_ART_DAILY_LIMIT","VISITOR_BROWSER_CLAIMED"].includes(out?.code)){
+        abrirCadastroVisitanteModal({ entradaChat:true, pedidoPendente:true });
+      }
       throw new Error(out?.error || "Não foi possível criar o pedido no motor.");
+    }
+    if(visitorTrial && out.pagamento_pendente === true){
+      abrirCadastroVisitanteModal({ entradaChat:true, pedidoPendente:true });
+      throw new Error("Entre ou crie sua conta para conferir o saldo e confirmar o pedido.");
     }
     results.push({ ...out, delivery_mode: modoProgressoPedido(item.order?.fields || item.values) });
     if(out.pedido_id && out.requer_pix_antes_criacao === true){
@@ -18141,6 +18165,12 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
   destacarMeusPedidos();
   const ids = finalResults.map(item => item.pedido_id).filter(Boolean);
   const pending = finalResults.some(item => item.pagamento_pendente === true);
+  const visitorImageInProduction = visitorTrial && ia4ContaAutoPendente() &&
+    finalResults.some(item => item.pedido_id && item.coberto_pelo_bonus_testador === true && item.pagamento_pendente !== true);
+  if(visitorImageInProduction){
+    sessionStorage.setItem("omascote_visitor_image_in_production", "1");
+    omascoteChatAbrirCadastroImagemVisitante();
+  }
   const cicloLimitouLote = results.length < prepared.length;
   return {
     ok:true,
@@ -18154,7 +18184,8 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
     orders:finalResults.map(item => ({
       id:item.pedido_id || "",
       paymentPending:item.pagamento_pendente === true,
-      paymentAmount:Number(item.valor_pendente || 0)
+      paymentAmount:Number(item.valor_pendente || 0),
+      requiresAccount:visitorImageInProduction && item.coberto_pelo_bonus_testador === true && item.pagamento_pendente !== true
     }))
   };
 }
@@ -18723,6 +18754,7 @@ function abrirMinhaContaPeloAtendimento(){
 }
 
 function abrirPedidosPeloAtendimento(event){
+  if(omascoteChatAbrirCadastroImagemVisitante()) return;
   if(document.body.classList.contains("vitrineGuidedActive")){
     togglePedidosTopo(event);
     return;
@@ -19351,6 +19383,7 @@ async function entrarComGoogle(response){
     localStorage.setItem("omascote_usados", String(data.usados_no_ciclo ?? ""));
     localStorage.setItem("omascote_saldo", String(data.saldo ?? ""));
     localStorage.removeItem("ia4tube_conta_auto_pendente");
+    sessionStorage.removeItem("omascote_visitor_image_in_production");
 
     document.body.classList.remove("visitanteNaoLogado");
 
@@ -31440,6 +31473,18 @@ let authVisitanteSubmitting = false;
 let authFinalizacaoAutoAposPix = false;
 let authEntradaChat = false;
 
+function omascoteChatImagemVisitantePendente(){
+  const bonus = window.omascoteTesterAccount?.tester_image_bonus;
+  return Boolean(token && ia4ContaAutoPendente() && (sessionStorage.getItem("omascote_visitor_image_in_production") === "1" ||
+    (bonus?.campaignId === "chat-visitor" && Number(bonus.used) > 0)));
+}
+
+function omascoteChatAbrirCadastroImagemVisitante(){
+  if(!omascoteChatImagemVisitantePendente()) return false;
+  abrirCadastroVisitanteModal({ entradaChat:true });
+  return true;
+}
+
 function aplicarTextoAuthVisitante(modo){
   if(authFinalizacaoAutoAposPix){
     const titulo = document.querySelector(".authPromoBox h2");
@@ -31471,8 +31516,15 @@ function aplicarTextoAuthVisitante(modo){
     : "Digite seu WhatsApp ou nome do time e senha para acessar seus pedidos.";
 }
 
-function abrirCadastroVisitanteModal({ entradaChat = false } = {}){
+function abrirCadastroVisitanteModal({ entradaChat = false, pedidoPendente = false } = {}){
   authEntradaChat = entradaChat;
+  const orderMessage = document.getElementById("chatOrderAuthMessage");
+  const orderText = entradaChat && (pedidoPendente ? "Entre ou crie sua conta para conferir o saldo e continuar." :
+    omascoteChatImagemVisitantePendente() ? "Sua imagem já está em produção. Entre para ver." : "");
+  if(orderMessage){
+    orderMessage.textContent = orderText || "";
+    orderMessage.hidden = !orderText;
+  }
   window.OmascoteSignupUI?.prepare({ chatEntry: entradaChat,
     primary: !authFinalizacaoAutoAposPix && !omascoteChatAuthPending && !fotoJogosTemRetomadaAuthPendente() });
   inicializarLoginGoogle();
@@ -31635,6 +31687,8 @@ function abrirCadastroEscudo3dModal(){
 
 function fecharCadastroVisitanteModal(){
   if(!authVisitanteModal) return;
+  const orderMessage = document.getElementById("chatOrderAuthMessage");
+  if(orderMessage) orderMessage.hidden = true;
   if(authEntradaChat){
     authEntradaChat = false;
     document.getElementById("labelAuthWhatsapp").textContent = "Login (Gmail, nome ou WhatsApp)";
@@ -31783,6 +31837,7 @@ if(entradaChat){
     localStorage.setItem("omascote_plano", String(data.plano ?? ""));
     localStorage.setItem("omascote_usados", String(data.usados_no_ciclo ?? ""));
     localStorage.removeItem("ia4tube_conta_auto_pendente");
+    sessionStorage.removeItem("omascote_visitor_image_in_production");
 
     setAuthVisitanteMsg(finalizarContaAutoAposPix || data.auth_result === "saved"
       ? "Seus dados de acesso foram salvos."
