@@ -69,7 +69,13 @@
 #authVisitanteModal.socialChatEntry .socialPasswordOptions > summary,
 #authVisitanteModal.socialChatEntry .authVisitanteMsg:empty,
 #authVisitanteModal.socialChatEntry:not(.socialGoogleReady) #googleLoginBox { display:none !important; }
-#authVisitanteModal.socialChatEntry #googleLoginModal { margin:4px 0 10px; }
+#authVisitanteModal.socialChatEntry #googleLoginModal { margin:4px 0 0; }
+#authVisitanteModal.socialChatEntry.socialGoogleReady #googleLoginSeparator:not([hidden]) {
+  display:flex !important;
+  margin:8px 0;
+}
+#authVisitanteModal.socialChatEntry #googleLoginSeparator > :empty { background:#486d59 !important; }
+#authVisitanteModal.socialChatEntry #googleLoginSeparator > :not(:empty) { color:#c7dfd0 !important; }
 #authVisitanteModal.socialChatEntry .socialPasswordOptions { margin:0; padding:0; border:0; }
 #authVisitanteModal.socialChatEntry .socialPasswordFields { display:grid; gap:8px; padding:0; }
 #authVisitanteModal.socialChatEntry .socialPasswordFields > label {
