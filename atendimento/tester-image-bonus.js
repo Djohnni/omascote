@@ -10,7 +10,7 @@
   const normalized = value => String(value || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s+_-]+/g,'');
 
   function normalizeSummary(value) {
-    if (!object(value) || value.granted !== true || ![2,5].includes(Number(value.limit))) return null;
+    if (!object(value) || value.granted !== true || ![2,3,5].includes(Number(value.limit))) return null;
     const remaining = Number(value.remaining);
     if (!Number.isInteger(remaining) || remaining < 0 || remaining > Number(value.limit)) return null;
     return Object.freeze({granted:true,active:value.active === true,limit:Number(value.limit),remaining});

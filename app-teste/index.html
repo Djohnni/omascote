@@ -25,7 +25,7 @@
   </script>
   <link rel="stylesheet" href="/app-teste/chat.css?v=31">
   <script defer src="/app-teste/deliveries.js?v=29"></script>
-  <script defer src="/app-teste/chat.js?v=31"></script>
+  <script defer src="/app-teste/chat.js?v=32"></script>
 </head>
 <body>
   <main class="screen" aria-label="Chat de criação do O Mascote">
@@ -44,12 +44,12 @@
       </div>
       <nav class="account" aria-label="Opções do O Mascote">
         <button type="button" data-action="orders">Meus pedidos</button>
-        <button type="button" data-action="bonus">Ganhe 2 artes grátis</button>
+        <button type="button" data-action="bonus" disabled>Ganhe 3 artes grátis</button>
         <button type="button" data-action="help">Ajuda na primeira arte</button>
       </nav>
     </header>
     <section class="content" aria-label="Conversa">
-      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" data-src="/app2.html?chat_preview=1&amp;chat_assets=29"></iframe>
+      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" data-src="/app2.html?chat_preview=1&amp;chat_assets=32"></iframe>
       <div id="startup">
         <p id="startup-status" role="status">Preparando o chat…</p>
         <button id="startup-retry" type="button" hidden>Tentar de novo</button>

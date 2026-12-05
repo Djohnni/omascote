@@ -81,7 +81,7 @@
   <script defer src="/mascot-video-options.js?v=20261007-correct-preview-mapping"></script>
   <script defer src="/mascot-video-examples.js?v=20261130-campanha-1"></script>
   <link rel="stylesheet" href="/tester-image-bonus.css?v=20261130-vitrine-mobile-1">
-  <script defer src="/tester-image-bonus.js?v=20261130-bonus-carregamento-1"></script>
+  <script defer src="/tester-image-bonus.js?v=20261205-visitante-1"></script>
   <link rel="stylesheet" href="/admin-orders.css?v=20261126-admin-pedidos-1">
   <script defer src="/admin-orders.js?v=20261130-campanha-1"></script>
   <link rel="stylesheet" href="/social-browser-help.css?v=20261130-vitrine-mobile-1">
@@ -18040,6 +18040,15 @@ function omascoteChatAwaitRegistration(prepared, authContext){
 
 async function omascoteChatSubmitPreparedOrders(prepared, authContext){
   if(!prepared.length) throw new Error("Nenhum pedido foi preparado.");
+  const visitorTrial = !token && document.body.classList.contains("teste-engine") &&
+    prepared.length === 1 && integratedChatFrame.contentWindow?.OmascoteTesterImageBonus?.eligibleImage(
+      prepared[0].productKey, prepared[0].order?.fields || prepared[0].values,
+      { deliveryMode:modoProgressoPedido(prepared[0].order?.fields || prepared[0].values),
+        summary:{ granted:true, active:true, limit:3, remaining:3 } });
+  if(visitorTrial){
+    const summary = await omascotePrepararArtesVisitante();
+    if(summary.remaining < 1) throw new Error("Você já usou as 3 artes grátis deste navegador. Confira o preço antes de enviar outro pedido.");
+  }
   if(!token){
     const contaPreparada = await criarContaAutomaticaAntesPedido({
       nome_time:"Meu time",
@@ -18059,7 +18068,7 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
       ? buildEscudo3dLegacyFormData(item.file, item.coupon, item.values)
       : buildLegacyFormDataFromClean(item.productKey, item.order, { allowSavedEscudoFallback:false });
     const freeCount = integratedChatFrame.contentWindow?.OmascoteTesterImageBonus?.reviewedFreeCount?.(item.chatDraftId) || 0;
-    if (!item.futebolOption && item.chatOrderIndex < freeCount) fd.set("image_bonus_required", "1");
+    if (visitorTrial || (!item.futebolOption && item.chatOrderIndex < freeCount)) fd.set("image_bonus_required", "1");
     appendOrderClientRequest(fd, requestId);
     const endpoint = item.special === "escudo3d" ? "/pedidos" : schema?.endpoint;
     if(!endpoint) throw new Error("Este produto ainda não está pronto para o motor.");
@@ -18439,7 +18448,8 @@ function ia4InicializarAvisoNavegadorInterno(){
 
   let dispensado = false;
   try{ dispensado = sessionStorage.getItem(IA4_WEBVIEW_NOTICE_DISMISSED_KEY) === "1"; }catch(e){}
-  if(!IA4_AMBIENTE_NAVEGACAO.navegadorInterno || ia4RotaPublicaAtual() || dispensado){
+  if(!IA4_AMBIENTE_NAVEGACAO.navegadorInterno || ia4RotaPublicaAtual() || dispensado ||
+      new URLSearchParams(location.search).get("chat_preview") === "1"){
     aviso.hidden = true;
     return;
   }
@@ -19312,7 +19322,8 @@ async function entrarComGoogle(response){
     const r = await fetch(`${API_BASE}/auth/google`, {
       method:"POST",
       headers:{ "Content-Type":"application/json" },
-      body:JSON.stringify({ id_token })
+      body:JSON.stringify({ id_token, visitor_checkout:document.body.classList.contains("teste-engine") ||
+        Boolean(localStorage.getItem("omascote_visitor_v1")) })
     });
 
     const data = await r.json();
@@ -31135,6 +31146,71 @@ function ia4GetDeviceIdAuto(){
   return id;
 }
 
+let omascoteVisitorAccess;
+function omascoteChaveNavegadorVisitante(){
+  const name = "omascote_visitor_v1";
+  const valid = value => /^[0-9a-f]{64}$/.test(value || "");
+  const cookie = document.cookie.split("; ").find(value => value.startsWith(name + "="))?.slice(name.length + 1);
+  const saved = localStorage.getItem(name);
+  const key = valid(cookie) ? cookie : valid(saved) ? saved : Array.from(
+    crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("");
+  if(cookie !== key) document.cookie = name + "=" + key + "; Path=/; Max-Age=31536000; SameSite=Lax" +
+    (location.protocol === "https:" ? "; Secure" : "");
+  if(saved !== key) localStorage.setItem(name, key);
+  return key;
+}
+
+async function omascotePrepararArtesVisitante(){
+  if(window.omascoteTesterAccount?.tester_image_bonus?.granted && token) return window.omascoteTesterAccount.tester_image_bonus;
+  if(omascoteVisitorAccess) return omascoteVisitorAccess;
+  omascoteVisitorAccess = (async () => {
+    const previousToken = token;
+    const response = await fetch(`${API_BASE}/auth/visitor-art-bonus`, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", ...(previousToken ? { Authorization:"Bearer " + previousToken } : {}) },
+      body:JSON.stringify({ browser_key:omascoteChaveNavegadorVisitante() }),
+      signal:AbortSignal.timeout?.(12000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if(!response.ok || !data.ok || !data.token) throw new Error(data.error || "Não foi possível liberar suas artes grátis agora. Tente novamente.");
+    if(previousToken !== token || (localStorage.getItem("omascote_token") || "") !== (previousToken || "")){
+      throw new Error("Seu acesso mudou. Escolha a arte novamente.");
+    }
+    aplicarAcessoAutomatico(data, data.nome_time);
+    window.omascoteTesterAccount = data;
+    window.OmascoteTesterBonus?.setAccount(data);
+    window.parent.dispatchEvent(new window.parent.Event("omascote:visitor-access"));
+    return data.tester_image_bonus;
+  })();
+  try { return await omascoteVisitorAccess; }
+  finally { omascoteVisitorAccess = null; }
+}
+
+function aplicarAcessoAutomatico(data, nomeBase){
+  token = data.token;
+  localStorage.setItem("omascote_token", data.token);
+  localStorage.setItem("omascote_nome_time", data.nome_time || nomeBase || "");
+  localStorage.setItem("omascote_plano", String(data.plano ?? "0"));
+  localStorage.setItem("omascote_usados", String(data.usados_no_ciclo ?? "0"));
+  localStorage.setItem("omascote_saldo", String(data.saldo ?? ""));
+  localStorage.setItem("ia4tube_conta_auto_pendente", "1");
+
+  document.body.classList.remove("visitanteNaoLogado");
+  document.querySelector(".topRightArea")?.style.setProperty("display", "flex", "important");
+  document.querySelector(".saldoTopoArea")?.style.setProperty("display","flex","important");
+  document.querySelector("#btnMeusPedidos")?.style.setProperty("display","inline-flex","important");
+  document.querySelector(".saldoTopoExtra")?.style.setProperty("display","flex","important");
+  applyLocal();
+  void refreshMe();
+  iniciarAtualizacaoHistorico();
+
+  const btnSairEl = document.getElementById("btnSair");
+  if(btnSairEl){
+    btnSairEl.textContent = "Sair";
+    btnSairEl.style.background = "#ffffff";
+  }
+}
+
 async function criarContaAutomaticaAntesPedido(options = {}){
   const nomeBase = String(options.nome_time ||
     document.getElementById("dataJogo")?.value?.trim() ||
@@ -31162,31 +31238,7 @@ async function criarContaAutomaticaAntesPedido(options = {}){
       return false;
     }
 
-    token = data.token;
-
-    localStorage.setItem("omascote_token", data.token);
-    localStorage.setItem("omascote_nome_time", data.nome_time || nomeBase || "");
-    localStorage.setItem("omascote_plano", String(data.plano ?? "0"));
-    localStorage.setItem("omascote_usados", String(data.usados_no_ciclo ?? "0"));
-    localStorage.setItem("omascote_saldo", String(data.saldo ?? ""));
-    localStorage.setItem("ia4tube_conta_auto_pendente", "1");
-
-    document.body.classList.remove("visitanteNaoLogado");
-    document.querySelector(".topRightArea")?.style.setProperty("display", "flex", "important");
-    document.querySelector(".saldoTopoArea")?.style.setProperty("display","flex","important");
-    document.querySelector("#btnMeusPedidos")?.style.setProperty("display","inline-flex","important");
-    document.querySelector(".saldoTopoExtra")?.style.setProperty("display","flex","important");
-
-    applyLocal();
-    refreshMe();
-    iniciarAtualizacaoHistorico();
-
-    const btnSairEl = document.getElementById("btnSair");
-    if(btnSairEl){
-      btnSairEl.textContent = "Sair";
-      btnSairEl.style.background = "#ffffff";
-    }
-
+    aplicarAcessoAutomatico(data, nomeBase);
     return true;
   }catch(e){
     if(!options.silent) msgPedidoEl.textContent = "Erro de rede ao preparar seu acesso automático.";
@@ -31335,12 +31387,16 @@ function abrirCadastroVisitanteModal(){
   setTimeout(()=>{ if(window.OmascoteSignupUI) window.OmascoteSignupUI.focus(); else document.getElementById("authWhatsapp")?.focus(); }, 120);
 }
 
-function abrirFinalizacaoContaAutoAposPix(){
+function abrirFinalizacaoContaAutoAposPix({ visitor = false } = {}){
   if(!token || !ia4ContaAutoPendente() || authFinalizacaoAutoAposPix || authVisitanteModal?.classList.contains("open")) return;
   authFinalizacaoAutoAposPix = true;
   fecharModalPixQr();
   abrirCadastroVisitanteModal();
-  authVisitanteModal?.querySelector(".modalTitle")?.replaceChildren(document.createTextNode("Proteja sua conta"));
+  authVisitanteModal?.querySelector(".modalTitle")?.replaceChildren(visitor ? "Salvar minha conta" : "Proteja sua conta");
+  if(visitor){
+    authVisitanteModal?.querySelector(".authPromoBox h2")?.replaceChildren("Guarde suas artes");
+    authVisitanteModal?.querySelector(".authPromoBox p")?.replaceChildren("Escolha um login e uma senha para guardar seus pedidos e suas artes grátis restantes.");
+  }
   document.getElementById("googleLoginBox")?.style.setProperty("display", "none");
   document.getElementById("googleLoginSeparator")?.style.setProperty("display", "none");
   if(authBtnsRow) authBtnsRow.style.display = "none";

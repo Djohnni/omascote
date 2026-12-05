@@ -44,7 +44,7 @@
   let credentialsText = '';
   const node = selector => section.querySelector(selector);
   const token = () => localStorage.getItem('omascote_token') || '';
-  const isGranted = summary => Boolean(summary && (summary.granted || summary.grantId) && [2,5].includes(Number(summary.limit)));
+  const isGranted = summary => Boolean(summary && (summary.granted || summary.grantId) && [2,3,5].includes(Number(summary.limit)));
   const remaining = summary => Math.max(0, Math.min(Number(summary?.limit) || 0, Number(summary?.remaining) || 0));
   function clearCredentials() {
     credentialsText = '';

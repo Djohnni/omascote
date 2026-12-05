@@ -137,7 +137,7 @@
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
     const theme = install(doc, 'theme', '/app-teste/engine.css?v=31');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=31');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=32');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
@@ -301,6 +301,29 @@
     nativeApp.abrirAtendimentoIntegrado();
   }
 
+  function visitorHasAccess() {
+    const account = nativeApp?.omascoteTesterAccount;
+    return Boolean(localStorage.getItem('ia4tube_conta_auto_pendente') === '1' &&
+      account?.tester_image_bonus?.campaignId === 'chat-visitor');
+  }
+
+  async function openVisitorOffer() {
+    openChat();
+    if (format !== 'image') formatButtons.find(button => button.dataset.format === 'image')?.click();
+    bonus.disabled = true;
+    try {
+      const summary = await nativeApp.omascotePrepararArtesVisitante();
+      showNotice(summary.remaining
+        ? 'Escolha a imagem que você quer criar.'
+        : 'Você já usou as 3 artes grátis deste navegador.');
+      nativeApp.OmascoteCampaign?.track('bonus_disponivel', { formato:'image', origem:'visitante' }, { once:'visitante' });
+    } catch (error) {
+      showNotice(error.message || 'Não foi possível liberar suas artes grátis agora. Tente novamente.');
+    } finally {
+      bonus.disabled = false;
+    }
+  }
+
   function selectProduct(product, seed) {
     const view = chatFrame?.contentWindow;
     if (!nativeApp || !view) return showNotice('Aguarde o chat carregar.');
@@ -318,7 +341,10 @@
     showVersions(false);
     if (!nativeApp) return showNotice('Aguarde o chat carregar.');
     showNotice();
-    if (action === 'login' && !hasAccountSession()) {
+    if (action === 'login' && visitorHasAccess()) {
+      openChat();
+      nativeApp.abrirFinalizacaoContaAutoAposPix({ visitor:true });
+    } else if (action === 'login' && !hasAccountSession()) {
       openChat();
       nativeApp.abrirLoginVisitanteModal();
     } else if (action === 'orders' || action === 'login' || action === 'balance') {
@@ -331,10 +357,11 @@
         if (action === 'balance') nativeApp.document.getElementById('btnAbrirSaldo')?.click();
       }
     } else if (action === 'bonus') {
-      nativeApp.abrirCadastroVisitanteModal();
+      void openVisitorOffer();
     } else {
       openChat();
-      nativeApp.document.getElementById('firstArtStart')?.click();
+      if (!hasAccountSession() || visitorHasAccess()) void openVisitorOffer();
+      else nativeApp.document.getElementById('firstArtStart')?.click();
     }
   }
 
@@ -431,10 +458,13 @@
     installModelChoices(app);
     const originalBonus = doc.querySelector('[data-vitrine-login]');
     if (originalBonus) {
-      const syncBonus = () => { bonus.hidden = originalBonus.hidden; };
+      const syncBonus = () => { bonus.hidden = hasAccountSession() || originalBonus.hidden; };
       new MutationObserver(syncBonus).observe(originalBonus, { attributes: true, attributeFilter: ['hidden'] });
+      window.addEventListener('omascote:visitor-access', syncBonus);
+      window.addEventListener('storage', syncBonus);
       syncBonus();
     }
+    bonus.disabled = false;
     const balance = doc.getElementById('accountMenuMessage');
     const balanceTitle = doc.querySelector('#saldoMenu .saldoPixTitle');
     if (balance && balanceTitle) {
@@ -551,13 +581,14 @@
   });
   const syncLogin = () => {
     if (!login) return;
-    const label = hasAccountSession() ? 'Minha conta' : 'Entrar';
+    const label = visitorHasAccess() ? 'Salvar minha conta' : hasAccountSession() ? 'Minha conta' : 'Entrar';
     login.setAttribute('aria-label', label);
     login.title = label;
   };
   window.addEventListener('storage', event => {
-    if (!event.key || event.key === 'omascote_token') syncLogin();
+    if (!event.key || event.key === 'omascote_token' || event.key === 'ia4tube_conta_auto_pendente') syncLogin();
   });
+  window.addEventListener('omascote:visitor-access', syncLogin);
   syncLogin();
   back.addEventListener('click', openChat);
   startupRetry.addEventListener('click', () => location.reload());

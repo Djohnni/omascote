@@ -850,8 +850,11 @@
     } else if (mascotVideo) videoPrice = money.format(mascotVideo.price);
     else if (isCrest && values.video_model === 'omni') videoPrice = money.format(19.9);
 
-    const imageLabel = window.OmascoteTesterImageBonus?.imagePriceLabel({
-      productId: flow, draft, deliveryMode: 'image', unitPrice: props.product.price, regularLabel: props.product.priceLabel
+    const bonus = window.OmascoteTesterImageBonus;
+    const visitorOffer = localStorage.getItem('omascote_token') ? undefined : { granted: true, active: true, limit: 3, remaining: 3 };
+    const imageLabel = bonus?.imagePriceLabel({
+      productId: flow, draft, deliveryMode: 'image', unitPrice: props.product.price,
+      regularLabel: props.product.priceLabel, summary: visitorOffer || bonus.getSummary()
     }) || props.product.priceLabel;
     const imagePrice = contract && player.jersey && imageLabel !== 'GRÁTIS'
       ? money.format(props.product.price + 2) : imageLabel.replace(/\s+por jogador$/i, '');
