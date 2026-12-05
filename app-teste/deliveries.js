@@ -3,6 +3,7 @@
   const storageKey = 'omascote_test_chat_orders_v1';
   const validId = /^[a-zA-Z0-9_-]{1,120}$/;
   const pollMs = 10000;
+  const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
   function restoreOrders() {
     try {
@@ -61,7 +62,7 @@
       if (!list) {
         list = anchor.ownerDocument.createElement('section');
         list.className = 'teste-deliveries';
-        list.setAttribute('aria-label', 'Artes deste pedido');
+        list.setAttribute('aria-label', 'Detalhes deste pedido');
         anchor.append(list);
       }
       if (card.item.parentNode !== list) list.append(card.item);
@@ -131,10 +132,43 @@
       feedback.className = 'teste-delivery-feedback';
       feedback.setAttribute('role', 'status');
       item.append(imageButton, videoButton, feedback);
-      const card = { item, image, fallback, imageButton, videoButton, feedback };
+      const card = { item, image, fallback, imageButton, videoButton, feedback, kind: 'art' };
       imageButton.addEventListener('click', () => void download(order, false, card));
       videoButton.addEventListener('click', () => void download(order, true, card));
       return card;
+    }
+
+    function createPaymentCard(order, doc) {
+      const item = doc.createElement('article');
+      item.className = 'teste-delivery teste-payment';
+      const text = doc.createElement('p');
+      text.textContent = 'Pague com Pix para iniciar a criação.';
+      const pay = doc.createElement('button');
+      pay.type = 'button';
+      pay.className = 'teste-pay';
+      const feedback = doc.createElement('p');
+      feedback.className = 'teste-delivery-feedback';
+      feedback.setAttribute('role', 'status');
+      item.append(text, pay, feedback);
+      pay.addEventListener('click', async () => {
+        const credential = auth();
+        if (!credential || order.paymentCredential !== credential || !order.paymentPending) return;
+        pay.disabled = true;
+        feedback.textContent = 'Abrindo Pix…';
+        try {
+          const pix = await app.gerarPixPedido(order.id);
+          if (auth() !== credential || !order.paymentPending) return;
+          if (!pix?.pix_copia_cola) throw new Error('Pix indisponível');
+          app.abrirModalPixQr(order.id, pix);
+          feedback.textContent = '';
+        } catch {
+          feedback.textContent = 'Não foi possível abrir o Pix agora. Tente novamente.';
+          void refresh();
+        } finally {
+          pay.disabled = false;
+        }
+      });
+      return { item, pay, kind: 'pix' };
     }
 
     function render() {
@@ -148,16 +182,25 @@
         let card = cards.get(order.id);
         const anchor = exact.get(order.id) || legacy.find(({ start, end }) =>
           order.orderedAt >= start && order.orderedAt < end)?.message;
-        if (!order.imageReady || !anchor) {
-          if (card) { card.item.remove(); cards.delete(order.id); }
-          continue;
+        const pending = token && order.paymentCredential === token && order.paymentPending && !order.failed;
+        const kind = pending ? 'pix' : order.imageReady ? 'art' : null;
+        if (card && (!anchor || card.kind !== kind)) {
+          card.item.remove();
+          cards.delete(order.id);
+          card = undefined;
         }
+        if (!anchor || !kind) continue;
         if (!card) {
-          card = createCard(order);
+          card = kind === 'pix' ? createPaymentCard(order, doc) : createCard(order);
           cards.set(order.id, card);
           if (scroll?.contains(anchor) && !anchor.nextElementSibling) added = true;
         }
         attach(card, anchor);
+        if (kind === 'pix') {
+          const label = order.paymentAmount > 0 ? 'Pagar Pix · ' + money.format(order.paymentAmount) : 'Pagar Pix';
+          if (card.pay.textContent !== label) card.pay.textContent = label;
+          continue;
+        }
         if (card.url !== order.preview) {
           card.url = order.preview;
           if (card.url) card.image.src = card.url;
@@ -175,8 +218,11 @@
 
     function acceptStatus(order, current) {
       const status = String(current.status || '').trim().toLowerCase();
+      const wasPending = order.paymentCredential === token && order.paymentPending;
       order.orderedAt = Date.parse(current.criado_em);
       order.paymentPending = current.pagamento_pendente === true || status === 'aguardando_pagamento';
+      order.paymentCredential = token;
+      order.paymentAmount = Number(current.valor_pendente) || 0;
       order.imageReady = !order.paymentPending && (current.imagem_pronta === true || status === 'pronto');
       order.preview = order.imageReady ? previewUrl(current.imagem_url) : '';
       order.approved = current.aprovado_cliente === true;
@@ -186,6 +232,10 @@
       order.failed = /erro|fail|falh|cancelad|blocked|rejected/.test(status) ||
         (includesVideo && app.estadoEntregaVideoPedido?.(current) === 'falhou');
       order.missing = false;
+      if (wasPending && current.pagamento_pendente === false && !order.paymentPending && !order.failed) {
+        const modal = app.document.getElementById('pixQrModal');
+        if (modal?.dataset.pixOrderId === order.id && modal.classList.contains('open')) app.fecharModalPixQr();
+      }
     }
 
     async function refresh() {
@@ -236,11 +286,17 @@
     }
 
     function track(resultOrders, mode) {
+      const credential = auth();
       const tracked = resultOrders.filter(order => validId.test(order?.id || '')).map(order => {
         const id = String(order.id);
         const existing = orders.get(id);
-        if (existing) return existing;
-        const record = { id, mode, paymentPending: order.paymentPending === true, createdAt: Date.now() };
+        const record = existing || { id, mode, createdAt: Date.now() };
+        record.mode ??= mode;
+        if (!record.paymentCredential) Object.assign(record, {
+          paymentPending: order.paymentPending === true,
+          paymentAmount: Number(order.paymentAmount) || 0,
+          paymentCredential: credential
+        });
         orders.set(id, record);
         return record;
       });

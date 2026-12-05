@@ -257,6 +257,18 @@ body.teste-chat .teste-delivery-video {
 }
 body.teste-chat .teste-delivery button:focus-visible { outline: 2px solid var(--teste-green); outline-offset: 2px; }
 body.teste-chat .teste-delivery-feedback { margin: 0; color: var(--teste-ink); font-size: 12px; }
+body.teste-chat .teste-payment { width: min(280px, 100%); padding: 10px; gap: 8px; }
+body.teste-chat .teste-payment > p { margin: 0; font-size: 13px; }
+body.teste-chat .teste-pay {
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--teste-green);
+  color: #103322;
+  font-size: 13px;
+  font-weight: 650;
+}
+body.teste-chat .teste-pay:disabled { opacity: .55; }
 body.teste-chat .lab-bubble,
 body.teste-chat .teste-form,
 body.teste-chat .guided-product,

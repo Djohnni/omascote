@@ -135,7 +135,7 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=26');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=29');
     const skin = install(doc, 'skin', '/app-teste/form.js?v=26');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
@@ -345,9 +345,10 @@
     const seconds = remaining % 60;
     generationTime.textContent = pending || failed || complete || !remaining ? '' :
       minutes ? minutes + ' min ' + seconds + ' s' : seconds + ' s';
+    generationBars.hidden = pending;
     const message = failed ? 'O pedido precisa de atenção' :
       complete ? 'Arte pronta' :
-      pending ? 'Aguardando confirmação do pagamento' :
+      pending ? 'Aguardando confirmação do Pix' :
       !remaining ? 'Aguardando a finalização da arte…' :
       mode === 'image_video' ? 'Gerando vídeo…' : 'Gerando imagem…';
     if (generationStatus.textContent !== message) generationStatus.textContent = message;
@@ -392,7 +393,7 @@
     chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=26');
+    install(doc, 'theme', '/app-teste/engine.css?v=29');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);

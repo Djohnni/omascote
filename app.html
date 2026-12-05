@@ -17425,7 +17425,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
   <div class="modalCard" role="dialog" aria-modal="true" aria-label="QR Code Pix">
     <div class="modalTop">
       <div class="modalTitle">Pagamento Pix</div>
-      <button class="modalClose btnGhost" id="pixQrCloseBtn" type="button">×</button>
+      <button class="modalClose btnGhost" id="pixQrCloseBtn" type="button" aria-label="Fechar Pix">×</button>
     </div>
     <div class="pixQrBody" id="pixQrBody"></div>
   </div>
@@ -18135,7 +18135,11 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
       : finalResults.some(item => item.brinde_escudo_login === true)
         ? "Seu escudo de brinde está em produção. Acompanhe em Meus pedidos."
       : `${ids.length} pedido(s) enviado(s) ao motor. Acompanhe em Meus pedidos.`,
-    orders:finalResults.map(item => ({ id:item.pedido_id || "", paymentPending:item.pagamento_pendente === true }))
+    orders:finalResults.map(item => ({
+      id:item.pedido_id || "",
+      paymentPending:item.pagamento_pendente === true,
+      paymentAmount:Number(item.valor_pendente || 0)
+    }))
   };
 }
 
@@ -34363,7 +34367,7 @@ const IA4_ENTREGA_ATRASO_MS = 90 * 60 * 1000;
 const ia4WhatsappBtn = document.getElementById("ia4WhatsappBtn");
 const ia4WhatsappFailureNotice = document.getElementById("ia4WhatsappFailureNotice");
 const ia4WhatsappHrefOriginal = ia4WhatsappBtn?.href || "";
-if(ia4WhatsappBtn) ia4WhatsappBtn.dataset.atendimentoHref = ia4WhatsappHrefOriginal;
+if(ia4WhatsappBtn?.dataset) ia4WhatsappBtn.dataset.atendimentoHref = ia4WhatsappHrefOriginal;
 const IA4_WHATSAPP_AVISOS_LIDOS_KEY = "ia4tube_whatsapp_avisos_lidos_v1";
 let ia4WhatsappPedidosAtuais = [];
 
@@ -34647,14 +34651,16 @@ function abrirModalPixQr(id, data) {
 
   if(!modal || !body) return;
 
-  const src = `data:image/png;base64,${data.qr_code_base64}`;
+  const src = data.qr_code_base64 ? `data:image/png;base64,${data.qr_code_base64}` : "";
+  const chatOrder = document.body.classList.contains("teste-engine");
   const resumoCupom = couponSummaryText(data);
 
   body.innerHTML = `
-    <img class="pixQrImagem" src="${src}" alt="QR Code Pix">
+    ${src ? `<img class="pixQrImagem" src="${src}" alt="QR Code Pix">` : ``}
     ${resumoCupom ? `<div class="couponSummary">${htmlEscape(resumoCupom)}</div>` : ``}
     <div class="pixQrTexto">
-      Escaneie o QR Code ou copie o Pix. Após o pagamento, a imagem será liberada automaticamente.
+      ${src ? "Escaneie o QR Code ou copie o Pix." : "Copie o código Pix para pagar."}
+      ${chatOrder ? "A criação começa após a confirmação do pagamento." : "Após o pagamento, a imagem será liberada automaticamente."}
     </div>
     <button type="button" class="menuPedidoBtn" onclick="copiarPixPedido('${id}')">
       Copiar Pix
@@ -34663,6 +34669,8 @@ function abrirModalPixQr(id, data) {
 
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
+  modal.dataset.pixOrderId = id;
+  if(chatOrder) document.getElementById("pixQrCloseBtn")?.focus({ preventScroll:true });
   window.OmascoteCampaign?.track("pix_aberto", {}, {once:"pix_aberto:" + id});
 }
 
@@ -34725,6 +34733,7 @@ function abrirModalPixSaldo(pacote, data, saldoAntesCompra = null) {
   const body = document.getElementById("pixQrBody");
 
   if(!modal || !body) return;
+  delete modal.dataset.pixOrderId;
 
   const saldoInfo = SALDO_PIX_LABELS[pacote] || null;
   const valor = saldoInfo?.pago || `R$${Number(data.valor_pago || 0).toFixed(2).replace(".", ",")}`;
@@ -34781,6 +34790,7 @@ function fecharModalPixQr() {
 
   pararPollingSaldoPix();
   saldoPixAtual = null;
+  delete modal.dataset.pixOrderId;
   modal.classList.remove("open");
   modal.setAttribute("aria-hidden", "true");
 }
