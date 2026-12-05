@@ -126,6 +126,17 @@
     }
   };
 
+  function revealInConversation(element, alignTop = false) {
+    const scroll = element.closest('.lab-scroll');
+    if (!scroll) return;
+    const item = element.getBoundingClientRect();
+    const viewport = scroll.getBoundingClientRect();
+    const above = item.top - viewport.top;
+    const below = item.bottom - viewport.bottom;
+    const offset = alignTop || above < 0 ? above : Math.max(0, below);
+    if (offset) scroll.scrollBy({ top: offset, behavior: alignTop ? 'instant' : 'auto' });
+  }
+
   function welcomeOptions() {
     const choices = document.createElement('ol');
     choices.setAttribute('aria-label', 'Artes disponíveis');
@@ -164,14 +175,14 @@
         expand(true);
         closeExample = () => expand(false);
         if (panel.querySelector('img')) {
-          panel.scrollIntoView({ block: 'nearest' });
+          revealInConversation(panel);
           return;
         }
         const image = document.createElement('img');
         image.alt = `Exemplo de ${name}`;
         image.decoding = 'async';
         image.addEventListener('load', () => {
-          if (!panel.hidden) panel.scrollIntoView({ block: 'nearest' });
+          if (!panel.hidden) revealInConversation(panel);
         }, { once: true });
         image.addEventListener('error', () => {
           panel.textContent = 'Não foi possível carregar o exemplo.';
@@ -654,7 +665,7 @@
       const frame = requestAnimationFrame(() => {
         const form = container.current;
         if (form && !form.nextElementSibling?.matches('.lab-message')) {
-          form.scrollIntoView({ block: 'start', behavior: 'instant' });
+          revealInConversation(form, true);
         }
       });
       return () => cancelAnimationFrame(frame);

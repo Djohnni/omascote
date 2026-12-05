@@ -5,7 +5,7 @@ body.teste-engine:not(.teste-native) main > .wrap {
   margin: 0 !important;
   padding: 0 !important;
   max-width: none !important;
-  background: #0f1915;
+  background: #0f1915 !important;
   overflow: hidden;
 }
 body.teste-engine:not(.teste-native) main > :not(.wrap):not(.modalMask):not(dialog):not(script),
@@ -101,7 +101,7 @@ body.teste-chat .app-shell:has(.lab-frame.is-integrated) {
   height: 100% !important;
   min-height: 0 !important;
   max-height: 100%;
-  overflow: hidden;
+  overflow: clip;
 }
 body.teste-chat .app-shell { background: var(--teste-bg) !important; }
 body.teste-chat .lab-frame.is-integrated {
@@ -110,6 +110,7 @@ body.teste-chat .lab-frame.is-integrated {
   height: 100% !important;
   min-height: 0 !important;
   padding: 0 !important;
+  overflow: clip;
   background: var(--teste-bg) !important;
   color: var(--teste-ink);
 }
@@ -119,6 +120,7 @@ body.teste-chat .lab-frame.is-integrated > .chat-panel {
   height: 100%;
   min-height: 0 !important;
   padding: 0 !important;
+  overflow: clip;
   background: var(--teste-bg) !important;
 }
 body.teste-chat .chat-panel > .lab-scroll {
@@ -127,6 +129,7 @@ body.teste-chat .chat-panel > .lab-scroll {
   height: auto !important;
   max-height: none !important;
   overflow: auto !important;
+  overscroll-behavior-y: contain;
   padding: 12px !important;
   background: transparent !important;
 }
