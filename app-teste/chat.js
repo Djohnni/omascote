@@ -12,10 +12,6 @@
   const modelTitle = document.getElementById('model-options-title');
   const modelList = document.getElementById('model-options-list');
   const notice = document.getElementById('notice');
-  const generation = document.getElementById('generation');
-  const generationStatus = document.getElementById('generation-status');
-  const generationTime = document.getElementById('generation-time');
-  const generationBars = document.getElementById('generation-bars');
   const productButtons = [...document.querySelectorAll('[data-product]')];
   const nextMatch = document.querySelector('[data-product="proximo_jogo"]');
   const bonus = document.querySelector('[data-action="bonus"]');
@@ -30,7 +26,6 @@
   const creditPackTabs = [...document.querySelectorAll('[data-credit-pack-kind]')];
   const login = document.querySelector('[data-action="login"]');
   const formatButtons = [...document.querySelectorAll('[data-format]')];
-  const secondsPerBar = 50;
   const matchVersion = { Mascote: 'P1', Jogador: 'P2', Time: 'P3', 'Sem foto': 'P4' };
   const announcementVersion = { Contratado: 'C1', Renovado: 'C2' };
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -47,13 +42,10 @@
   let selectedProduct = '';
   let requestedPhotoMode = '';
   let requestedAnnouncement = '';
-  let activeGeneration;
   let cancelModelSelection;
   let packKind = 'image';
   let buyingCreditPack = false;
-  const deliveries = window.createTestDeliveries(() => {
-    if (activeGeneration) updateGeneration(activeGeneration);
-  });
+  const deliveries = window.createTestDeliveries();
 
   const viewport = window.visualViewport;
   if (viewport) {
@@ -147,8 +139,8 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=37');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=37');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=39');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=39');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
@@ -491,60 +483,6 @@
     }
   }
 
-  function updateGeneration(process) {
-    const { bars, startedAt, orders, mode } = process;
-    const pending = orders.some(order => order.paymentPending);
-    const complete = orders.every(order => order.ready);
-    const failed = orders.some(order => order.failed);
-    if (!pending && process.startedAt === null) process.startedAt = Date.now();
-    const total = bars.length * secondsPerBar;
-    const elapsed = startedAt === null ? 0 : (Date.now() - startedAt) / 1000;
-    bars.forEach((bar, index) => {
-      bar.value = complete ? secondsPerBar : Math.max(0, Math.min(secondsPerBar, elapsed - index * secondsPerBar));
-    });
-    const remaining = Math.max(0, Math.ceil(total - elapsed));
-    const minutes = Math.floor(remaining / 60);
-    const seconds = remaining % 60;
-    generationTime.textContent = pending || failed || complete || !remaining ? '' :
-      minutes ? minutes + ' min ' + seconds + ' s' : seconds + ' s';
-    generationBars.hidden = pending;
-    const message = failed ? 'O pedido precisa de atenção' :
-      complete ? 'Arte pronta' :
-      pending ? 'Aguardando confirmação do Pix' :
-      !remaining ? 'Aguardando a finalização da arte…' :
-      mode === 'image_video' ? 'Gerando vídeo…' : 'Gerando imagem…';
-    if (generationStatus.textContent !== message) generationStatus.textContent = message;
-    generation.hidden = complete;
-    if (complete || failed) {
-      clearInterval(process.tick);
-    }
-  }
-
-  function showGeneration(result, mode) {
-    if (!result?.ok || !result.orders?.length) return;
-    const orders = deliveries.track(result.orders, mode);
-    if (!orders.length) return;
-    clearInterval(activeGeneration?.tick);
-    const count = mode === 'image_video' ? 4 : 1;
-    const bars = Array.from({ length: count }, (_, index) => {
-      const bar = document.createElement('progress');
-      bar.max = secondsPerBar;
-      bar.value = 0;
-      bar.setAttribute('aria-label', count === 1 ? 'Progresso estimado da imagem' : 'Etapa estimada ' + (index + 1) + ' de 4');
-      return bar;
-    });
-    generationBars.replaceChildren(...bars);
-    const process = {
-      bars,
-      orders,
-      mode,
-      startedAt: orders.some(order => order.paymentPending) ? null : Date.now()
-    };
-    activeGeneration = process;
-    process.tick = setInterval(() => updateGeneration(process), 100);
-    updateGeneration(process);
-  }
-
   function connect() {
     const app = engine.contentWindow;
     const doc = engine.contentDocument;
@@ -555,7 +493,7 @@
     chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=37');
+    install(doc, 'theme', '/app-teste/engine.css?v=39');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);
@@ -619,7 +557,7 @@
         if (event.source !== app || event.origin !== location.origin || event.data?.type !== 'omascote-chat:order-result') return;
         const mode = orders.get(event.data.requestId);
         orders.delete(event.data.requestId);
-        if (mode) showGeneration(event.data.result, mode);
+        if (mode && event.data.result?.ok) deliveries.track(event.data.result.orders || [], mode);
       });
     };
     frame.addEventListener('load', bindChatDocument);

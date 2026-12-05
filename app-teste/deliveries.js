@@ -3,6 +3,7 @@
   const storageKey = 'omascote_test_chat_orders_v1';
   const validId = /^[a-zA-Z0-9_-]{1,120}$/;
   const pollMs = 10000;
+  const estimates = { image: 50000, image_video: 200000 };
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
   function restoreOrders() {
@@ -14,10 +15,10 @@
     }
   }
 
-  window.createTestDeliveries = onStatus => {
+  window.createTestDeliveries = () => {
     const orders = new Map(restoreOrders().map(order => [order.id, order]));
     const auth = () => localStorage.getItem('omascote_token') || '';
-    let app, view, token, request, poll, recoveredFor;
+    let app, view, token, request, poll, recoveredFor, progressTimer;
 
     function mount(doc) {
       if (view?.doc === doc) return;
@@ -171,6 +172,44 @@
       return { item, pay, kind: 'pix' };
     }
 
+    function createProgressCard(order, doc) {
+      const item = doc.createElement('article');
+      item.className = 'teste-delivery teste-progress';
+      item.setAttribute('role', 'progressbar');
+      item.setAttribute('aria-label', order.mode === 'image_video' ? 'Progresso estimado do vídeo' : 'Progresso estimado da imagem');
+      const percent = doc.createElement('span');
+      percent.setAttribute('aria-hidden', 'true');
+      item.append(percent);
+      return { item, percent, kind: 'progress' };
+    }
+
+    function createFailureCard(doc) {
+      const item = doc.createElement('p');
+      item.className = 'teste-delivery teste-delivery-feedback';
+      item.setAttribute('role', 'status');
+      item.textContent = 'O pedido precisa de atenção. Abra Meus pedidos.';
+      return { item, kind: 'failed' };
+    }
+
+    function updateProgress() {
+      let visible = false;
+      for (const [id, card] of view.cards) {
+        if (card.kind !== 'progress') continue;
+        visible = true;
+        const order = orders.get(id);
+        const duration = estimates[order.mode] || estimates.image;
+        const value = Math.min(99, Math.max(0, Math.floor((Date.now() - order.startedAt) * 100 / duration)));
+        if (card.item.getAttribute('aria-valuenow') === String(value)) continue;
+        card.item.setAttribute('aria-valuenow', String(value));
+        card.percent.textContent = value + '%';
+      }
+      if (visible && !progressTimer) progressTimer = setInterval(updateProgress, 500);
+      if (!visible && progressTimer) {
+        clearInterval(progressTimer);
+        progressTimer = undefined;
+      }
+    }
+
     function render() {
       if (!view) return;
       const { doc, cards } = view;
@@ -182,18 +221,24 @@
         let card = cards.get(order.id);
         const anchor = exact.get(order.id) || legacy.find(({ start, end }) =>
           order.orderedAt >= start && order.orderedAt < end)?.message;
-        const pending = token && order.paymentCredential === token && order.paymentPending && !order.failed;
-        const kind = pending ? 'pix' : order.imageReady ? 'art' : null;
+        const current = token && order.paymentCredential === token && !order.missing;
+        const kind = !current ? null : order.paymentPending && !order.failed ? 'pix' :
+          order.imageReady && (order.ready || order.failed) ? 'art' : order.failed ? 'failed' :
+          Number.isFinite(order.startedAt) ? 'progress' : null;
+        let previousItem;
         if (card && (!anchor || card.kind !== kind)) {
-          card.item.remove();
+          previousItem = card.item;
+          if (!anchor || !kind) previousItem.remove();
           cards.delete(order.id);
           card = undefined;
         }
         if (!anchor || !kind) continue;
         if (!card) {
-          card = kind === 'pix' ? createPaymentCard(order, doc) : createCard(order);
+          card = kind === 'pix' ? createPaymentCard(order, doc) : kind === 'progress' ? createProgressCard(order, doc) :
+            kind === 'failed' ? createFailureCard(doc) : createCard(order);
+          previousItem?.replaceWith(card.item);
           cards.set(order.id, card);
-          if (scroll?.contains(anchor) && !anchor.nextElementSibling) added = true;
+          if (!previousItem && scroll?.contains(anchor) && !anchor.nextElementSibling) added = true;
         }
         attach(card, anchor);
         if (kind === 'pix') {
@@ -201,6 +246,7 @@
           if (card.pay.textContent !== label) card.pay.textContent = label;
           continue;
         }
+        if (kind !== 'art') continue;
         if (card.url !== order.preview) {
           card.url = order.preview;
           if (card.url) card.image.src = card.url;
@@ -211,8 +257,13 @@
           }
         }
         card.videoButton.hidden = !order.videoReady;
+        if (order.mode === 'image_video' && order.failed && !order.videoReady && !card.videoFailed) {
+          card.videoFailed = true;
+          card.feedback.textContent = 'O vídeo precisa de atenção. Abra Meus pedidos.';
+        }
       }
       for (const list of doc.querySelectorAll('.teste-deliveries:empty')) list.remove();
+      updateProgress();
       if (added && follow) doc.defaultView?.requestAnimationFrame(() => { scroll.scrollTop = scroll.scrollHeight; });
     }
 
@@ -228,10 +279,15 @@
       order.approved = current.aprovado_cliente === true;
       order.videoReady = order.imageReady && current.video_pronto === true;
       const includesVideo = order.mode === 'image_video' || app.pedidoIncluiVideoPago?.(current);
+      order.mode = includesVideo ? 'image_video' : 'image';
       order.ready = order.imageReady && (!includesVideo || order.videoReady);
       order.failed = /erro|fail|falh|cancelad|blocked|rejected/.test(status) ||
         (includesVideo && app.estadoEntregaVideoPedido?.(current) === 'falhou');
       order.missing = false;
+      if (order.paymentPending) delete order.startedAt;
+      else if (!order.ready && !order.failed && !Number.isFinite(order.startedAt)) {
+        order.startedAt = (wasPending ? Date.now() : order.orderedAt) || Date.now();
+      }
       if (wasPending && current.pagamento_pendente === false && !order.paymentPending && !order.failed) {
         const modal = app.document.getElementById('pixQrModal');
         if (modal?.dataset.pixOrderId === order.id && modal.classList.contains('open')) app.fecharModalPixQr();
@@ -245,6 +301,7 @@
         token = credential;
         for (const order of orders.values()) {
           Object.assign(order, { imageReady: false, videoReady: false, ready: false, approved: false, failed: false, missing: false, preview: '' });
+          if (order.paymentCredential !== credential && order.paymentCredential) delete order.startedAt;
         }
         render();
       }
@@ -266,7 +323,7 @@
             else if (Date.now() - order.createdAt > 60000 && !order.imageReady) order.missing = true;
           }
           render();
-          onStatus();
+          remember();
         }
       } catch {
         // Retain the current state on a temporary connection failure.
@@ -280,14 +337,14 @@
     }
 
     function remember() {
-      const saved = [...orders.values()].slice(-20).map(({ id, mode, createdAt }) => ({ id, mode, createdAt }));
+      const saved = [...orders.values()].slice(-20).map(({ id, mode, createdAt, startedAt }) => ({ id, mode, createdAt, startedAt }));
       try { sessionStorage.setItem(storageKey, JSON.stringify(saved)); }
       catch { /* Delivery still works when storage is unavailable. */ }
     }
 
     function track(resultOrders, mode) {
       const credential = auth();
-      const tracked = resultOrders.filter(order => validId.test(order?.id || '')).map(order => {
+      for (const order of resultOrders.filter(order => validId.test(order?.id || ''))) {
         const id = String(order.id);
         const existing = orders.get(id);
         const record = existing || { id, mode, createdAt: Date.now() };
@@ -297,12 +354,12 @@
           paymentAmount: Number(order.paymentAmount) || 0,
           paymentCredential: credential
         });
+        if (!record.paymentPending && !Number.isFinite(record.startedAt)) record.startedAt = Date.now();
         orders.set(id, record);
-        return record;
-      });
+      }
       remember();
       void refresh();
-      return tracked;
+      render();
     }
 
     async function recoverEarlierChatOrders() {

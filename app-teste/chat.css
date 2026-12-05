@@ -72,13 +72,6 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .credit-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 4px; }
 .account .credit-buttons button { min-height: 36px; padding: 0; border-radius: 11px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .account [data-credit="image"] { background: #284538; color: var(--green); }
-#art-credit-summary, #art-credit-payment-status { margin: 0; color: var(--soft); font-size: 13px; }
-.art-credit-tabs, #art-credit-packs { display: grid; gap: 6px; }
-.art-credit-tabs { grid-template-columns: 1fr 1fr; }
-.art-credit-tabs button, #art-credit-packs button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; background: var(--panel); }
-.art-credit-tabs button[aria-pressed="true"] { background: var(--green); color: #103322; }
-#art-credit-packs button { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-#art-credit-packs strong { color: var(--green); white-space: nowrap; }
 .content { position: relative; min-height: 0; overflow: hidden; }
 #engine { display: block; width: 100%; height: 100%; border: 0; background: #0f1915; }
 #engine[aria-busy="true"] { visibility: hidden; }
@@ -130,6 +123,49 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 #model-options-list video { width: 100%; height: min(30dvh, 210px); min-height: 105px; border-radius: 8px; background: #0f1915; object-fit: contain; }
 #model-options-list button { gap: 8px; min-width: 0; }
 #model-options-list button strong { color: var(--green); white-space: nowrap; font-size: 12px; }
+.versions.art-credit-panel {
+  align-content: start;
+  justify-items: center;
+  padding: clamp(13px, 5vh, 38px) 12px 12px;
+  background: #0a1411ac;
+  animation: none;
+}
+.art-credit-sheet {
+  width: min(100%, 380px);
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #304c3d;
+  border-radius: 19px;
+  background: #14231c;
+  box-shadow: 0 12px 36px #0005;
+}
+.art-credit-sheet .versions-title { justify-content: space-between; }
+.art-credit-sheet h2 { padding-inline-start: 2px; }
+.art-credit-sheet .versions-title button {
+  margin: -4px -4px -4px 0;
+  min-height: 44px;
+  color: var(--soft);
+  font-size: 23px;
+}
+#art-credit-summary, #art-credit-payment-status { margin: 0; color: var(--soft); font-size: 13px; }
+#art-credit-summary { margin-top: -6px; padding-inline-start: 2px; }
+.art-credit-tabs, #art-credit-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.art-credit-tabs { padding: 3px; border-radius: 11px; background: #0f1d17; }
+.art-credit-tabs button { justify-content: center; background: transparent; color: var(--soft); font-size: 13px; font-weight: 650; }
+.art-credit-tabs button[aria-pressed="true"] { background: #284538; color: var(--green); }
+#art-credit-packs button {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  min-height: 66px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 13px;
+}
+#art-credit-packs strong { color: var(--green); white-space: nowrap; font-size: 16px; font-variant-numeric: tabular-nums; }
+#art-credit-packs button:active { background: #2a4638; }
 @media (prefers-reduced-motion: no-preference) {
   .versions { animation: enter .23s ease-out; }
 }
@@ -184,13 +220,4 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .products button { display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: #c9d8ce; }
 .products button[aria-pressed="true"] { color: var(--green); }
 .products svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-#generation { display: grid; gap: 6px; padding: 5px 5px 8px; }
-.generation-caption { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; color: var(--green); font-size: 12px; }
-.generation-caption p, #notice { margin: 0; }
-#generation-time { color: var(--soft); font-variant-numeric: tabular-nums; }
-#generation-bars { display: grid; gap: 5px; }
-#generation-bars progress { display: block; width: 100%; height: 6px; border: 0; border-radius: 12px; overflow: hidden; appearance: none; background: #425c4e; }
-#generation-bars progress::-webkit-progress-bar { background: #425c4e; }
-#generation-bars progress::-webkit-progress-value { background: var(--green); border-radius: 12px; }
-#generation-bars progress::-moz-progress-bar { background: var(--green); border-radius: 12px; }
-#notice { padding: 4px; color: #f7df75; font-size: 12px; }
+#notice { margin: 0; padding: 4px; color: #f7df75; font-size: 12px; }

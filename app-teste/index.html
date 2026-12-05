@@ -23,9 +23,9 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/app-teste/chat.css?v=37">
-  <script defer src="/app-teste/deliveries.js?v=29"></script>
-  <script defer src="/app-teste/chat.js?v=38"></script>
+  <link rel="stylesheet" href="/app-teste/chat.css?v=39">
+  <script defer src="/app-teste/deliveries.js?v=39"></script>
+  <script defer src="/app-teste/chat.js?v=39"></script>
 </head>
 <body>
   <main class="screen" aria-label="Chat de criação do O Mascote">
@@ -53,7 +53,7 @@
       </nav>
     </header>
     <section class="content" aria-label="Conversa">
-      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" data-src="/app2.html?chat_preview=1&amp;chat_assets=38"></iframe>
+      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" data-src="/app2.html?chat_preview=1&amp;chat_assets=39"></iframe>
       <div id="startup">
         <p id="startup-status" role="status">Preparando o chat…</p>
         <button id="startup-retry" type="button" hidden>Tentar de novo</button>
@@ -77,27 +77,22 @@
         <div id="model-options-list"></div>
       </section>
       <section id="art-credit-panel" class="versions art-credit-panel" aria-labelledby="art-credit-title" hidden>
-        <div class="versions-title">
-          <button type="button" data-close-credit-panel aria-label="Voltar à conversa">←</button>
-          <h2 id="art-credit-title">Saldo</h2>
+        <div class="art-credit-sheet">
+          <div class="versions-title">
+            <h2 id="art-credit-title">Saldo</h2>
+            <button type="button" data-close-credit-panel aria-label="Voltar à conversa">×</button>
+          </div>
+          <p id="art-credit-summary" aria-live="polite"></p>
+          <nav class="art-credit-tabs" aria-label="Tipo de pacote">
+            <button type="button" data-credit-pack-kind="image" aria-pressed="true">Imagens</button>
+            <button type="button" data-credit-pack-kind="video" aria-pressed="false">Vídeos</button>
+          </nav>
+          <div id="art-credit-packs"></div>
+          <p id="art-credit-payment-status" role="status" hidden></p>
         </div>
-        <p id="art-credit-summary" aria-live="polite"></p>
-        <nav class="art-credit-tabs" aria-label="Tipo de pacote">
-          <button type="button" data-credit-pack-kind="image" aria-pressed="true">Imagens</button>
-          <button type="button" data-credit-pack-kind="video" aria-pressed="false">Vídeos</button>
-        </nav>
-        <div id="art-credit-packs"></div>
-        <p id="art-credit-payment-status" role="status" hidden></p>
       </section>
     </section>
     <footer class="footer">
-      <section id="generation" aria-label="Status do pedido" hidden>
-        <div class="generation-caption">
-          <p id="generation-status" role="status"></p>
-          <span id="generation-time" aria-hidden="true"></span>
-        </div>
-        <div id="generation-bars"></div>
-      </section>
       <p id="notice" role="status" hidden></p>
       <div id="teste-chat-composer" hidden></div>
       <nav class="products" aria-label="Atalhos de produtos">
