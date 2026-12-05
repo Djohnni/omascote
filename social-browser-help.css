@@ -41,6 +41,7 @@
   background:#1e3027;
   border:1px solid #3b5b4a;
 }
+#authVisitanteModal.socialChatEntry .modalCard:focus { outline:none; }
 #authVisitanteModal.socialChatEntry .modalTop {
   justify-content:space-between;
   padding:8px 10px 4px 16px;
@@ -89,9 +90,21 @@
   border-radius:10px;
   background:#17271f !important;
   color:#f0f9f2 !important;
+  box-shadow:none !important;
   font-size:16px;
+  font-weight:500 !important;
 }
-#authVisitanteModal.socialChatEntry .socialPasswordFields > input::placeholder { color:#b2c6b9; opacity:1; }
+#authVisitanteModal.socialChatEntry .socialPasswordFields > input::placeholder {
+  color:#b2c6b9 !important;
+  font-weight:500 !important;
+  opacity:1 !important;
+}
+#authVisitanteModal.socialChatEntry .socialPasswordFields > input:focus {
+  border-color:#a6f1bc !important;
+  outline:2px solid #a6f1bc;
+  outline-offset:1px;
+  transform:none !important;
+}
 #authVisitanteModal.socialChatEntry #authCriarContaBtn {
   min-height:44px;
   margin-top:2px !important;

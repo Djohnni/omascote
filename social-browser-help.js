@@ -70,7 +70,7 @@
   }
   function focus() {
     if (chatEntry) {
-      modal.querySelector('.modalClose')?.focus({ preventScroll:true });
+      if (!modal.contains(document.activeElement)) modal.querySelector('.modalCard')?.focus({ preventScroll:true });
       return;
     }
     const target = details.open ? document.getElementById('authWhatsapp')
