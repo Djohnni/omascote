@@ -4,6 +4,8 @@
   const screen = document.querySelector('.screen');
   const composerMount = document.getElementById('teste-chat-composer');
   const startup = document.getElementById('startup');
+  const startupStatus = document.getElementById('startup-status');
+  const startupRetry = document.getElementById('startup-retry');
   const back = document.getElementById('back');
   const variants = document.getElementById('versions');
   const modelOptions = document.getElementById('model-options');
@@ -26,6 +28,9 @@
   let nativeApp;
   let chatFrame;
   let boundChatDocument;
+  let bindChatDocument;
+  let startupPoll;
+  let startupDeadline;
   let format = 'image';
   let selectedProduct = '';
   let requestedPhotoMode = '';
@@ -89,10 +94,41 @@
     return resource;
   }
 
-  function syncChat() {
+  function readyChatDocument() {
+    const doc = chatFrame?.contentDocument;
+    const view = doc?.defaultView;
+    // The embedded chat enables history only after its conversation session is ready.
+    const history = doc?.querySelector('#root .lab-conversation-bar > button');
+    if (history && !history.disabled && view?.OmascoteGuidedMascot?.Form && view.OmascoteGuidedProducts) return doc;
+    return null;
+  }
+
+  function stopStartupChecks() {
+    clearInterval(startupPoll);
+    clearTimeout(startupDeadline);
+  }
+
+  function showStartupError() {
+    stopStartupChecks();
+    startupStatus.textContent = 'Não foi possível abrir o chat. Tente de novo.';
+    startupRetry.hidden = false;
+  }
+
+  function startStartupChecks() {
+    stopStartupChecks();
+    engine.setAttribute('aria-busy', 'true');
+    syncComposerVisibility();
+    startupStatus.textContent = 'Preparando o chat…';
+    startup.hidden = false;
+    startupRetry.hidden = true;
+    productButtons.forEach(button => { button.disabled = true; });
+    startupPoll = setInterval(checkStartup, 120);
+    startupDeadline = setTimeout(showStartupError, 15000);
+  }
+
+  function syncChat(doc = readyChatDocument()) {
     if (nativeApp) nativeApp.document.body.dataset.testeFormat = format;
-    if (!chatFrame?.contentDocument?.getElementById('root')) return;
-    const doc = chatFrame.contentDocument;
+    if (!doc) return;
     doc.body.classList.add('teste-chat');
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
@@ -101,17 +137,14 @@
     const skin = install(doc, 'skin', '/app-teste/form.js?v=22');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
-      engine.setAttribute('aria-busy', 'true');
-      syncComposerVisibility();
+      if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
       trackComposerDialogs(doc);
-      startup.textContent = 'Preparando o chat…';
-      startup.hidden = false;
-      productButtons.forEach(button => { button.disabled = true; });
       let shown = false;
       const showWhenReady = () => {
         if (shown || boundChatDocument !== doc || !theme.sheet || !doc.defaultView?.OmascoteGuidedMascot?.testFormInstalled) return;
         shown = true;
         deliveries.mount(doc);
+        stopStartupChecks();
         engine.setAttribute('aria-busy', 'false');
         syncComposerVisibility();
         startup.hidden = true;
@@ -119,7 +152,7 @@
         doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-ready'));
       };
       const loadFailed = () => {
-        if (boundChatDocument === doc) startup.textContent = 'Não foi possível abrir o chat. Atualize a página para tentar de novo.';
+        if (boundChatDocument === doc) showStartupError();
       };
       for (const resource of [theme, skin]) {
         resource.addEventListener('load', showWhenReady, { once: true });
@@ -326,13 +359,11 @@
   function connect() {
     const app = engine.contentWindow;
     const doc = engine.contentDocument;
-    if (!doc?.getElementById('integratedChatFrame') || !app.OmascoteVitrine) {
-      startup.textContent = 'Não foi possível abrir o chat. Atualize a página para tentar de novo.';
-      return;
-    }
+    const frame = doc?.getElementById('integratedChatFrame');
+    if (!frame || !app?.OmascoteVitrine || !app.abrirAtendimentoIntegrado) return;
     if (nativeApp === app && doc.body.classList.contains('teste-engine')) return;
     nativeApp = app;
-    chatFrame = doc.getElementById('integratedChatFrame');
+    chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
     install(doc, 'theme', '/app-teste/engine.css?v=21');
@@ -362,10 +393,10 @@
       if (product === 'proximo_jogo') requestedPhotoMode = '';
       if (product === 'contratacao') requestedAnnouncement = '';
     }).observe(doc.querySelector('main > .wrap'), { childList: true });
-    syncChat();
     const orders = new Map();
     app.addEventListener('message', event => {
       if (event.source !== chatFrame.contentWindow || event.origin !== location.origin) return;
+      if (event.data?.type === 'omascote-chat:visual-ready' && event.data.ready === true) bindChatDocument?.();
       if (event.data?.type === 'omascote-chat:create-order' || event.data?.type === 'omascote-chat:create-order-batch') {
         const values = event.data.draft?.values || event.data.items?.[0]?.draft?.values;
         orders.set(event.data.requestId, values?.delivery_mode === 'image_video' ? 'image_video' : 'image');
@@ -375,10 +406,12 @@
       if (event.data?.type === 'omascote-chat:visual-result') showNotice(event.data.ok ? '' : event.data.error);
     });
     let resultDocument;
-    const listenForResults = () => {
-      syncChat();
-      if (!chatFrame.contentDocument?.getElementById('root') || resultDocument === chatFrame.contentDocument) return;
-      resultDocument = chatFrame.contentDocument;
+    bindChatDocument = () => {
+      if (chatFrame !== frame) return;
+      const doc = readyChatDocument();
+      if (!doc || resultDocument === doc) return;
+      resultDocument = doc;
+      syncChat(doc);
       chatFrame.contentWindow.addEventListener('omascote:teste-select-image', () => {
         formatButtons.find(button => button.dataset.format === 'image')?.click();
       });
@@ -401,9 +434,13 @@
         if (mode) showGeneration(event.data.result, mode);
       });
     };
-    chatFrame.addEventListener('load', listenForResults);
-    if (chatFrame.contentDocument?.getElementById('root')) listenForResults();
+    frame.addEventListener('load', bindChatDocument);
     openChat();
+  }
+
+  function checkStartup() {
+    connect();
+    bindChatDocument?.();
   }
 
   formatButtons.forEach(button => {
@@ -441,6 +478,9 @@
     button.addEventListener('click', () => openAction(button.dataset.action));
   });
   back.addEventListener('click', openChat);
-  engine.addEventListener('load', connect);
-  if (engine.contentDocument?.readyState === 'complete' && engine.contentDocument.getElementById('integratedChatFrame')) connect();
+  startupRetry.addEventListener('click', () => location.reload());
+  engine.addEventListener('load', checkStartup);
+  // The embedded page can be ready while unrelated resources still prevent its load event.
+  startStartupChecks();
+  checkStartup();
 })();

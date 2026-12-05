@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#0f1915">
   <title>O Mascote · Chat de teste</title>
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/app-teste/chat.css?v=22">
+  <link rel="stylesheet" href="/app-teste/chat.css?v=23">
   <script defer src="/app-teste/deliveries.js?v=14"></script>
-  <script defer src="/app-teste/chat.js?v=22"></script>
+  <script defer src="/app-teste/chat.js?v=23"></script>
 </head>
 <body>
   <main class="screen" aria-label="Chat de criação do O Mascote">
@@ -25,8 +25,11 @@
       </nav>
     </header>
     <section class="content" aria-label="Conversa">
-      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" src="/app.html?chat_preview=1&amp;chat_assets=22&amp;utm_source=app-teste&amp;utm_medium=teste"></iframe>
-      <p id="startup" role="status">Preparando o chat…</p>
+      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" src="/app.html?chat_preview=1&amp;chat_assets=23&amp;utm_source=app-teste&amp;utm_medium=teste"></iframe>
+      <div id="startup">
+        <p id="startup-status" role="status">Preparando o chat…</p>
+        <button id="startup-retry" type="button" hidden>Tentar de novo</button>
+      </div>
       <button id="back" type="button" hidden>← Voltar ao chat</button>
       <section id="versions" class="versions" aria-labelledby="versions-title" hidden>
         <div class="versions-title">
