@@ -435,6 +435,25 @@ body.teste-chat .teste-photo-options button {
 }
 body.teste-chat .teste-photo-options button[aria-pressed="true"] { background: var(--teste-green); color: #103322; font-weight: 650; }
 body.teste-chat .teste-photo-options button:focus-visible { outline: 2px solid var(--teste-green); outline-offset: 2px; }
+body.teste-chat .teste-mascot-input {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 4px;
+  border: 1px solid #466754;
+  border-radius: 8px;
+  background: #192c22;
+}
+body.teste-chat .teste-mascot-input:focus-within { border-color: #7ecda0; }
+body.teste-chat .teste-form .teste-mascot-input input[type="text"] {
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: transparent;
+}
+body.teste-chat .teste-mascot-input .teste-attachment { flex: none; }
+body.teste-chat .teste-mascot-input .teste-attachment .upload-button { width: 38px; min-height: 36px; justify-content: center; padding: 0; }
+body.teste-chat .teste-mascot-input .upload-button svg { width: 19px; height: 19px; }
+body.teste-chat .teste-mascot-input .teste-remove { min-height: 36px; }
 body.teste-chat .teste-attachments { display: flex; flex-wrap: wrap; gap: 6px; }
 body.teste-chat .teste-attachment { display: inline-flex; max-width: 100%; gap: 0; }
 body.teste-chat .teste-attachment .upload-button {

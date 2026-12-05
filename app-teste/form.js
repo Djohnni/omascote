@@ -463,7 +463,7 @@
     const photoMode = matchOptions[values.photo_mode] ? values.photo_mode : 'Sem foto';
     const selectedMatch = matchOptions[photoMode];
     const activePhotoChoice = matchPhotoAliases[photoMode] || photoMode;
-    const needsMascotDescription = values.photo_mode === 'Não tenho mascote';
+    const offersMascotInput = offersMatchPhoto && activePhotoChoice === 'Mascote';
     const player = readPlayer(values, contract);
     const rows = singlePlayer ? playerLines(values.players) : [];
     const playerPhotos = singlePlayer ? files.filter(file => file.field === 'player_photos') : [];
@@ -484,8 +484,9 @@
     const container = React.useRef(null);
     const fields = guided.visibleFields(props.fields, flow);
     const byKey = key => fields.find(field => field.key === key);
-    const photoField = selectedMatch.upload
-      ? { key: 'match_photo', type: 'images', maxFiles: 1, required: true, label: selectedMatch.upload }
+    const photoLabel = offersMascotInput ? matchOptions.Mascote.upload : selectedMatch.upload;
+    const photoField = photoLabel
+      ? { key: 'match_photo', type: 'images', maxFiles: 1, required: !offersMascotInput, label: photoLabel }
       : null;
 
     React.useEffect(() => {
@@ -570,14 +571,14 @@
     }
 
     function chooseMatchPhoto(choice) {
+      if (choice === activePhotoChoice) return;
       const mode = (sportContext.individual && individualPhotoModes[choice]) || choice;
-      if (mode === photoMode) return;
       uploadParts(photoField || { key: 'match_photo', type: 'images', maxFiles: 1 }).removals[0]?.props.onClick();
       update('photo_mode', mode);
       if (values.futebol_scene) update('futebol_scene', '');
     }
 
-    function attachment(field) {
+    function attachment(field, compact = false) {
       const label = uploadLabels[field.key] || field.label;
       const { node, icon: imageIcon, input, removals } = uploadParts({
         ...field, label, ...(field.key === 'player_photos' ? { maxFiles: 1 } : {})
@@ -596,8 +597,9 @@
           className: 'upload-button', type: 'button',
           disabled: multiplePlayers && field.key === 'player_photos',
           'aria-label': attached ? label + ' (anexado, toque para trocar)' : label,
+          title: compact ? label : undefined,
           onClick: event => event.currentTarget.parentElement.querySelector('input[type="file"]').click()
-        }, icon, label, quantity),
+        }, compact && attached ? h('span', { 'aria-hidden': 'true' }, '✓') : icon, compact ? null : label, quantity),
         input,
         removals.length ? React.cloneElement(removals.at(-1), {
           className: 'teste-remove',
@@ -680,7 +682,7 @@
       ...uploadOrder.map(key => uploadFields.find(field => field.key === key)).filter(Boolean),
       ...uploadFields.filter(field => !uploadOrder.includes(field.key) && field !== reference)
     ];
-    if (offersMatchPhoto && photoField) uploadItems.push(photoField);
+    if (offersMatchPhoto && !offersMascotInput && photoField) uploadItems.push(photoField);
 
     const details = [];
     const optional = [];
@@ -711,11 +713,7 @@
       if (scorers) optional.push(...scorers.names);
     }
     if (isMatch || isResult || isLineup) optional.unshift(text('competition', 'Campeonato', 'Campeonato'));
-    if (isMatch || isResult) {
-      optional.push(text('section_title', 'Título da seção', 'Título da seção'));
-      if (needsMascotDescription) details.push(text('mascot_description', 'Descrição do mascote',
-        'Mascote · ex.: leão', { required: true }));
-    }
+    if (isMatch || isResult) optional.push(text('section_title', 'Título da seção', 'Título da seção'));
     if (singlePlayer) {
       const playerInput = (key, label, required = false, attributes = {}) => text('player_' + key, label, label, {
         required, value: player[key], write: value => updatePlayer({ [key]: value }), ...attributes
@@ -748,8 +746,8 @@
     if (byKey('other_sport')) details.push(text('other_sport', 'Modalidade', 'Nome da modalidade', { required: true }));
     if (byKey('sport_context')?.required) details.push(text('sport_context', 'Local e equipamentos', 'Local e equipamentos', { required: true }));
 
-    function videoQuote() {
-      const choices = window.parent.omascotePreviewFutebol(draft);
+    function videoQuote(orderDraft) {
+      const choices = window.parent.omascotePreviewFutebol(orderDraft);
       if (!choices.length) throw new Error('Confira o modelo escolhido.');
       return gallery.money(choices.reduce((sum, choice) => sum + choice.cents, 0));
     }
@@ -791,13 +789,24 @@
         container.current?.querySelector('[data-field="' + missingUpload.key + '"] button')?.focus();
         return;
       }
-      const issues = props.validate(draft);
+      let orderDraft = draft;
+      if (offersMascotInput) {
+        const hasPhoto = files.some(file => file.field === 'match_photo');
+        if (!hasPhoto && !values.mascot_description?.trim()) {
+          setError('Escreva ou adicione o mascote.');
+          container.current.querySelector('[data-field="mascot_description"]')?.focus();
+          return;
+        }
+        const mode = hasPhoto ? 'Mascote' : 'Não tenho mascote';
+        if (mode !== photoMode) orderDraft = { ...draft, values: { ...values, photo_mode: mode, futebol_scene: '' } };
+      }
+      const issues = props.validate(orderDraft);
       if (issues.length) {
         setError(issues[0]);
         return;
       }
       if (selectedVideo) {
-        try { videoQuote(); }
+        try { videoQuote(orderDraft); }
         catch (failure) { setError(failure.message); return; }
       }
       if (mascotVideo && !mascotVideo.orderEnabled) {
@@ -805,7 +814,11 @@
         return;
       }
       setError('');
-      window.OmascoteTesterImageBonus?.recordReviewed(draft, delivery);
+      if (orderDraft !== draft) {
+        props.changeField('photo_mode', orderDraft.values.photo_mode);
+        if (values.futebol_scene) props.changeField('futebol_scene', '');
+      }
+      window.OmascoteTesterImageBonus?.recordReviewed(orderDraft, delivery);
       if (isMascot) mascotDelivery = { id: draft.id, mode: delivery };
       void props.submit();
     }
@@ -820,7 +833,9 @@
           offersMatchPhoto ? h('div', { className: 'teste-photo-options', role: 'group', 'aria-label': 'Foto da arte' },
             matchPhotoChoices.map(([mode, label]) => h('button', { type: 'button', key: mode,
               'aria-pressed': activePhotoChoice === mode, onClick: () => chooseMatchPhoto(mode) }, label))) : null,
-          uploadItems.length ? h('div', { className: 'teste-attachments' }, uploadItems.map(attachment)) : null,
+          uploadItems.length ? h('div', { className: 'teste-attachments' }, uploadItems.map(field => attachment(field))) : null,
+          offersMascotInput ? h('div', { className: 'teste-mascot-input' },
+            text('mascot_description', 'Descrição do mascote', 'Escreva ou adicione o mascote'), attachment(photoField, true)) : null,
           ...details,
           optional.length ? h('details', { className: 'teste-optional' },
             h('summary', null, 'Opcional'), h('div', { className: 'teste-optional-fields' }, optional)) : null,
