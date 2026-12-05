@@ -137,7 +137,7 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=44');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=46');
     const skin = install(doc, 'skin', '/app-teste/form.js?v=44');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
@@ -480,7 +480,7 @@
     chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=44');
+    install(doc, 'theme', '/app-teste/engine.css?v=46');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);

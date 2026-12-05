@@ -206,7 +206,8 @@ body.teste-chat .teste-deliveries {
 }
 body.teste-chat .teste-delivery [hidden],
 body.teste-chat .teste-delivery-feedback:empty { display: none !important; }
-body.teste-chat .lab-message:has(> .teste-deliveries) .lab-orders-action {
+body.teste-chat .lab-post-order-actions > .lab-create-action,
+body.teste-chat .lab-message:has(> .teste-deliveries) > .lab-post-order-actions {
   display: none !important;
 }
 body.teste-chat .teste-delivery {
