@@ -21,6 +21,13 @@
   const bonus = document.querySelector('[data-action="bonus"]');
   const creditButtons = document.querySelector('.credit-buttons');
   const imageCredit = creditButtons.querySelector('[data-credit="image"]');
+  const videoCredit = creditButtons.querySelector('[data-credit="image_video"]');
+  const creditPanel = document.getElementById('art-credit-panel');
+  const creditPanelToggle = document.querySelector('[data-action="balance"]');
+  const creditPackList = document.getElementById('art-credit-packs');
+  const creditSummary = document.getElementById('art-credit-summary');
+  const creditPaymentStatus = document.getElementById('art-credit-payment-status');
+  const creditPackTabs = [...document.querySelectorAll('[data-credit-pack-kind]')];
   const login = document.querySelector('[data-action="login"]');
   const formatButtons = [...document.querySelectorAll('[data-format]')];
   const secondsPerBar = 50;
@@ -42,6 +49,8 @@
   let requestedAnnouncement = '';
   let activeGeneration;
   let cancelModelSelection;
+  let packKind = 'image';
+  let buyingCreditPack = false;
   const deliveries = window.createTestDeliveries(() => {
     if (activeGeneration) updateGeneration(activeGeneration);
   });
@@ -138,8 +147,8 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=31');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=36');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=37');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=37');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
@@ -201,7 +210,7 @@
       const price = document.createElement('strong');
       button.type = 'button';
       name.textContent = choice.name;
-      price.textContent = choice.price;
+      price.textContent = nativeApp.omascotePrecoArteChat('video');
       button.append(name, price);
       button.addEventListener('click', () => {
         if (select(choice.id) === false) {
@@ -256,7 +265,7 @@
         ...mascotExamples,
         open(receive, settings) {
           const choices = mascotExamples.options.filter(item => item.orderEnabled).map(item => ({
-            id: item.id, name: item.name, price: money.format(item.price), video: item.videoSrc, poster: item.posterSrc
+            id: item.id, name: item.name, video: item.videoSrc, poster: item.posterSrc
           }));
           return open('mascote_uniforme', 'Mascote · Imagem + vídeo', choices, receive, settings?.onCancel);
         },
@@ -276,7 +285,6 @@
               return {
                 id: button.dataset.deliveryChoice,
                 name: 'Vídeo de ' + card.querySelector('h3').textContent.trim(),
-                price: card.querySelector('.escudoExamples__price').textContent.trim(),
                 video: preview?.dataset.src, poster: preview?.dataset.poster
               };
             });
@@ -301,14 +309,74 @@
     const access = hasAccountSession();
     const account = nativeApp?.omascoteTesterAccount;
     const allowance = account?.tester_image_bonus;
-    const remaining = access && allowance?.granted === true && allowance.active !== false
+    const free = access && allowance?.granted === true && allowance.active !== false
       ? Math.max(0, Number(allowance.remaining) || 0) : 0;
+    const paid = access ? nativeApp?.omascoteSaldoPagoArtes?.() : null;
+    const images = free + (Number(paid?.image) || 0);
+    const videos = Number(paid?.video) || 0;
     const visitorBlocked = nativeApp?.omascoteOfertaVisitanteDisponivel?.() === false;
     bonus.hidden = access || visitorBlocked;
     creditButtons.hidden = access ? !account : !visitorBlocked;
-    imageCredit.textContent = String(remaining);
-    imageCredit.setAttribute('aria-label', remaining === 1
-      ? '1 imagem grátis disponível' : `${remaining} imagens grátis disponíveis`);
+    imageCredit.textContent = String(images);
+    videoCredit.textContent = String(videos);
+    imageCredit.setAttribute('aria-label', images === 1 ? '1 imagem disponível' : `${images} imagens disponíveis`);
+    videoCredit.setAttribute('aria-label', videos === 1 ? '1 vídeo disponível' : `${videos} vídeos disponíveis`);
+    creditSummary.textContent = `${images} ${images === 1 ? 'imagem' : 'imagens'} · ${videos} ${videos === 1 ? 'vídeo' : 'vídeos'}`;
+  }
+
+  function closeCreditPanel() {
+    if (creditPanel.hidden) return;
+    creditPanel.hidden = true;
+    creditPanelToggle.setAttribute('aria-expanded', 'false');
+    engine.inert = !variants.hidden || !modelOptions.hidden;
+    syncComposerVisibility();
+  }
+
+  function creditPanelStatus(message = '') {
+    creditPaymentStatus.textContent = message;
+    creditPaymentStatus.hidden = !message;
+  }
+
+  async function showCreditPacks(kind) {
+    packKind = kind;
+    creditPackTabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.creditPackKind === packKind)));
+    creditPackList.replaceChildren();
+    creditPanelStatus('Carregando pacotes…');
+    try {
+      const catalog = await nativeApp.omascoteCarregarCatalogoArtes();
+      if (creditPanel.hidden || packKind !== kind) return;
+      creditPanelStatus();
+      creditPackList.replaceChildren(...catalog.pacotes.filter(pack => pack.kind === kind).map(pack => {
+        const button = document.createElement('button');
+        const label = document.createElement('span');
+        const price = document.createElement('strong');
+        button.type = 'button';
+        label.textContent = pack.quantity + ' ' + (kind === 'video'
+          ? (pack.quantity === 1 ? 'vídeo' : 'vídeos')
+          : (pack.quantity === 1 ? 'imagem' : 'imagens'));
+        price.textContent = money.format(pack.cents / 100);
+        button.append(label, price);
+        button.addEventListener('click', async () => {
+          if (buyingCreditPack) return;
+          buyingCreditPack = true;
+          button.disabled = true;
+          creditPanelStatus('Gerando Pix…');
+          try {
+            const message = await nativeApp.omascoteComprarPacoteArte(pack.id);
+            closeCreditPanel();
+            showNotice(message);
+          } catch (error) {
+            creditPanelStatus(error?.message || 'Não foi possível gerar o Pix. Tente novamente.');
+          } finally {
+            buyingCreditPack = false;
+            button.disabled = false;
+          }
+        });
+        return button;
+      }));
+    } catch {
+      if (!creditPanel.hidden) creditPanelStatus('Pacotes indisponíveis. Toque em Imagens ou Vídeos para tentar de novo.');
+    }
   }
 
   function openChat() {
@@ -344,6 +412,7 @@
   }
 
   function selectProduct(product, seed) {
+    closeCreditPanel();
     const view = chatFrame?.contentWindow;
     if (!nativeApp || !view) return showNotice('Aguarde o chat carregar.');
     closeModelOptions(true);
@@ -356,6 +425,7 @@
   }
 
   function openAction(action) {
+    closeCreditPanel();
     closeModelOptions(true);
     showVersions(false);
     if (!nativeApp) return showNotice('Aguarde o chat carregar.');
@@ -364,14 +434,21 @@
         localStorage.getItem('ia4tube_conta_auto_pendente') === '1')) {
       openChat();
       nativeApp.abrirCadastroVisitanteModal({ entradaChat:true });
-    } else if (action === 'orders' || action === 'login' || action === 'balance') {
+    } else if (action === 'balance') {
+      openChat();
+      creditPanel.hidden = false;
+      creditPanelToggle.setAttribute('aria-expanded', 'true');
+      engine.inert = true;
+      syncComposerVisibility();
+      creditPanel.querySelector('[data-close-credit-panel]').focus();
+      void showCreditPacks(format === 'image_video' ? 'video' : 'image');
+    } else if (action === 'orders' || action === 'login') {
       showNative(true);
       nativeApp.document.body.classList.remove('vitrineGuidedActive');
       nativeApp.definirMenuContaAberto?.(false);
       if (action === 'orders') nativeApp.abrirPedidosPeloAtendimento();
       else {
         nativeApp.abrirMinhaContaPeloAtendimento();
-        if (action === 'balance') nativeApp.document.getElementById('btnAbrirSaldo')?.click();
       }
     } else if (action === 'bonus') {
       nativeApp.OmascoteCampaign?.action('oferta');
@@ -475,7 +552,7 @@
     chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=31');
+    install(doc, 'theme', '/app-teste/engine.css?v=37');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);
@@ -484,19 +561,6 @@
     if (!hasAccountSession()) void app.omascoteVerificarOfertaVisitante();
     syncCredits();
     bonus.disabled = false;
-    const balance = doc.getElementById('accountMenuMessage');
-    const balanceTitle = doc.querySelector('#saldoMenu .saldoPixTitle');
-    if (balance && balanceTitle) {
-      const summary = doc.createElement('p');
-      summary.className = 'saldoPixSubtitle teste-balance-summary';
-      const syncBalance = () => {
-        summary.textContent = hasAccountSession()
-          ? 'Saldo disponível: ' + balance.textContent : 'Entre para consultar seu saldo.';
-      };
-      balanceTitle.after(summary);
-      new MutationObserver(syncBalance).observe(balance, { childList: true, subtree: true, characterData: true });
-      syncBalance();
-    }
     const seenGalleries = new WeakSet();
     new MutationObserver(() => {
       const gallery = doc.getElementById('futebolVideoExamples');
@@ -566,6 +630,7 @@
 
   formatButtons.forEach(button => {
     button.addEventListener('click', () => {
+      closeCreditPanel();
       if (format !== button.dataset.format) closeModelOptions(true);
       format = button.dataset.format;
       formatButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
@@ -582,9 +647,20 @@
   });
   productButtons.forEach(button => {
     button.addEventListener('click', () => {
+      closeCreditPanel();
       if (button === nextMatch) showVersions(variants.hidden);
       else selectProduct(button.dataset.product);
     });
+  });
+  creditPackTabs.forEach(tab => tab.addEventListener('click', () => {
+    if (!buyingCreditPack) void showCreditPacks(tab.dataset.creditPackKind);
+  }));
+  creditPanel.querySelector('[data-close-credit-panel]').addEventListener('click', () => {
+    closeCreditPanel();
+    creditPanelToggle.focus();
+  });
+  creditPanel.addEventListener('keydown', event => {
+    if (event.key === 'Escape') creditPanel.querySelector('[data-close-credit-panel]').click();
   });
   document.querySelectorAll('[data-match-style]').forEach(button => {
     button.addEventListener('click', () => selectProduct('proximo_jogo', { photo_mode: button.dataset.matchStyle }));

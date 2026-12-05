@@ -18070,6 +18070,11 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
       : buildLegacyFormDataFromClean(item.productKey, item.order, { allowSavedEscudoFallback:false });
     const freeCount = integratedChatFrame.contentWindow?.OmascoteTesterImageBonus?.reviewedFreeCount?.(item.chatDraftId) || 0;
     if (visitorTrial || (!item.futebolOption && item.chatOrderIndex < freeCount)) fd.set("image_bonus_required", "1");
+    if (document.body.classList.contains("teste-engine")) {
+      fd.set("art_credit_checkout", "1");
+      const kind = modoProgressoPedido(item.order?.fields || item.values) === "image_video" ? "video" : "image";
+      if (omascoteSaldoPagoArtes()[kind] > 0) fd.set("art_credit_required", "1");
+    }
     appendOrderClientRequest(fd, requestId);
     const endpoint = item.special === "escudo3d" ? "/pedidos" : schema?.endpoint;
     if(!endpoint) throw new Error("Este produto ainda não está pronto para o motor.");
@@ -18079,6 +18084,7 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
     if(authMsg) throw new Error(authMsg);
     if(!response.ok || !out?.ok) {
       if(out?.code === "IMAGE_BONUS_UNAVAILABLE") await refreshMe();
+      if(out?.code === "ART_CREDIT_INSUFFICIENT") await refreshMe();
       throw new Error(out?.error || "Não foi possível criar o pedido no motor.");
     }
     results.push({ ...out, delivery_mode: modoProgressoPedido(item.order?.fields || item.values) });
@@ -31202,6 +31208,67 @@ function omascoteChaveNavegadorVisitante(){
   return key;
 }
 
+let omascoteCatalogoArtes;
+let omascoteCarregandoCatalogoArtes;
+const OMASCOTE_ART_MONEY = new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL"});
+
+function omascoteSaldoPagoArtes(){
+  return window.omascoteTesterAccount?.saldo_artes || { image: 0, video: 0 };
+}
+
+function omascotePrecoArteChat(kind){
+  if(omascoteSaldoPagoArtes()[kind] > 0) return kind === "video" ? "1 crédito de vídeo" : "1 crédito de imagem";
+  return OMASCOTE_ART_MONEY.format((omascoteCatalogoArtes?.unidade_centavos[kind] || (kind === "video" ? 1890 : 590)) / 100);
+}
+
+function omascoteCarregarCatalogoArtes(){
+  if(omascoteCatalogoArtes) return Promise.resolve(omascoteCatalogoArtes);
+  if(!omascoteCarregandoCatalogoArtes){
+    omascoteCarregandoCatalogoArtes = fetch(`${API_BASE}/creditos-artes/catalogo`, { signal:AbortSignal.timeout(10000) })
+      .then(response => response.ok ? response.json() : Promise.reject())
+      .then(data => {
+        if(!Array.isArray(data?.pacotes)) throw new Error("Pacotes indisponíveis.");
+        omascoteCatalogoArtes = data;
+        return data;
+      })
+      .finally(() => { omascoteCarregandoCatalogoArtes = null; });
+  }
+  return omascoteCarregandoCatalogoArtes;
+}
+
+async function omascoteComprarPacoteArte(pacote){
+  if(!token){
+    try{
+      if((await omascoteVerificarOfertaVisitante()) === true) await omascotePrepararArtesVisitante();
+    }catch{}
+    if(!token && !await criarContaAutomaticaAntesPedido({nome_time:"Meu time", silent:true})){
+      throw new Error("Não foi possível preparar o acesso para pagar. Tente novamente.");
+    }
+  }
+  const storageKey = "omascote_art_pix_" + pacote;
+  const requestId = sessionStorage.getItem(storageKey) || crypto.randomUUID();
+  sessionStorage.setItem(storageKey, requestId);
+  const credential = token;
+  const r = await fetch(`${API_BASE}/creditos-artes/pix`, {
+    method:"POST",
+    headers:{"Authorization":"Bearer " + credential, "Content-Type":"application/json"},
+    body:JSON.stringify({pacote, request_id:requestId}),
+    signal:AbortSignal.timeout(25000)
+  });
+  const data = await ia4LerJsonSeguro(r);
+  if(credential !== token) throw new Error("A conta mudou. Escolha o pacote novamente.");
+  if(!r.ok || !data.ok) throw new Error(data.error || "Não foi possível gerar o Pix.");
+  if(data.status !== "pending"){
+    sessionStorage.removeItem(storageKey);
+    void refreshMe();
+    if(data.status === "credited") return "Pagamento confirmado. Créditos liberados.";
+    throw new Error("Este Pix expirou ou foi cancelado. Escolha o pacote de novo.");
+  }
+  if(!data.pix_copia_cola && !data.qr_code_base64) throw new Error("O banco ainda está preparando o Pix. Tente novamente.");
+  abrirModalPixSaldo(pacote, data);
+  return "";
+}
+
 let omascoteAccountBonusRequest;
 function omascoteBonusDaConta(credential){
   if(omascoteAccountBonusRequest?.credential === credential) return omascoteAccountBonusRequest.promise;
@@ -34859,6 +34926,24 @@ async function verificarSaldoPixAtualizado(){
     return;
   }
 
+  if(saldoPixAtual.compraId){
+    const current = saldoPixAtual;
+    if(current.checking) return;
+    current.checking = true;
+    try{
+      const r = await fetch(`${API_BASE}/creditos-artes/compras/${encodeURIComponent(current.compraId)}`, {
+        headers:{ Authorization:"Bearer " + token }, signal:AbortSignal.timeout(18000), cache:"no-store"
+      });
+      const data = await r.json();
+      if(saldoPixAtual !== current || !r.ok || !data.ok || data.status === "pending") return;
+      sessionStorage.removeItem("omascote_art_pix_" + current.pacote);
+      saldoPixSetStatus(data.status === "credited" ? "Pagamento confirmado. Créditos liberados." : "Este Pix expirou ou foi cancelado.");
+      pararPollingSaldoPix();
+      void refreshMe();
+    }catch{}finally{current.checking = false;}
+    return;
+  }
+
   const resultado = await refreshMe();
   if(!resultado?.ok || !Number.isFinite(resultado.saldo)){
     return;
@@ -34891,13 +34976,17 @@ function abrirModalPixSaldo(pacote, data, saldoAntesCompra = null) {
 
   const saldoInfo = SALDO_PIX_LABELS[pacote] || null;
   const valor = saldoInfo?.pago || `R$${Number(data.valor_pago || 0).toFixed(2).replace(".", ",")}`;
-  const credito = saldoInfo?.credito || `R$${Number(data.credito || data.valor_pago || 0).toFixed(2).replace(".", ",")}`;
-  const textoBonus = saldoInfo?.texto || `Pague ${valor} e receba ${credito} de saldo`;
+  const quantity = Number(data.quantidade) || 0;
+  const credito = data.compra_id
+    ? `${quantity} ${data.tipo_arte === "video" ? (quantity === 1 ? "vídeo" : "vídeos") : (quantity === 1 ? "imagem" : "imagens")}`
+    : saldoInfo?.credito || `R$${Number(data.credito || data.valor_pago || 0).toFixed(2).replace(".", ",")}`;
+  const textoBonus = saldoInfo?.texto || (data.compra_id ? `${credito} por ${valor}` : `Pague ${valor} e receba ${credito} de saldo`);
   saldoPixAtual = {
     pix: data.pix_copia_cola || "",
     pacote,
     valor,
-    credito
+    credito,
+    compraId: data.compra_id || ""
   };
 
   const src = data.qr_code_base64 ? `data:image/png;base64,${data.qr_code_base64}` : "";

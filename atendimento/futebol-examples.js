@@ -141,14 +141,17 @@
       const seed = {futebol_version:row.code,
         ...(photo[row.kind] && ['proximo_jogo','resultado'].includes(product) ? {photo_mode:photo[row.kind]} : {}),
         ...(product === 'contratacao' ? {announcement:row.kind === 'renew' ? 'Renovado' : 'Contratado'} : {})};
+      const chatPrice = document.body.classList.contains('teste-chat') ? window.parent.omascotePrecoArteChat : null;
+      const regularPrice = chatPrice?.('image') || info.priceLabel;
       const imagePrice = window.OmascoteTesterImageBonus?.imagePriceLabel({productId:product,
-        deliveryMode:'image',unitPrice:info.price,regularLabel:info.priceLabel}) || info.priceLabel;
+        deliveryMode:'image',unitPrice:info.price,regularLabel:regularPrice}) || regularPrice;
       const image = element('img'); image.src=pilot ? info.image : mediaUrl(row.code+'.jpg'); image.alt=row.title;
       image.className='escudoExamples__poster'; image.loading='lazy'; image.width=720; image.height=1280;
       const selectImage = () => finish({...seed,futebol_gallery:'image',delivery_mode:'image'});
-      const imageMedia = product === 'proximo_jogo' ? choice('',selectImage) : element('div');
+      const chooseFromImage = product === 'proximo_jogo' || Boolean(chatPrice);
+      const imageMedia = chooseFromImage ? choice('',selectImage) : element('div');
       imageMedia.className='escudoExamples__media';
-      if (product === 'proximo_jogo') {
+      if (chooseFromImage) {
         imageMedia.classList.add('futebol-models__image-button');
         imageMedia.setAttribute('aria-label','Selecionar ' + row.title);
       }
@@ -162,7 +165,7 @@
       cards.append(first);
       picks.forEach((option,rank) => {
         const card = element('article'); card.className='escudoExamples__card';
-        const amount=element('strong','A partir de '+money(option.cents)); amount.className='escudoExamples__price';
+        const amount=element('strong',chatPrice?.('video') || 'A partir de '+money(option.cents)); amount.className='escudoExamples__price';
         card.append(element('h3',option.title),amount);
         if (!pilot) {
           const media=element('div'); media.className='escudoExamples__media';

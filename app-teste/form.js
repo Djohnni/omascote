@@ -206,7 +206,15 @@
         media.addEventListener('error', () => {
           panel.textContent = 'Não foi possível carregar o exemplo.';
         }, { once: true });
-        panel.replaceChildren(media);
+        if (media.tagName === 'IMG') {
+          const openProduct = document.createElement('button');
+          openProduct.type = 'button';
+          openProduct.className = 'teste-welcome-example-product';
+          openProduct.setAttribute('aria-label', 'Abrir ' + name);
+          openProduct.addEventListener('click', () => openListProduct(product));
+          openProduct.append(media);
+          panel.replaceChildren(openProduct);
+        } else panel.replaceChildren(media);
         revealInConversation(panel);
       });
       row.append(select, toggle);
@@ -346,7 +354,6 @@
     team_photo: 'Foto do time', sponsor_logos: 'Logos dos patrocinadores'
   };
   const uploadOrder = ['player_photos', 'team_crest', 'home_crest', 'away_crest', 'opponent_crest'];
-  const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const fixtureSeparator = /\s+(?:x|vs\.?|versus|contra|enfrenta)\s+|\s*×\s*/i;
   const months = 'janeiro|fevereiro|mar[çc]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro';
   const timingWords = [
@@ -631,6 +638,7 @@
       isCrest || isMascot ? values.delivery_mode : '';
     const [format, setFormat] = React.useState(() => document.body.dataset.testeFormat || 'image');
     const [visitorAvailable, setVisitorAvailable] = React.useState(() => window.parent.omascoteOfertaVisitanteDisponivel?.());
+    const [, updatePrice] = React.useState(0);
     const delivery = fixedFormat || format;
     const incompatibleFormat = fixedFormat && fixedFormat !== format;
     const unavailable = delivery === 'image_video' && !props.canVideo && !selectedVideo;
@@ -667,6 +675,11 @@
       window.parent.addEventListener('omascote:visitor-offer', change);
       change();
       return () => window.parent.removeEventListener('omascote:visitor-offer', change);
+    }, []);
+    React.useEffect(() => {
+      const change = () => updatePrice(value => value + 1);
+      window.parent.addEventListener('omascote:tester-bonus', change);
+      return () => window.parent.removeEventListener('omascote:tester-bonus', change);
     }, []);
     React.useEffect(() => {
       if (draft.stage !== 'collect') return;
@@ -850,23 +863,14 @@
       return gallery.money(choices.reduce((sum, choice) => sum + choice.cents, 0));
     }
 
-    let videoPrice = props.videoPrice;
-    if (selectedVideo) {
-      try { videoPrice = videoQuote(); }
-      catch { videoPrice = ''; }
-    } else if (mascotVideo) videoPrice = money.format(mascotVideo.price);
-    else if (isCrest && values.video_model === 'omni') videoPrice = money.format(19.9);
-
     const bonus = window.OmascoteTesterImageBonus;
     const visitorOffer = !localStorage.getItem('omascote_token') && visitorAvailable === true
       ? { granted: true, active: true, limit: 3, remaining: 3 } : undefined;
     const imageLabel = bonus?.imagePriceLabel({
       productId: flow, draft, deliveryMode: 'image', unitPrice: props.product.price,
-      regularLabel: props.product.priceLabel, summary: visitorOffer || bonus.getSummary()
-    }) || props.product.priceLabel;
-    const imagePrice = contract && player.jersey && imageLabel !== 'GRÁTIS'
-      ? money.format(props.product.price + 2) : imageLabel.replace(/\s+por jogador$/i, '');
-    const price = delivery === 'image_video' ? videoPrice.replace(/\s+por jogador$/i, '') : imagePrice;
+      regularLabel: window.parent.omascotePrecoArteChat('image'), summary: visitorOffer || bonus.getSummary()
+    }) || window.parent.omascotePrecoArteChat('image');
+    const price = delivery === 'image_video' ? window.parent.omascotePrecoArteChat('video') : imageLabel;
     const unavailableMessage = unavailable ? 'Este produto está disponível em Imagens.' :
       incompatibleFormat ? 'Abra o produto novamente para trocar o formato.' : '';
     const heading = contract && (values.announcement || selectedVideo)

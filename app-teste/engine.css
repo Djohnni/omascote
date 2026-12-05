@@ -169,6 +169,8 @@ body.teste-chat .teste-welcome .teste-welcome-toggle {
   white-space: nowrap;
 }
 body.teste-chat .teste-welcome-example { margin: 4px 0 8px; font-size: 13px; }
+body.teste-chat .teste-welcome-example-product { display: block; padding: 0; border: 0; background: none; border-radius: 10px; cursor: pointer; }
+body.teste-engine #accountMenuPanel .saldoBox { display: none !important; }
 body.teste-chat .teste-welcome-example :is(img, video) {
   display: block;
   max-width: 100%;

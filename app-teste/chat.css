@@ -40,7 +40,7 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 }
 .header-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .header-icon[data-action="login"] { display:flex; justify-content:center; align-items:center; gap:3px; width:64px; font-size:11px; font-weight:650; }
-.header-icon[data-action="balance"] { width:64px; }
+.header-icon[data-action="balance"] { width:64px; font-size:11px; font-weight:650; }
 .formats { display: flex; justify-content: center; gap: 4px; }
 .formats button {
   display: grid;
@@ -72,6 +72,13 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .credit-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 4px; }
 .account .credit-buttons button { min-height: 36px; padding: 0; border-radius: 11px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .account [data-credit="image"] { background: #284538; color: var(--green); }
+#art-credit-summary, #art-credit-payment-status { margin: 0; color: var(--soft); font-size: 13px; }
+.art-credit-tabs, #art-credit-packs { display: grid; gap: 6px; }
+.art-credit-tabs { grid-template-columns: 1fr 1fr; }
+.art-credit-tabs button, #art-credit-packs button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; background: var(--panel); }
+.art-credit-tabs button[aria-pressed="true"] { background: var(--green); color: #103322; }
+#art-credit-packs button { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#art-credit-packs strong { color: var(--green); white-space: nowrap; }
 .content { position: relative; min-height: 0; overflow: hidden; }
 #engine { display: block; width: 100%; height: 100%; border: 0; background: #0f1915; }
 #engine[aria-busy="true"] { visibility: hidden; }
