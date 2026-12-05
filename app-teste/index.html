@@ -3,13 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Crie imagens e vídeos para o seu time no chat do O Mascote.">
   <meta name="theme-color" content="#0f1915">
-  <title>O Mascote · Chat de teste</title>
+  <title>O Mascote · Chat de criação</title>
+  <link rel="canonical" href="https://omascote.com.br/app">
   <link rel="icon" href="/favicon.ico">
+  <link rel="manifest" href="/manifest.json">
+  <script>
+    (() => {
+      const entrada = new URL(location.href);
+      const params = entrada.searchParams;
+      const appAndroid = document.referrer.startsWith('android-app://');
+      const recursosAnteriores = ['time', 'dividir', 'avaliar', 'pedido', 'pedidos', 'copa_embed',
+        'futebol_batch_bridge', 'omascote_app', 'modo_app', 'chat_preview', 'payment_id',
+        'collection_id', 'preference_id', 'time_a', 'time_b', 'data_hora'];
+      if (appAndroid || params.get('ranking') === 'times' || ['copacolombia', 'copa-colombia'].includes(params.get('origem')) ||
+          recursosAnteriores.some(key => params.has(key))) {
+        entrada.pathname = '/app2';
+        if (appAndroid) params.set('omascote_app', '1');
+        location.replace(entrada.href);
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="/app-teste/chat.css?v=23">
   <script defer src="/app-teste/deliveries.js?v=14"></script>
-  <script defer src="/app-teste/chat.js?v=23"></script>
+  <script defer src="/app-teste/chat.js?v=24"></script>
 </head>
 <body>
   <main class="screen" aria-label="Chat de criação do O Mascote">
@@ -25,7 +43,7 @@
       </nav>
     </header>
     <section class="content" aria-label="Conversa">
-      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" src="/app.html?chat_preview=1&amp;chat_assets=23&amp;utm_source=app-teste&amp;utm_medium=teste"></iframe>
+      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="identity-credentials-get; clipboard-write" data-src="/app2.html?chat_preview=1&amp;chat_assets=24"></iframe>
       <div id="startup">
         <p id="startup-status" role="status">Preparando o chat…</p>
         <button id="startup-retry" type="button" hidden>Tentar de novo</button>

@@ -24,6 +24,7 @@
   const matchVersion = { Mascote: 'P1', Jogador: 'P2', Time: 'P3', 'Sem foto': 'P4' };
   const announcementVersion = { Contratado: 'C1', Renovado: 'C2' };
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const entry = new URLSearchParams(location.search);
 
   let nativeApp;
   let chatFrame;
@@ -31,6 +32,7 @@
   let bindChatDocument;
   let startupPoll;
   let startupDeadline;
+  let openedEntryAction = false;
   let format = 'image';
   let selectedProduct = '';
   let requestedPhotoMode = '';
@@ -150,6 +152,7 @@
         startup.hidden = true;
         productButtons.forEach(button => { button.disabled = false; });
         doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-ready'));
+        openEntryAction(doc);
       };
       const loadFailed = () => {
         if (boundChatDocument === doc) showStartupError();
@@ -300,6 +303,29 @@
     } else {
       openChat();
       nativeApp.document.getElementById('firstArtStart')?.click();
+    }
+  }
+
+  function openEntryAction(doc) {
+    if (openedEntryAction) return;
+    openedEntryAction = true;
+    if (entry.get('primeira_arte') === '1') {
+      openAction('help');
+      return;
+    }
+    if (entry.get('cadastro') === 'google' && !bonus.hidden) {
+      openAction('bonus');
+      return;
+    }
+    const product = entry.get('produto')?.trim().toLowerCase();
+    if (!product || !/^[a-z0-9_-]{1,64}$/.test(product)) return;
+    const playerProduct = product === 'proximo_jogo_jogador' || product === 'resultado_jogo_jogador';
+    const chosen = product === 'proximo_jogo_jogador' ? 'proximo_jogo' :
+      product === 'resultado_jogo_jogador' ? 'resultado' : product;
+    if (doc.defaultView.OmascoteTestCatalog?.supports(chosen)) {
+      selectProduct(chosen, playerProduct ? { photo_mode: 'Jogador' } : undefined);
+    } else {
+      location.replace('/app2' + location.search + location.hash);
     }
   }
 
@@ -482,5 +508,10 @@
   engine.addEventListener('load', checkStartup);
   // The embedded page can be ready while unrelated resources still prevent its load event.
   startStartupChecks();
+  const engineUrl = new URL(engine.dataset.src, location.origin);
+  for (const [key, value] of entry) {
+    if (['oa_j', 'fbclid', 'gclid'].includes(key) || /^utm_[a-z_]+$/.test(key)) engineUrl.searchParams.set(key, value);
+  }
+  engine.src = engineUrl.href;
   checkStartup();
 })();

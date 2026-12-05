@@ -192,13 +192,14 @@ const API_BASE = "https://api.omascote.com.br";
     "utm_creative_format",
     "utm_marketing_tactic",
     "produto",
-    "cadastro"
+    "cadastro",
+    "primeira_arte"
   ]);
   const CONTROLES_RE = /[\u0000-\u001f\u007f]/;
 
   try{
     const entrada = new URL(window.location.href);
-    const destino = new URL("/app.html", entrada.origin);
+    const destino = new URL("/app", entrada.origin);
 
     for(const [chaveOriginal, valorOriginal] of entrada.searchParams){
       const chave = String(chaveOriginal || "").toLowerCase();
@@ -210,6 +211,7 @@ const API_BASE = "https://api.omascote.com.br";
       if(!valor || valor.length > limite || CONTROLES_RE.test(valorBruto)) continue;
       if(chave === "produto" && !/^[a-z0-9_-]+$/i.test(valor)) continue;
       if(chave === "cadastro" && valor !== "google") continue;
+      if(chave === "primeira_arte" && valor !== "1") continue;
 
       destino.searchParams.set(chave, valor);
     }
@@ -221,7 +223,7 @@ const API_BASE = "https://api.omascote.com.br";
 
     window.location.replace(destino.href);
   }catch(e){
-    window.location.replace("/app.html");
+    window.location.replace("/app");
   }
 })();
 

@@ -23,6 +23,8 @@ async function proxy(req,res,url){
 function staticFile(req,res,url){
   let pathname;
   try{pathname=decodeURIComponent(url.pathname);}catch{return void(res.writeHead(400).end('Pedido inválido'));}
+  if(pathname==='/app') pathname='/app-teste/index.html';
+  if(pathname==='/app2'||pathname==='/app2.html') pathname='/app.html';
   if(pathname.endsWith('/'))pathname+='index.html';
   const file=path.resolve(root,`.${pathname}`);
   if(file!==root&&!file.startsWith(`${root}${path.sep}`))return void(res.writeHead(403).end('Acesso negado'));
@@ -42,4 +44,4 @@ http.createServer(async(req,res)=>{
     if(!['GET','HEAD'].includes(req.method))return void(res.writeHead(405).end('Método não permitido'));
     staticFile(req,res,url);
   }catch(error){res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({ok:false,error:'O atendimento local não respondeu.'}));}
-}).listen(port,'127.0.0.1',()=>console.log(`O Mascote: http://127.0.0.1:${port}/app.html?omascote_app=1&chat_preview=1`));
+}).listen(port,'127.0.0.1',()=>console.log(`O Mascote: http://127.0.0.1:${port}/app`));

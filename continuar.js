@@ -56,10 +56,11 @@ function continuarValorSeguro(chave, valorOriginal){
 }
 
 function continuarDestinoSeguro(valorOriginal = ""){
-  const destino = new URL("/app.html", location.origin);
+  const destino = new URL("/app", location.origin);
   try{
-    const candidato = new URL(valorOriginal || "/app.html", location.origin);
-    if(candidato.origin !== location.origin || candidato.pathname !== "/app.html") return destino;
+    const candidato = new URL(valorOriginal || "/app", location.origin);
+    if(candidato.origin !== location.origin || !["/app", "/app.html", "/app2", "/app2.html"].includes(candidato.pathname)) return destino;
+    if(candidato.pathname === "/app2" || candidato.pathname === "/app2.html") destino.pathname = "/app2";
 
     for(const [chaveOriginal, valorOriginalParametro] of candidato.searchParams){
       const chave = String(chaveOriginal || "").toLowerCase();
@@ -219,7 +220,7 @@ async function continuarConfirmarEResgatar(codigo, destino){
 
 async function continuarInicializar(){
   const entrada = new URL(location.href);
-  const destino = continuarDestinoSeguro(entrada.searchParams.get("next") || "/app.html");
+  const destino = continuarDestinoSeguro(entrada.searchParams.get("next") || "/app");
   const codigoFragmento = continuarLerHandoffDoFragmento();
   const codigoPendente = continuarLerHandoffPendente();
   const webview = continuarDetectarWebview();

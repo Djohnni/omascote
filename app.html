@@ -14,7 +14,11 @@
     document.head.appendChild(s);
 
     gtag("js", new Date());
-    gtag("config", "G-98RSV0WJ0J");
+    if(window.frameElement?.id === "engine"){
+      gtag("config", "G-98RSV0WJ0J", {page_location:window.parent.location.href});
+    }else{
+      gtag("config", "G-98RSV0WJ0J");
+    }
     window.OmascoteAnalyticsReady = true;
     window.dispatchEvent(new Event("omascote:analytics-ready"));
   }, {once:true});
@@ -43,7 +47,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Meu Clube FC — plataforma para clubes de futebol">
 
-  <link rel="canonical" href="https://omascote.com.br/app.html">
+  <link rel="canonical" href="https://omascote.com.br/app2">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Meu Clube FC — Plataforma para clubes de futebol">
@@ -81,7 +85,7 @@
   <link rel="stylesheet" href="/admin-orders.css?v=20261126-admin-pedidos-1">
   <script defer src="/admin-orders.js?v=20261130-campanha-1"></script>
   <link rel="stylesheet" href="/social-browser-help.css?v=20261130-vitrine-mobile-1">
-  <script defer src="/campaign-analytics.js?v=20261130-vitrine-mobile-2"></script>
+  <script defer src="/campaign-analytics.js?v=20261204-rotas"></script>
   <script defer src="/social-browser-help.js?v=20261130-campanha-1"></script>
   <link rel="stylesheet" href="/vitrine-chat.css?v=20261204-formulario">
   <link rel="stylesheet" href="/product-gallery.css?v=20261130-galerias-1">
@@ -15468,7 +15472,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
           <p>Times com perfil publico aparecem aqui por atividade no Perfil do Time, desempenho, gols e artes liberadas no Meu Clube FC.</p>
         </div>
         <div class="perfilRankingActions">
-          <a class="perfilPublicoBtn" href="/app.html">Criar perfil do meu time</a>
+          <a class="perfilPublicoBtn" href="/app2">Criar perfil do meu time</a>
           <a class="perfilPublicoBtn secondary" href="/app.html" data-criar-arte-web="ranking">Criar arte</a>
         </div>
       </header>
@@ -15539,7 +15543,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
         <div class="dividirTimesActions">
           <button class="btnGreen" id="dividirTimesEnviarVotoBtn" type="button">Enviar voto</button>
           <button class="btnGreen" id="dividirTimesLoginVoteBtn" type="button" hidden>Entrar ou criar conta</button>
-          <a class="perfilMiniBtn" href="/app.html">Abrir Meu Clube FC</a>
+          <a class="perfilMiniBtn" href="/app2">Abrir Meu Clube FC</a>
         </div>
         <div class="dividirTimesMsg" id="dividirTimesVoteMsg"></div>
         <div class="appInstallCta" id="dividirTimesAppCta" hidden>
@@ -15588,7 +15592,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
         <div class="avaliarJogadoresActions">
           <button class="btnGreen" id="avaliarJogadoresEnviarVotoBtn" type="button">Enviar avaliacao</button>
           <button class="btnGreen" id="avaliarJogadoresLoginVoteBtn" type="button" hidden>Entrar ou criar conta</button>
-          <a class="perfilMiniBtn" href="/app.html">Abrir Meu Clube FC</a>
+          <a class="perfilMiniBtn" href="/app2">Abrir Meu Clube FC</a>
         </div>
         <div class="dividirTimesMsg avaliarJogadoresMsg" id="avaliarJogadoresVoteMsg"></div>
         <div class="appInstallCta avaliarSuccessUnlock" id="avaliarJogadoresAppCta" hidden>
@@ -15607,7 +15611,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
           <div class="avaliarSuccessProfileBox">
             <span>👀 Acompanhe a evolução do time</span>
             <strong id="avaliarJogadoresPerfilNome">Perfil do time</strong>
-            <a class="btnGreen avaliarSuccessProfileBtn" id="avaliarJogadoresPerfilLink" href="/app.html" target="_blank" rel="noopener">👀 Ver Perfil do Time</a>
+            <a class="btnGreen avaliarSuccessProfileBtn" id="avaliarJogadoresPerfilLink" href="/app2" target="_blank" rel="noopener">👀 Ver Perfil do Time</a>
           </div>
 
           <div class="avaliarSuccessDivider">Artes no app</div>
@@ -15645,7 +15649,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
       <header class="perfilPublicoHeader">
         <div class="perfilPublicoBrand">Meu Clube FC · Perfil oficial do time</div>
         <div class="perfilPublicoActions">
-          <a class="perfilPublicoBtn secondary" href="/app.html?ranking=times">Ranking</a>
+          <a class="perfilPublicoBtn secondary" href="/app2?ranking=times">Ranking</a>
           <a class="perfilPublicoBtn secondary" id="perfilPublicoWhatsappBtn" href="#" target="_blank" rel="noopener">WhatsApp</a>
           <button class="perfilPublicoBtn secondary" id="perfilPublicoCopiarBtn" type="button">Copiar link</button>
           <a class="perfilPublicoBtn" href="/app.html" data-criar-arte-web="perfil-publico">Criar arte no Meu Clube FC</a>
@@ -15745,7 +15749,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
           <div class="perfilPublicoShareActions">
             <a class="perfilPublicoBtn" id="perfilPublicoShareWhatsappBtn" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a>
             <button class="perfilPublicoBtn secondary" id="perfilPublicoShareCopiarBtn" type="button">Copiar texto pronto</button>
-            <a class="perfilPublicoBtn secondary" href="/app.html">Crie o perfil do seu time tambem</a>
+            <a class="perfilPublicoBtn secondary" href="/app2">Crie o perfil do seu time tambem</a>
           </div>
           <div class="perfilPublicoBrandMark">Criado no Meu Clube FC</div>
         </div>
@@ -17596,7 +17600,7 @@ function omascoteChatLocalPreview(){
 
 function omascoteChatUrl(){
   const url = new URL(integratedChatFrame?.dataset.src || "/atendimento/index.html?integrado=1&v=forms-v6", window.location.origin);
-  const preview = new URLSearchParams(window.location.search);
+  const preview = new URL(window.location.search || "", window.location.origin).searchParams;
   const version = preview.get("chat_assets");
   if(preview.get("chat_preview") === "1" && version && /^\d{1,4}$/.test(version)){
     url.searchParams.set("preview_v", version);
@@ -18188,7 +18192,7 @@ window.addEventListener("message", async event => {
   event.source.postMessage({ type:"omascote-chat:order-result", requestId, result }, event.origin);
 });
 const MEU_CLUBE_PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=br.com.omascote.app";
-const MEU_CLUBE_APP_WEB_URL = "https://omascote.com.br/app.html";
+const MEU_CLUBE_APP_WEB_URL = "https://omascote.com.br/app2";
 const MEU_CLUBE_ARTE_APP_MSG = "Para criar artes, baixe o app Meu Clube FC na Play Store.";
 // Fluxo validado em aparelho real. A transferencia continua opcional:
 // so acontece quando a pessoa escolhe abrir no navegador externo.
@@ -18281,7 +18285,7 @@ function ia4ValorEntradaSeguro(chave, valorOriginal){
 }
 
 function ia4DestinoAppSeguro(){
-  const destino = new URL("/app.html", location.origin);
+  const destino = new URL(window.frameElement?.id === "engine" ? "/app" : "/app2", location.origin);
   try{
     const entrada = new URL(location.href);
     for(const [chaveOriginal, valorOriginal] of entrada.searchParams){
@@ -18351,18 +18355,19 @@ async function ia4CriarBrowserHandoff(destino){
 
 function ia4NavegarParaDestinoExterno(destino){
   const ambiente = ia4DetectarAmbienteNavegacao();
+  const pagina = window.frameElement?.id === "engine" ? window.top.location : location;
   if(destino.pathname === "/continuar.html"){
     // A pagina intermediaria nao resgata dentro do WebView; ela orienta a abertura externa.
-    location.href = destino.href;
+    pagina.href = destino.href;
     return;
   }
 
   if(ambiente.sistema === "android"){
-    location.href = ia4IntentChromeParaUrl(destino);
+    pagina.href = ia4IntentChromeParaUrl(destino);
     return;
   }
 
-  location.href = destino.href;
+  pagina.href = destino.href;
 }
 
 async function ia4AbrirNavegadorExternoSeguro(){
@@ -37502,7 +37507,7 @@ document.getElementById("btnSair")?.addEventListener("click", ()=>{
 
   localStorage.removeItem("omascote_token");
   limparPersistenciaPlanoSemanal();
-  window.location.href = "app.html";
+  window.location.reload();
 });
 
 btnCadastroTopoEl?.addEventListener("click", ()=>{
@@ -40864,7 +40869,7 @@ function atualizarConfirmacaoAvaliacaoPerfil(sessao = avaliarJogadoresVoteState.
   }
   if(avaliarJogadoresPerfilLink){
     avaliarJogadoresPerfilLink.textContent = textoBotao;
-    avaliarJogadoresPerfilLink.href = perfil.url || "/app.html";
+    avaliarJogadoresPerfilLink.href = perfil.url || "/app2";
     avaliarJogadoresPerfilLink.hidden = !perfil.url;
   }
 }

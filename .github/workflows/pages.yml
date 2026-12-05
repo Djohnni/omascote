@@ -29,6 +29,11 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
+      - name: Set public app routes
+        run: |
+          cp app.html app2.html
+          cp app-teste/index.html app.html
+
       - name: Upload artifact
         id: pages_artifact
         uses: actions/upload-pages-artifact@v3

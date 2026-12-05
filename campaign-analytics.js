@@ -5,6 +5,7 @@
       (typeof ia4RotaPublicaAtual === 'function' && ia4RotaPublicaAtual())) return;
 
   const currentUrl = new URL(location.href);
+  const pagePath = window.frameElement?.id === 'engine' ? window.parent.location.pathname : currentUrl.pathname;
   const environment = typeof ia4DetectarAmbienteNavegacao === 'function' ? ia4DetectarAmbienteNavegacao() : {};
   const api = document.querySelector('meta[name="omascote-api-base"]')?.content;
   const endpoint = api && new URL('/evento', api);
@@ -117,7 +118,7 @@
     if (batch.length < 72) batch.push({
       e:name, p:{...google, evento_id:randomId(), ocorrido_em_ms:Date.now(), marca_etapa:stage ? 1 : 0,
         ...(reference ? {pedido_ref:reference} : {})},
-      url:location.pathname, produto:product, sessao:visit.id
+      url:pagePath, produto:product, sessao:visit.id
     });
     if (immediate) flush(true);
     else schedule();
@@ -132,7 +133,8 @@
 
   function handoff(url) {
     const destination = new URL(url.href);
-    if (environment.navegadorInterno && destination.origin === location.origin && destination.pathname === '/app.html') {
+    if (environment.navegadorInterno && destination.origin === location.origin &&
+        ['/app', '/app.html', '/app2', '/app2.html'].includes(destination.pathname)) {
       destination.searchParams.set(handoffKey,visit.id + '.' + Date.now().toString(36));
     }
     return destination;
