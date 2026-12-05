@@ -36,9 +36,70 @@
 #googleLoginWebviewHelp :focus-visible,.socialPasswordOptions > summary:focus-visible { outline:3px solid #205eff; outline-offset:3px; }
 #authVisitanteModal .socialSignupTitle:focus { outline:none; }
 
-#authVisitanteModal.socialChatEntry .modalTop { justify-content:space-between; padding-inline:20px 12px; }
-#authVisitanteModal.socialChatEntry .modalTitle { display:block !important; color:#16482c; }
-#authVisitanteModal.socialChatEntry :is(.socialSignupTitle,.socialSignupNote,.socialSignupSignature) { display:none; }
+#authVisitanteModal.socialChatEntry .modalCard {
+  width:min(100%, 380px);
+  background:#1e3027;
+  border:1px solid #3b5b4a;
+}
+#authVisitanteModal.socialChatEntry .modalTop {
+  justify-content:space-between;
+  padding:8px 10px 4px 16px;
+  background:#1e3027;
+}
+#authVisitanteModal.socialChatEntry .modalTitle {
+  display:block !important;
+  color:#f0f9f2;
+  font-size:17px;
+  letter-spacing:normal;
+}
+#authVisitanteModal.socialChatEntry .modalClose {
+  flex:none;
+  width:44px;
+  height:44px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:#c7dfd0;
+}
+#authVisitanteModal.socialChatEntry .authVisitanteBody { padding:0 16px 16px; background:#1e3027; }
+#authVisitanteModal.socialChatEntry #googleLoginWebviewHelp,
+#authVisitanteModal.socialChatEntry #googleLoginBox .socialSignupTitle,
+#authVisitanteModal.socialChatEntry .socialSignupSignature,
+#authVisitanteModal.socialChatEntry .socialPasswordOptions[hidden],
+#authVisitanteModal.socialChatEntry .socialPasswordOptions > summary,
+#authVisitanteModal.socialChatEntry .authVisitanteMsg:empty,
+#authVisitanteModal.socialChatManual #googleLoginBox { display:none !important; }
 #authVisitanteModal.socialChatEntry #googleLoginModal { margin:4px 0 0; }
-#authVisitanteModal.socialChatEntry .socialPasswordOptions { margin-top:14px; }
-#authVisitanteModal.socialChatEntry .socialPasswordFields { padding-top:4px; }
+#authVisitanteModal.socialChatEntry .socialPasswordOptions { margin:0; padding:0; border:0; }
+#authVisitanteModal.socialChatEntry .socialPasswordFields { display:grid; gap:8px; padding:0; }
+#authVisitanteModal.socialChatEntry .socialPasswordFields > label {
+  position:absolute;
+  width:1px;
+  height:1px;
+  margin:-1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+#authVisitanteModal.socialChatEntry .socialPasswordFields > input {
+  min-height:44px;
+  margin:0;
+  padding:10px 12px;
+  border:1px solid #486d59 !important;
+  border-radius:10px;
+  background:#17271f !important;
+  color:#f0f9f2 !important;
+  font-size:16px;
+}
+#authVisitanteModal.socialChatEntry .socialPasswordFields > input::placeholder { color:#b2c6b9; opacity:1; }
+#authVisitanteModal.socialChatEntry #authCriarContaBtn {
+  min-height:44px;
+  margin-top:2px !important;
+  border:0;
+  border-radius:10px;
+  background:#a6f1bc !important;
+  color:#103322 !important;
+  box-shadow:none !important;
+}
+#authVisitanteModal.socialChatEntry .authVisitanteMsg { color:#c7dfd0; }
+#authVisitanteModal.socialChatEntry .authVisitanteMsg.err { color:#ffc2bc; }

@@ -84,9 +84,9 @@
   <script defer src="/tester-image-bonus.js?v=20261205-visitante-1"></script>
   <link rel="stylesheet" href="/admin-orders.css?v=20261126-admin-pedidos-1">
   <script defer src="/admin-orders.js?v=20261130-campanha-1"></script>
-  <link rel="stylesheet" href="/social-browser-help.css?v=20261205-entrar">
+  <link rel="stylesheet" href="/social-browser-help.css?v=20261205-cadastro44">
   <script defer src="/campaign-analytics.js?v=20261204-rotas"></script>
-  <script defer src="/social-browser-help.js?v=20261205-entrar"></script>
+  <script defer src="/social-browser-help.js?v=20261205-cadastro44"></script>
   <link rel="stylesheet" href="/vitrine-chat.css?v=20261204-formulario">
   <link rel="stylesheet" href="/product-gallery.css?v=20261130-galerias-1">
   <script defer src="/vitrine-chat.js?v=20261204-formulario"></script>
@@ -16679,7 +16679,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
   <div class="modalCard" role="dialog" aria-modal="true" aria-label="Criar conta">
     <div class="modalTop">
       <div class="modalTitle">Finalizar arte</div>
-      <button class="modalClose btnGhost" id="authVisitanteCloseBtn" type="button">×</button>
+      <button class="modalClose btnGhost" id="authVisitanteCloseBtn" type="button" aria-label="Fechar">×</button>
     </div>
 
     <div class="authVisitanteBody">
@@ -16709,7 +16709,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
       </div>
 
       <label for="authNomeTime" id="labelNomeTime" style="display:none;">Nome do time</label>
-      <input id="authNomeTime" placeholder="Ex: Los Hermanos" style="display:none;">
+      <input id="authNomeTime" placeholder="Nome do time" style="display:none;">
 
       <label for="authWhatsapp" id="labelAuthWhatsapp">Login (Gmail, nome ou WhatsApp)</label>
       <input id="authWhatsapp" inputmode="text" autocomplete="username" placeholder="WhatsApp ou nome do time">
@@ -19212,6 +19212,7 @@ function configurarLoginGoogleUi(disponivel){
   const box = document.getElementById("googleLoginBox");
   if(separador) separador.hidden = !disponivel;
   if(box) box.hidden = !disponivel;
+  window.OmascoteSignupUI?.setGoogleAvailable(disponivel && googleLoginInicializado);
 }
 
 function loginGooglePermitidoNesteAmbiente(){
@@ -31493,13 +31494,13 @@ function aplicarTextoAuthVisitante(modo){
 function abrirCadastroVisitanteModal({ entradaChat = false, pedidoPendente = false } = {}){
   authEntradaChat = entradaChat;
   const orderMessage = document.getElementById("chatOrderAuthMessage");
-  const orderText = entradaChat && (pedidoPendente ? "Entre ou crie sua conta para enviar a imagem. Seu pedido continua por aqui." :
-    omascoteChatImagemVisitantePendente() ? "Sua imagem já está em produção. Entre para ver." : "");
+  const orderText = entradaChat && !pedidoPendente && omascoteChatImagemVisitantePendente()
+    ? "Sua imagem já está em produção. Entre para ver." : "";
   if(orderMessage){
     orderMessage.textContent = orderText || "";
     orderMessage.hidden = !orderText;
   }
-  window.OmascoteSignupUI?.prepare({ chatEntry: entradaChat,
+  window.OmascoteSignupUI?.prepare({ chatEntry: entradaChat, checkout: pedidoPendente,
     primary: !authFinalizacaoAutoAposPix && !omascoteChatAuthPending && !fotoJogosTemRetomadaAuthPendente() });
   inicializarLoginGoogle();
   fluxoEscudo3dCadastro = false;
@@ -31509,7 +31510,7 @@ function abrirCadastroVisitanteModal({ entradaChat = false, pedidoPendente = fal
   aplicarTextoAuthVisitante("cadastro");
   document.getElementById("authProgressWrap")?.style.setProperty("display", "none", "important");
   document.getElementById("authProgressText")?.style.setProperty("display", "none", "important");
-  document.getElementById("authSenha")?.setAttribute("placeholder", entradaChat ? "Sua senha" : "Crie uma senha simples");
+  document.getElementById("authSenha")?.setAttribute("placeholder", entradaChat ? "Senha" : "Crie uma senha simples");
 
   ia4Track("iniciou_cadastro", {
     origem: selectedProductInput?.value || "sem_produto"
@@ -31521,7 +31522,7 @@ function abrirCadastroVisitanteModal({ entradaChat = false, pedidoPendente = fal
 
   if(entradaChat){
     document.getElementById("labelAuthWhatsapp").textContent = "Usuário, WhatsApp ou e-mail";
-    document.getElementById("authWhatsapp")?.setAttribute("placeholder", "Ex.: meu-time");
+    document.getElementById("authWhatsapp")?.setAttribute("placeholder", "Usuário, WhatsApp ou e-mail");
   }
   if(labelNomeTime) labelNomeTime.style.display = entradaChat ? "block" : "none";
   if(document.getElementById("authNomeTime")) document.getElementById("authNomeTime").style.display = entradaChat ? "block" : "none";

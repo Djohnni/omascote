@@ -474,8 +474,6 @@
     const fixedFormat = values.futebol_gallery ? (selectedVideo ? 'image_video' : 'image') :
       isCrest || isMascot ? values.delivery_mode : '';
     const [format, setFormat] = React.useState(() => document.body.dataset.testeFormat || 'image');
-    const [visitorAvailable, setVisitorAvailable] = React.useState(() => window.parent.omascoteOfertaVisitanteDisponivel?.());
-    const [, updatePrice] = React.useState(0);
     const delivery = fixedFormat || format;
     const incompatibleFormat = fixedFormat && fixedFormat !== format;
     const unavailable = delivery === 'image_video' && !props.canVideo && !selectedVideo;
@@ -493,17 +491,6 @@
       const change = () => setFormat(document.body.dataset.testeFormat || 'image');
       window.addEventListener('omascote:teste-format', change);
       return () => window.removeEventListener('omascote:teste-format', change);
-    }, []);
-    React.useEffect(() => {
-      const change = () => setVisitorAvailable(window.parent.omascoteOfertaVisitanteDisponivel?.());
-      window.parent.addEventListener('omascote:visitor-offer', change);
-      change();
-      return () => window.parent.removeEventListener('omascote:visitor-offer', change);
-    }, []);
-    React.useEffect(() => {
-      const change = () => updatePrice(value => value + 1);
-      window.parent.addEventListener('omascote:tester-bonus', change);
-      return () => window.parent.removeEventListener('omascote:tester-bonus', change);
     }, []);
     React.useEffect(() => {
       if (draft.stage !== 'collect') return;
@@ -752,14 +739,6 @@
       return gallery.money(choices.reduce((sum, choice) => sum + choice.cents, 0));
     }
 
-    const bonus = window.OmascoteTesterImageBonus;
-    const visitorOffer = !localStorage.getItem('omascote_token') && visitorAvailable === true
-      ? { granted: true, active: true, limit: 3, remaining: 3 } : undefined;
-    const imageLabel = bonus?.imagePriceLabel({
-      productId: flow, draft, deliveryMode: 'image', unitPrice: props.product.price,
-      regularLabel: window.parent.omascotePrecoArteChat('image'), summary: visitorOffer || bonus.getSummary()
-    }) || window.parent.omascotePrecoArteChat('image');
-    const price = delivery === 'image_video' ? window.parent.omascotePrecoArteChat('video') : imageLabel;
     const unavailableMessage = unavailable ? 'Este produto está disponível em Imagens.' :
       incompatibleFormat ? 'Abra o produto novamente para trocar o formato.' : '';
     const heading = contract && (values.announcement || selectedVideo)
@@ -847,7 +826,7 @@
             } }, 'Manter só o primeiro jogador')) : null,
           error || unavailableMessage ? h('p', { className: 'teste-error', role: 'alert' }, unavailableMessage || error) : null,
           h('button', { className: 'teste-send', type: 'button', disabled: !!unavailableMessage || multiplePlayers || keepFirst, onClick: send },
-            'Enviar pedido', price && !unavailableMessage ? h('span', { className: 'teste-send-price' }, ' · ' + price) : null)));
+            'Enviar pedido')));
   }
 
   mascot.Form = props => props.integrated && products.has(props.draft.flow)

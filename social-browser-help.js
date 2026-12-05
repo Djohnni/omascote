@@ -36,17 +36,36 @@
   }
   let primary = true;
   let chatEntry = false;
+  let googleReady = typeof googleLoginInicializado !== 'undefined' && googleLoginInicializado;
+  let manualInUse = false;
   let updateWebviewHelp;
+  function updateChatAccess() {
+    const showGoogle = chatEntry && googleReady && !manualInUse;
+    details.hidden = showGoogle;
+    modal.classList.toggle('socialChatManual', chatEntry && !showGoogle);
+  }
+  function setGoogleAvailable(available) {
+    googleReady = available;
+    updateChatAccess();
+  }
+  details.addEventListener('focusin', () => {
+    if (chatEntry) {
+      manualInUse = true;
+      updateChatAccess();
+    }
+  });
   function prepare(options = {}) {
     chatEntry = options.chatEntry === true;
+    manualInUse = false;
     primary = chatEntry || options.primary !== false;
     modal.classList.toggle('socialGoogleFirst', primary);
     modal.classList.toggle('socialChatEntry', chatEntry);
     details.open = chatEntry || !primary;
-    summary.textContent = chatEntry ? 'Cadastro' : 'Entrar ou cadastrar com senha';
-    modal.querySelector('.modalTitle').textContent = chatEntry ? 'Entrar' : 'Finalizar arte';
-    updateWebviewHelp?.(options.firstArt === true);
-    modal.querySelector('.modalCard')?.setAttribute('aria-label', chatEntry ? 'Entrar' :
+    const title = chatEntry ? (options.checkout ? 'Entre para enviar seu pedido' : 'Entrar') : 'Finalizar arte';
+    modal.querySelector('.modalTitle').textContent = title;
+    updateChatAccess();
+    if (!chatEntry) updateWebviewHelp?.(options.firstArt === true);
+    modal.querySelector('.modalCard')?.setAttribute('aria-label', chatEntry ? title :
       primary ? 'Cadastro com Google' : 'Entrar ou criar conta');
   }
   function focus() {
@@ -58,7 +77,7 @@
       : modal.querySelector('#googleLoginWebviewHelp .socialSignupTitle') || intro || modal.querySelector('.modalClose');
     target?.focus({ preventScroll:true });
   }
-  window.OmascoteSignupUI = Object.freeze({ prepare, focus });
+  window.OmascoteSignupUI = Object.freeze({ prepare, focus, setGoogleAvailable });
   prepare();
 
   if (environment.navegadorInterno && !ia4RotaPublicaAtual()) {
@@ -84,16 +103,8 @@
     const measuredDestination = () => window.OmascoteCampaign?.handoff(direct) || direct;
     const destination = () => ia4DestinoContinuarSeguro(measuredDestination());
     updateWebviewHelp = firstArt => {
-      if (firstArt && !chatEntry) direct.searchParams.set('primeira_arte', '1');
+      if (firstArt) direct.searchParams.set('primeira_arte', '1');
       else direct.searchParams.delete('primeira_arte');
-      if (chatEntry) {
-        direct.searchParams.delete('cadastro');
-        direct.searchParams.set('entrar', '1');
-      } else {
-        direct.searchParams.delete('entrar');
-        direct.searchParams.set('cadastro', 'google');
-      }
-      link.textContent = chatEntry ? 'Entrar com o Google' : 'Entre com o Google';
       modalNote.firstElementChild.textContent = firstArt ? 'Clique no som para ouvir' : explanation;
       const external = destination();
       link.href = environment.sistema === 'android' ? ia4IntentChromeParaUrl(external) : external.href;
