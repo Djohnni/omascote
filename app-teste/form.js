@@ -7,12 +7,12 @@
   if (!document.body.classList.contains('teste-chat') || !mascot?.Form || !guided || mascot.testFormInstalled) return;
   const OriginalForm = mascot.Form;
   const originalHideDelivery = mascot.hideDelivery;
-  let mascotDelivery = null;
-  function hasMascotDelivery(delivery) {
-    return !!(mascotDelivery && delivery && !delivery.batch && delivery.drafts.length === 1 &&
-      delivery.drafts[0].id === mascotDelivery.id);
+  let requestedDelivery = null;
+  function hasRequestedDelivery(delivery) {
+    return !!(requestedDelivery && delivery && !delivery.batch && delivery.drafts.length === 1 &&
+      delivery.drafts[0].id === requestedDelivery.id);
   }
-  mascot.hideDelivery = delivery => hasMascotDelivery(delivery) || originalHideDelivery(delivery);
+  mascot.hideDelivery = delivery => hasRequestedDelivery(delivery) || originalHideDelivery(delivery);
   const nativeFetch = window.fetch.bind(window);
   const campaign = window.parent.OmascoteCampaign;
   const greetings = /^(?:(?:oi+|ola+|opa|e ai)(?: (?:bom dia|boa tarde|boa noite))?|bom dia|boa tarde|boa noite)(?: (?:tudo bem|tudo bom|como vai|beleza))?$/;
@@ -523,13 +523,13 @@
       }
     }, [keepFirst, playerPhotos.length]);
     React.useEffect(() => {
-      if (!hasMascotDelivery(props.pendingDelivery) || mascotDelivery.id !== draft.id) return;
-      const choice = mascotDelivery.mode;
-      mascotDelivery = null;
+      if (!hasRequestedDelivery(props.pendingDelivery) || requestedDelivery.id !== draft.id) return;
+      const choice = requestedDelivery.mode;
+      requestedDelivery = null;
       void props.confirmDelivery(choice);
     }, [props.pendingDelivery]);
     React.useEffect(() => () => {
-      if (mascotDelivery?.id === draft.id) mascotDelivery = null;
+      if (requestedDelivery?.id === draft.id) requestedDelivery = null;
     }, [draft.id]);
     React.useEffect(() => {
       campaign?.track('formulario', { produto:flow, formato:delivery }, { once:'formulario:' + draft.id });
@@ -852,7 +852,9 @@
         if (values.futebol_scene) props.changeField('futebol_scene', '');
       }
       window.OmascoteTesterImageBonus?.recordReviewed(orderDraft, delivery);
-      if (isMascot) mascotDelivery = { id: draft.id, mode: delivery };
+      if (!isCrest && !values.futebol_gallery && (isMascot || delivery === 'image')) {
+        requestedDelivery = { id: draft.id, mode: delivery };
+      }
       void props.submit();
     }
 
