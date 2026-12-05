@@ -422,6 +422,19 @@ body.teste-chat .teste-field-add {
   font-size: 12px;
 }
 body.teste-chat .teste-heading { margin: 0 0 9px; font-size: 14px; }
+body.teste-chat .teste-photo-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+body.teste-chat .teste-photo-options button {
+  min-height: 40px;
+  padding: 4px 2px;
+  border-radius: 8px;
+  background: #192c22;
+  color: var(--teste-ink);
+  font-size: 12px;
+  line-height: 1.15;
+  cursor: pointer;
+}
+body.teste-chat .teste-photo-options button[aria-pressed="true"] { background: var(--teste-green); color: #103322; font-weight: 650; }
+body.teste-chat .teste-photo-options button:focus-visible { outline: 2px solid var(--teste-green); outline-offset: 2px; }
 body.teste-chat .teste-attachments { display: flex; flex-wrap: wrap; gap: 6px; }
 body.teste-chat .teste-attachment { display: inline-flex; max-width: 100%; gap: 0; }
 body.teste-chat .teste-attachment .upload-button {

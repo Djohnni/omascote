@@ -131,6 +131,10 @@
       for (const row of rows) {
         const opt = element('option',row.title); opt.value=row.code; select.append(opt);
       }
+      if (document.body.classList.contains('teste-chat') && ['proximo_jogo','resultado'].includes(product)) {
+        const defaultVersion = rows.find(row => row.kind === 'bare');
+        if (defaultVersion) select.value = defaultVersion.code;
+      }
     }
     const cards = element('div'); cards.className='escudoExamples__grid'; box.append(cards);
     const draw = () => {

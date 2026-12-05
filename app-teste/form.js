@@ -98,7 +98,6 @@
     imageMode,
     values(product, seed) {
       const fields = { ...seed };
-      if ((product === 'proximo_jogo' || product === 'resultado') && !fields.photo_mode) fields.photo_mode = 'Sem foto';
       if (imageMode()) {
         fields.delivery_mode = 'image';
         if (product === 'escudo3d') fields.video_model = '';
@@ -343,6 +342,9 @@
     'Não tenho mascote': { name: 'Com mascote' },
     'Sem foto': { name: 'Só escudos' }
   };
+  const matchPhotoChoices = [['Mascote', 'Mascote'], ['Jogador', 'Jogador'], ['Time', 'Time'], ['Sem foto', 'Só escudos']];
+  const matchPhotoAliases = { Atleta: 'Jogador', Equipe: 'Time', 'Não tenho mascote': 'Mascote' };
+  const individualPhotoModes = { Jogador: 'Atleta', Time: 'Equipe' };
   const uploadLabels = {
     home_crest: 'Escudo A', away_crest: 'Escudo B', team_crest: 'Escudo do time',
     opponent_crest: 'Escudo adversário', player_photos: 'Foto do jogador', uniform_image: 'Uniforme',
@@ -450,6 +452,7 @@
     const { flow, values, files } = draft;
     const isMatch = flow === 'proximo_jogo';
     const isResult = flow === 'resultado';
+    const offersMatchPhoto = isMatch || isResult;
     const contract = flow === 'contratacao';
     const singlePlayer = contract || flow === 'jogador_escudo';
     const isMascot = flow === 'mascote_uniforme';
@@ -457,7 +460,9 @@
     const isLineup = flow === 'escalacao';
     const isSponsor = flow === 'patrocinador';
     const sportContext = window.parent.omascoteChatSportContext(values);
-    const selectedMatch = matchOptions[values.photo_mode] || matchOptions['Sem foto'];
+    const photoMode = matchOptions[values.photo_mode] ? values.photo_mode : 'Sem foto';
+    const selectedMatch = matchOptions[photoMode];
+    const activePhotoChoice = matchPhotoAliases[photoMode] || photoMode;
     const needsMascotDescription = values.photo_mode === 'Não tenho mascote';
     const player = readPlayer(values, contract);
     const rows = singlePlayer ? playerLines(values.players) : [];
@@ -564,6 +569,14 @@
       return { node, icon, input, removals };
     }
 
+    function chooseMatchPhoto(choice) {
+      const mode = (sportContext.individual && individualPhotoModes[choice]) || choice;
+      if (mode === photoMode) return;
+      uploadParts(photoField || { key: 'match_photo', type: 'images', maxFiles: 1 }).removals[0]?.props.onClick();
+      update('photo_mode', mode);
+      if (values.futebol_scene) update('futebol_scene', '');
+    }
+
     function attachment(field) {
       const label = uploadLabels[field.key] || field.label;
       const { node, icon: imageIcon, input, removals } = uploadParts({
@@ -660,14 +673,14 @@
       options.map(([key, name]) => h('option', { value: key, key }, name)));
     }
 
-    const uploadFields = fields.filter(field => field.type === 'images' &&
+    const uploadFields = fields.filter(field => field.type === 'images' && (!offersMatchPhoto || field.key !== 'match_photo') &&
       (!isMatch || ['home_crest', 'away_crest'].includes(field.key)));
     const reference = contract ? uploadFields.find(field => field.key === 'reference_layout') : null;
     const uploadItems = [
       ...uploadOrder.map(key => uploadFields.find(field => field.key === key)).filter(Boolean),
       ...uploadFields.filter(field => !uploadOrder.includes(field.key) && field !== reference)
     ];
-    if ((isMatch || isResult) && photoField) uploadItems.push(photoField);
+    if (offersMatchPhoto && photoField) uploadItems.push(photoField);
 
     const details = [];
     const optional = [];
@@ -728,19 +741,6 @@
           updatePlayer({ jersey: event.target.checked });
         } }), 'Camiseta personalizada'));
       if (reference) optional.push(attachment(reference));
-    }
-    if (isResult) {
-      const mode = byKey('photo_mode');
-      if (!selectedVideo && mode?.options) {
-        const labels = { 'Sem foto': 'Foto opcional', Jogador: 'Foto do jogador', Time: 'Foto do time',
-          Atleta: 'Foto do atleta', Equipe: 'Foto da equipe', Mascote: 'Imagem do mascote',
-          'Não tenho mascote': 'Descrever um mascote' };
-        optional.push(select('photo_mode', 'Foto opcional', values.photo_mode || 'Sem foto',
-          mode.options.map(key => [key, labels[key] || key]), next => {
-            uploadParts(photoField).removals[0]?.props.onClick();
-            update('photo_mode', next);
-          }));
-      }
     }
     const sport = byKey('sport');
     if (!isMatch && sport?.options) optional.push(select('sport', 'Esporte', values.sport,
@@ -812,12 +812,14 @@
 
     return h('section', { className: 'lab-form teste-form', ref: container, 'data-teste-product': flow,
       'aria-label': 'Informações para ' + props.product.name },
-      h('p', { className: 'teste-heading' },
-        isMatch ? ['Próximo jogo · ', h('span', { key: 'variant' }, selectedMatch.name)] : heading),
+      h('p', { className: 'teste-heading' }, heading),
       h('span', { className: 'sr-only', 'aria-live': 'polite' }, props.saveStatus),
       draft.stage !== 'collect'
         ? h('p', { className: 'lab-submit-status', role: 'status' }, 'Enviando pedido…')
         : h('fieldset', { className: 'teste-fields', disabled: props.busy },
+          offersMatchPhoto ? h('div', { className: 'teste-photo-options', role: 'group', 'aria-label': 'Foto da arte' },
+            matchPhotoChoices.map(([mode, label]) => h('button', { type: 'button', key: mode,
+              'aria-pressed': activePhotoChoice === mode, onClick: () => chooseMatchPhoto(mode) }, label))) : null,
           uploadItems.length ? h('div', { className: 'teste-attachments' }, uploadItems.map(attachment)) : null,
           ...details,
           optional.length ? h('details', { className: 'teste-optional' },

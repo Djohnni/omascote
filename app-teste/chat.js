@@ -7,13 +7,11 @@
   const startupStatus = document.getElementById('startup-status');
   const startupRetry = document.getElementById('startup-retry');
   const back = document.getElementById('back');
-  const variants = document.getElementById('versions');
   const modelOptions = document.getElementById('model-options');
   const modelTitle = document.getElementById('model-options-title');
   const modelList = document.getElementById('model-options-list');
   const notice = document.getElementById('notice');
   const productButtons = [...document.querySelectorAll('[data-product]')];
-  const nextMatch = document.querySelector('[data-product="proximo_jogo"]');
   const bonus = document.querySelector('[data-action="bonus"]');
   const creditButtons = document.querySelector('.credit-buttons');
   const imageCredit = creditButtons.querySelector('[data-credit="image"]');
@@ -139,8 +137,8 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=39');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=39');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=40');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=40');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
@@ -170,28 +168,18 @@
     doc.defaultView.dispatchEvent(new doc.defaultView.Event('omascote:teste-format'));
   }
 
-  function showVersions(open) {
-    if (open) closeModelOptions(true);
-    variants.hidden = !open;
-    engine.inert = open || !modelOptions.hidden;
-    syncComposerVisibility();
-    nextMatch.setAttribute('aria-expanded', String(open));
-    if (open) variants.querySelector('[data-close-versions]').focus();
-  }
-
   function closeModelOptions(cancel = false) {
     const onCancel = cancelModelSelection;
     cancelModelSelection = undefined;
     modelOptions.hidden = true;
     modelList.replaceChildren();
-    engine.inert = !variants.hidden;
+    engine.inert = !creditPanel.hidden;
     syncComposerVisibility();
     if (cancel) onCancel?.();
   }
 
   function chooseModel(title, choices, select, onCancel) {
     if (!choices.length) return false;
-    showVersions(false);
     closeModelOptions(true);
     cancelModelSelection = onCancel;
     modelTitle.textContent = title;
@@ -320,7 +308,7 @@
     if (creditPanel.hidden) return;
     creditPanel.hidden = true;
     creditPanelToggle.setAttribute('aria-expanded', 'false');
-    engine.inert = !variants.hidden || !modelOptions.hidden;
+    engine.inert = !modelOptions.hidden;
     syncComposerVisibility();
   }
 
@@ -411,7 +399,6 @@
     const view = chatFrame?.contentWindow;
     if (!nativeApp || !view) return showNotice('Aguarde o chat carregar.');
     closeModelOptions(true);
-    showVersions(false);
     openChat();
     const event = new view.CustomEvent('omascote:teste-open-list-product', {
       detail: { product, seed }, cancelable: true
@@ -422,7 +409,6 @@
   function openAction(action) {
     closeCreditPanel();
     closeModelOptions(true);
-    showVersions(false);
     if (!nativeApp) return showNotice('Aguarde o chat carregar.');
     showNotice();
     if (action === 'login' && (!hasAccountSession() || visitorHasAccess() ||
@@ -493,7 +479,7 @@
     chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=39');
+    install(doc, 'theme', '/app-teste/engine.css?v=40');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);
@@ -543,7 +529,7 @@
       });
       chatFrame.contentWindow.addEventListener('omascote:teste-product-opened', event => {
         const { product, values } = event.detail;
-        requestedPhotoMode = format === 'image_video' && product === 'proximo_jogo' ? values.photo_mode : '';
+        requestedPhotoMode = format === 'image_video' && product === 'proximo_jogo' ? values.photo_mode || '' : '';
         requestedAnnouncement = format === 'image_video' && product === 'contratacao' ? values.announcement || '' : '';
         selectedProduct = product;
         productButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.product === product)));
@@ -587,11 +573,7 @@
     });
   });
   productButtons.forEach(button => {
-    button.addEventListener('click', () => {
-      closeCreditPanel();
-      if (button === nextMatch) showVersions(variants.hidden);
-      else selectProduct(button.dataset.product);
-    });
+    button.addEventListener('click', () => selectProduct(button.dataset.product));
   });
   creditPackTabs.forEach(tab => tab.addEventListener('click', () => {
     if (!buyingCreditPack) void showCreditPacks(tab.dataset.creditPackKind);
@@ -602,16 +584,6 @@
   });
   creditPanel.addEventListener('keydown', event => {
     if (event.key === 'Escape') creditPanel.querySelector('[data-close-credit-panel]').click();
-  });
-  document.querySelectorAll('[data-match-style]').forEach(button => {
-    button.addEventListener('click', () => selectProduct('proximo_jogo', { photo_mode: button.dataset.matchStyle }));
-  });
-  document.querySelector('[data-close-versions]').addEventListener('click', () => {
-    showVersions(false);
-    (productButtons.find(button => button.dataset.product === selectedProduct) || nextMatch).focus();
-  });
-  variants.addEventListener('keydown', event => {
-    if (event.key === 'Escape') variants.querySelector('[data-close-versions]').click();
   });
   document.querySelector('[data-close-models]').addEventListener('click', () => {
     closeModelOptions(true);
