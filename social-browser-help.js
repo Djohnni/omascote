@@ -36,34 +36,19 @@
   }
   let primary = true;
   let chatEntry = false;
-  let googleReady = typeof googleLoginInicializado !== 'undefined' && googleLoginInicializado;
-  let manualInUse = false;
   let updateWebviewHelp;
-  function updateChatAccess() {
-    const showGoogle = chatEntry && googleReady && !manualInUse;
-    details.hidden = showGoogle;
-    modal.classList.toggle('socialChatManual', chatEntry && !showGoogle);
-  }
   function setGoogleAvailable(available) {
-    googleReady = available;
-    updateChatAccess();
+    modal.classList.toggle('socialGoogleReady', available);
   }
-  details.addEventListener('focusin', () => {
-    if (chatEntry) {
-      manualInUse = true;
-      updateChatAccess();
-    }
-  });
+  setGoogleAvailable(typeof googleLoginInicializado !== 'undefined' && googleLoginInicializado);
   function prepare(options = {}) {
     chatEntry = options.chatEntry === true;
-    manualInUse = false;
     primary = chatEntry || options.primary !== false;
     modal.classList.toggle('socialGoogleFirst', primary);
     modal.classList.toggle('socialChatEntry', chatEntry);
     details.open = chatEntry || !primary;
     const title = chatEntry ? (options.checkout ? 'Entre para enviar seu pedido' : 'Entrar') : 'Finalizar arte';
     modal.querySelector('.modalTitle').textContent = title;
-    updateChatAccess();
     if (!chatEntry) updateWebviewHelp?.(options.firstArt === true);
     modal.querySelector('.modalCard')?.setAttribute('aria-label', chatEntry ? title :
       primary ? 'Cadastro com Google' : 'Entrar ou criar conta');

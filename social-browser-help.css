@@ -66,11 +66,10 @@
 #authVisitanteModal.socialChatEntry #googleLoginWebviewHelp,
 #authVisitanteModal.socialChatEntry #googleLoginBox .socialSignupTitle,
 #authVisitanteModal.socialChatEntry .socialSignupSignature,
-#authVisitanteModal.socialChatEntry .socialPasswordOptions[hidden],
 #authVisitanteModal.socialChatEntry .socialPasswordOptions > summary,
 #authVisitanteModal.socialChatEntry .authVisitanteMsg:empty,
-#authVisitanteModal.socialChatManual #googleLoginBox { display:none !important; }
-#authVisitanteModal.socialChatEntry #googleLoginModal { margin:4px 0 0; }
+#authVisitanteModal.socialChatEntry:not(.socialGoogleReady) #googleLoginBox { display:none !important; }
+#authVisitanteModal.socialChatEntry #googleLoginModal { margin:4px 0 10px; }
 #authVisitanteModal.socialChatEntry .socialPasswordOptions { margin:0; padding:0; border:0; }
 #authVisitanteModal.socialChatEntry .socialPasswordFields { display:grid; gap:8px; padding:0; }
 #authVisitanteModal.socialChatEntry .socialPasswordFields > label {
