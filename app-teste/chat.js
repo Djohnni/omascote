@@ -136,8 +136,8 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=30');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=26');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=31');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=31');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
@@ -193,6 +193,7 @@
     cancelModelSelection = onCancel;
     modelTitle.textContent = title;
     choices.forEach(choice => {
+      const card = document.createElement('article');
       const button = document.createElement('button');
       const name = document.createElement('span');
       const price = document.createElement('strong');
@@ -208,7 +209,21 @@
         closeModelOptions();
         showNotice();
       });
-      modelList.append(button);
+      card.append(button);
+      if (choice.video) {
+        const preview = document.createElement('video');
+        preview.controls = true;
+        preview.playsInline = true;
+        preview.preload = 'none';
+        preview.poster = choice.poster || '';
+        preview.src = choice.video;
+        preview.setAttribute('aria-label', 'Exemplo em vídeo · ' + choice.name);
+        preview.addEventListener('play', () => {
+          modelList.querySelectorAll('video').forEach(video => { if (video !== preview) video.pause(); });
+        });
+        card.prepend(preview);
+      }
+      modelList.append(card);
     });
     engine.inert = true;
     syncComposerVisibility();
@@ -239,7 +254,7 @@
         ...mascotExamples,
         open(receive, settings) {
           const choices = mascotExamples.options.filter(item => item.orderEnabled).map(item => ({
-            id: item.id, name: item.name, price: money.format(item.price)
+            id: item.id, name: item.name, price: money.format(item.price), video: item.videoSrc, poster: item.posterSrc
           }));
           return open('mascote_uniforme', 'Mascote · Imagem + vídeo', choices, receive, settings?.onCancel);
         },
@@ -255,10 +270,12 @@
           const choices = [...app.document.querySelectorAll('#escudo3dExamples [data-delivery-choice]')]
             .filter(button => button.dataset.deliveryChoice !== 'image').map(button => {
               const card = button.closest('article');
+              const preview = card.querySelector('video');
               return {
                 id: button.dataset.deliveryChoice,
                 name: 'Vídeo de ' + card.querySelector('h3').textContent.trim(),
-                price: card.querySelector('.escudoExamples__price').textContent.trim()
+                price: card.querySelector('.escudoExamples__price').textContent.trim(),
+                video: preview?.dataset.src, poster: preview?.dataset.poster
               };
             });
           return open('escudo3d', 'Escudo 3D · Imagem + vídeo', choices, receive);
@@ -408,7 +425,7 @@
     chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=30');
+    install(doc, 'theme', '/app-teste/engine.css?v=31');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);

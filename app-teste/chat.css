@@ -112,6 +112,9 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 }
 .versions-title button { width: 44px; padding: 0; justify-content: center; background: transparent; }
 #model-options-list { display: grid; gap: 5px; }
+#model-options { align-content: start; }
+#model-options-list article { display: grid; gap: 5px; padding: 6px; border-radius: 10px; background: var(--panel); }
+#model-options-list video { width: 100%; height: min(30dvh, 210px); min-height: 105px; border-radius: 8px; background: #0f1915; object-fit: contain; }
 #model-options-list button { gap: 8px; min-width: 0; }
 #model-options-list button strong { color: var(--green); white-space: nowrap; font-size: 12px; }
 @media (prefers-reduced-motion: no-preference) {

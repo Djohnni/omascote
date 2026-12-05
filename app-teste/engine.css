@@ -48,7 +48,7 @@ body.teste-engine:not(.teste-native) :is(#escudo3dExamples, #futebolVideoExample
   background: #0f1915;
   color: #eef6f2;
 }
-body.teste-engine :is(#escudo3dExamples, #futebolVideoExamples, #mascotVideoExamples)
+body.teste-engine:not([data-teste-format="image_video"]) :is(#escudo3dExamples, #futebolVideoExamples, #mascotVideoExamples)
   :is(img, video, .escudoExamples__media, .escudoExamples__error, .escudoExamples__play,
       .mascotExamples__media, .mascotExamples__placeholder, .mascotExamples__play, .mascotExamples__image-hint) {
   display: none !important;
@@ -169,7 +169,7 @@ body.teste-chat .teste-welcome .teste-welcome-toggle {
   white-space: nowrap;
 }
 body.teste-chat .teste-welcome-example { margin: 4px 0 8px; font-size: 13px; }
-body.teste-chat .teste-welcome-example img {
+body.teste-chat .teste-welcome-example :is(img, video) {
   display: block;
   max-width: 100%;
   max-height: 240px;

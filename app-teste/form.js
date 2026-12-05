@@ -27,16 +27,17 @@
     '(?: (?:(?:para|pra) (?:o meu|meu|o|um) |(?:pro|do) (?:meu )?)(?:time|clube|jogador))?$');
   const imageOptions = new RegExp('^quais (?:sao (?:as |os )?)?(?:(?:tipos|opcoes) de )?' + imageKind +
     '(?: (?:voces? )?(?:tem|faz|fazem|oferece|oferecem)| (?:disponiveis|que (?:tem|voces fazem)))?$');
-  const galleryImage = code => `/atendimento/exemplos-futebol/${code}.jpg?v=futebol-gallery-38-1`;
+  const galleryMedia = file => `/atendimento/exemplos-futebol/${file}?v=futebol-gallery-38-1`;
+  const galleryExample = (name, code) => ({ name, example: galleryMedia(`${code}.jpg`), video: galleryMedia(`${code}-A.mp4`), poster: galleryMedia(`${code}-A.jpg`) });
   const products = new Map([
     ['mascote_uniforme', { name: 'Mascote do Time', example: '/media/vitrine/mascote-lobos-da-serra.webp' }],
-    ['jogador_escudo', { name: 'Jogador + Escudo', example: galleryImage('J1') }],
-    ['proximo_jogo', { name: 'Próximo Jogo', example: galleryImage('P1') }],
-    ['resultado', { name: 'Resultado do Jogo', example: galleryImage('R1') }],
+    ['jogador_escudo', galleryExample('Jogador + Escudo', 'J1')],
+    ['proximo_jogo', galleryExample('Próximo Jogo', 'P1')],
+    ['resultado', galleryExample('Resultado do Jogo', 'R1')],
     ['escudo3d', { name: 'Escudo 3D', example: '/media/escudo3d/capa-10s-20261001.webp' }],
-    ['contratacao', { name: 'Contratação ou Renovação', example: galleryImage('C1') }],
-    ['escalacao', { name: 'Escalação', example: galleryImage('E1') }],
-    ['patrocinador', { name: 'Patrocinadores', example: galleryImage('S1') }]
+    ['contratacao', galleryExample('Contratação ou Renovação', 'C1')],
+    ['escalacao', galleryExample('Escalação', 'E1')],
+    ['patrocinador', galleryExample('Patrocinadores', 'S1')]
   ]);
   const productOrder = [...products.keys()];
   const catalogQuestion = 'Qual destas imagens você quer criar?';
@@ -143,7 +144,7 @@
     choices.hidden = true;
     let closeExample;
 
-    for (const [product, { name, example }] of products) {
+    for (const [product, { name, example, video, poster }] of products) {
       const item = document.createElement('li');
       const row = document.createElement('div');
       row.className = 'teste-welcome-row';
@@ -173,22 +174,40 @@
         closeExample = undefined;
         if (!open) return;
         expand(true);
-        closeExample = () => expand(false);
-        if (panel.querySelector('img')) {
-          revealInConversation(panel);
-          return;
+        closeExample = () => {
+          panel.querySelector('video')?.pause();
+          expand(false);
+        };
+        let media;
+        if (!imageMode()) {
+          const mascot = product === 'mascote_uniforme' ? window.parent.OmascoteMascotExamples?.options[0] : null;
+          const crest = product === 'escudo3d' ? window.parent.document.querySelector('#escudo3dExamples [data-delivery-choice="omni"]')?.closest('article')?.querySelector('video') : null;
+          const source = mascot?.videoSrc || crest?.dataset.src || video;
+          if (!source) {
+            panel.textContent = 'Exemplo em vídeo indisponível.';
+            return;
+          }
+          media = document.createElement('video');
+          media.controls = true;
+          media.playsInline = true;
+          media.preload = 'none';
+          media.poster = mascot?.posterSrc || crest?.dataset.poster || poster || '';
+          media.setAttribute('aria-label', `Exemplo em vídeo de ${name}`);
+          media.src = source;
+        } else {
+          media = document.createElement('img');
+          media.alt = `Exemplo de ${name}`;
+          media.decoding = 'async';
+          media.addEventListener('load', () => {
+            if (!panel.hidden) revealInConversation(panel);
+          }, { once: true });
+          media.src = example;
         }
-        const image = document.createElement('img');
-        image.alt = `Exemplo de ${name}`;
-        image.decoding = 'async';
-        image.addEventListener('load', () => {
-          if (!panel.hidden) revealInConversation(panel);
-        }, { once: true });
-        image.addEventListener('error', () => {
+        media.addEventListener('error', () => {
           panel.textContent = 'Não foi possível carregar o exemplo.';
         }, { once: true });
-        panel.replaceChildren(image);
-        image.src = example;
+        panel.replaceChildren(media);
+        revealInConversation(panel);
       });
       row.append(select, toggle);
       item.append(row, panel);
@@ -196,6 +215,13 @@
     }
     return choices;
   }
+
+  let exampleImageMode = imageMode();
+  window.addEventListener('omascote:teste-format', () => {
+    if (exampleImageMode === imageMode()) return;
+    exampleImageMode = imageMode();
+    document.querySelector('.teste-welcome-toggle[aria-expanded="true"]')?.click();
+  });
 
   function showWelcome() {
     const welcome = document.querySelector('.lab-scroll .lab-welcome');
