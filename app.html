@@ -18054,8 +18054,10 @@ function omascoteChatAwaitRegistration(prepared, authContext){
 async function omascoteChatSubmitPreparedOrders(prepared, authContext){
   if(!prepared.length) throw new Error("Nenhum pedido foi preparado.");
   const chatCheckout = document.body.classList.contains("teste-engine");
+  const appCheckout = chatCheckout && ia4EstaEmModoApp();
+  if(appCheckout) await omascotePrepararAcessoApp();
   const imageCheckout = chatCheckout && prepared.every(item => modoProgressoPedido(item.order?.fields || item.values) !== "image_video");
-  const visitorCheckout = imageCheckout && (!token || ia4ContaAutoPendente());
+  const visitorCheckout = imageCheckout && !appCheckout && (!token || ia4ContaAutoPendente());
   if(visitorCheckout){
     if(authContext?.afterRegistration) throw new Error("Sua sessão mudou. Entre novamente para enviar o pedido.");
     let allowance;
@@ -18106,14 +18108,16 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
     appendOrderClientRequest(fd, requestId);
     const endpoint = item.special === "escudo3d" ? "/pedidos" : schema?.endpoint;
     if(!endpoint) throw new Error("Este produto ainda não está pronto para o motor.");
-    const response = await fetch(`${API_BASE}${endpoint}`, { method:"POST", headers:buildOrderCreationHeaders(requestId), body:fd });
-    const out = await ia4LerJsonSeguro(response);
+    const send = () => fetch(`${API_BASE}${endpoint}`, {
+      method:"POST", headers:{ ...buildOrderCreationHeaders(requestId), ...ia4AppModeHeaders() }, body:fd
+    });
+    const { response, data:out } = await omascoteRequisicaoComAcessoApp(send);
     const authMsg = ia4TratarAuthInvalida(response, out);
     if(authMsg) throw new Error(authMsg);
     if(!response.ok || !out?.ok) {
       const mustEnter = out?.code === "VISITOR_LOGIN_REQUIRED" || out?.code === "VISITOR_BROWSER_CLAIMED" ||
         (visitorCheckout && out?.code === "IMAGE_BONUS_UNAVAILABLE");
-      if(chatCheckout && !authContext?.afterRegistration && mustEnter){
+      if(chatCheckout && !appCheckout && !authContext?.afterRegistration && mustEnter){
         const continued = await omascoteChatAwaitRegistration(prepared.slice(index), authContext);
         if(!results.length) return continued;
         return {
@@ -27964,7 +27968,7 @@ function processarPedidosPagosParaProducao(pedidos){
   if(liberados.length){
     atualizarTopoProducao(liberados.map(({ pedido }) => pedido));
     mostrarAvisoPedido();
-    if(ia4ContaAutoPendente()) setTimeout(abrirFinalizacaoContaAutoAposPix, 300);
+    if(ia4ContaAutoPendente() && !ia4EstaEmModoApp()) setTimeout(abrirFinalizacaoContaAutoAposPix, 300);
   }
 }
 
@@ -30018,6 +30022,10 @@ async function refreshMe(){
     if(sessionToken !== token) return { ok:false, sessaoAlterada:true };
 
     if(ia4TratarAuthInvalida(r, data)){
+      if(omascoteDeveRestaurarAcessoApp()) {
+        void omascotePrepararAcessoApp().catch(()=>{});
+        return { ok:false, auth:true, status:r.status };
+      }
       if(statusEl) statusEl.textContent = "Sessão expirada. Entre novamente.";
       return { ok:false, auth:true, status:r.status };
     }
@@ -30037,6 +30045,7 @@ async function refreshMe(){
     }
 
     if(data.conta_auto_pendente !== true && data.tester_image_bonus?.granted !== true &&
+        !(ia4EstaEmModoApp() && localStorage.getItem(OMASCOTE_APP_VISITOR_KEY) === "1") &&
         new URLSearchParams(location.search).get("chat_preview") === "1"){
       const allowance = await omascoteBonusDaConta(sessionToken);
       if(sessionToken !== token) return { ok:false, sessaoAlterada:true };
@@ -31203,6 +31212,31 @@ function ia4GetDeviceIdAuto(){
 let omascoteVisitorAccess;
 let omascoteVisitorOffer = null;
 let omascoteVisitorOfferRequest;
+let omascoteAppVisitorToken;
+const OMASCOTE_APP_VISITOR_KEY = "omascote_app_visitor_session";
+
+function omascoteDeveRestaurarAcessoApp(){
+  return ia4EstaEmModoApp() && (ia4ContaAutoPendente() ||
+    (!token && localStorage.getItem(OMASCOTE_APP_VISITOR_KEY) === "1"));
+}
+
+async function omascotePrepararAcessoApp(){
+  if(!token || ia4ContaAutoPendente()) await omascotePrepararArtesVisitante();
+}
+
+async function omascoteRequisicaoComAcessoApp(send){
+  const credential = token;
+  const restore = omascoteDeveRestaurarAcessoApp();
+  let response = await send();
+  let data = await ia4LerJsonSeguro(response);
+  if(restore && ia4EhErroAuth(response, data) && (!token || token === credential)){
+    if(token === credential) ia4LimparSessaoInvalida(data);
+    await omascotePrepararAcessoApp();
+    response = await send();
+    data = await ia4LerJsonSeguro(response);
+  }
+  return { response, data };
+}
 
 function omascoteOfertaVisitanteDisponivel(){
   return omascoteVisitorOffer;
@@ -31275,7 +31309,9 @@ function omascoteCarregarCatalogoArtes(){
 }
 
 async function omascoteComprarPacoteArte(pacote){
-  if(!token || ia4ContaAutoPendente()){
+  const appCheckout = ia4EstaEmModoApp();
+  if(appCheckout) await omascotePrepararAcessoApp();
+  if(!token || (!appCheckout && ia4ContaAutoPendente())){
     const error = new Error("Entre para guardar os créditos na sua conta.");
     error.code = "ART_CREDIT_ACCOUNT_REQUIRED";
     throw error;
@@ -31283,14 +31319,16 @@ async function omascoteComprarPacoteArte(pacote){
   const storageKey = "omascote_art_pix_" + pacote;
   const requestId = sessionStorage.getItem(storageKey) || crypto.randomUUID();
   sessionStorage.setItem(storageKey, requestId);
-  const credential = token;
-  const r = await fetch(`${API_BASE}/creditos-artes/pix`, {
-    method:"POST",
-    headers:{"Authorization":"Bearer " + credential, "Content-Type":"application/json"},
-    body:JSON.stringify({pacote, request_id:requestId}),
-    signal:AbortSignal.timeout(25000)
+  let credential;
+  const { response:r, data } = await omascoteRequisicaoComAcessoApp(() => {
+    credential = token;
+    return fetch(`${API_BASE}/creditos-artes/pix`, {
+      method:"POST",
+      headers:{"Authorization":"Bearer " + credential, "Content-Type":"application/json", ...ia4AppModeHeaders()},
+      body:JSON.stringify({pacote, request_id:requestId}),
+      signal:AbortSignal.timeout(25000)
+    });
   });
-  const data = await ia4LerJsonSeguro(r);
   if(credential !== token) throw new Error("A conta mudou. Escolha o pacote novamente.");
   if(!r.ok || !data.ok){
     const error = new Error(data.error || "Não foi possível gerar o Pix.");
@@ -31334,13 +31372,16 @@ function omascoteBonusDaConta(credential){
 }
 
 async function omascotePrepararArtesVisitante(){
-  if(window.omascoteTesterAccount?.tester_image_bonus?.granted && token) return window.omascoteTesterAccount.tester_image_bonus;
+  const appCheckout = ia4EstaEmModoApp();
+  const summary = window.omascoteTesterAccount?.tester_image_bonus;
+  if(token && (appCheckout ? token === omascoteAppVisitorToken && summary : summary?.granted)) return summary;
   if(omascoteVisitorAccess) return omascoteVisitorAccess;
   omascoteVisitorAccess = (async () => {
     const previousToken = token;
     const response = await fetch(`${API_BASE}/auth/visitor-art-bonus`, {
       method:"POST",
-      headers:{ "Content-Type":"application/json", ...(previousToken ? { Authorization:"Bearer " + previousToken } : {}) },
+      headers:{ "Content-Type":"application/json", ...ia4AppModeHeaders(),
+        ...(previousToken ? { Authorization:"Bearer " + previousToken } : {}) },
       body:JSON.stringify({ browser_key:omascoteChaveNavegadorVisitante() }),
       signal:AbortSignal.timeout?.(12000)
     });
@@ -31353,8 +31394,14 @@ async function omascotePrepararArtesVisitante(){
       error.code = data.code;
       throw error;
     }
-    if(previousToken !== token || (localStorage.getItem("omascote_token") || "") !== (previousToken || "")){
+    if((previousToken || "") !== (token || "") ||
+        (localStorage.getItem("omascote_token") || "") !== (previousToken || "")){
       throw new Error("Seu acesso mudou. Escolha a arte novamente.");
+    }
+    if(data.app_visitor_session === true) {
+      omascoteAppVisitorToken = data.token;
+      localStorage.setItem(OMASCOTE_APP_VISITOR_KEY, "1");
+      omascoteAtualizarOfertaVisitante(data.tester_image_bonus?.granted === true);
     }
     aplicarAcessoAutomatico(data, data.nome_time);
     window.omascoteTesterAccount = data;
@@ -34795,20 +34842,19 @@ function cardPagamentoPendente(p) {
 }
 
 async function gerarPixPedido(id) {
+  if(ia4EstaEmModoApp()) await omascotePrepararAcessoApp();
   if(!token){
     alert("Faça login para pagar com Pix.");
     return null;
   }
 
-  const r = await fetch(`${API_BASE}/pedidos/${id}/gerar-pix`, {
+  const { response:r, data } = await omascoteRequisicaoComAcessoApp(() => fetch(`${API_BASE}/pedidos/${id}/gerar-pix`, {
     method:"POST",
     headers:{
       "Authorization":"Bearer " + token,
       ...ia4AppModeHeaders()
     }
-  });
-
-  const data = await ia4LerJsonSeguro(r);
+  }));
   const authMsg = ia4TratarAuthInvalida(r, data);
 
   if(authMsg){
@@ -36529,7 +36575,11 @@ if(token){
   document.querySelector(".topRightArea")?.style.setProperty("display", "flex", "important");
 
   if(onboardingEscudo3d) onboardingEscudo3d.style.display = "none";
-  refreshMe();
+  if(omascoteDeveRestaurarAcessoApp()) {
+    void omascotePrepararAcessoApp().catch(()=>{ void refreshMe(); });
+  }else{
+    void refreshMe();
+  }
   iniciarAtualizacaoHistorico();
   destacarMeusPedidos();
 }else{
@@ -36539,6 +36589,7 @@ if(token){
   if(historicoVazioEl) historicoVazioEl.textContent = "Crie sua conta para ver seus pedidos.";
 
   document.querySelector(".topRightArea")?.style.setProperty("display", "flex", "important");
+  if(omascoteDeveRestaurarAcessoApp()) void omascotePrepararAcessoApp().catch(()=>{});
 }
 
 const pedidoDiretoUrl = (() => {
@@ -36559,11 +36610,19 @@ const abrirListaPedidosUrl = (() => {
 })();
 
 if(pedidoDiretoUrl || abrirListaPedidosUrl){
-  setTimeout(() => {
+  setTimeout(async () => {
     const abrirDestino = () => pedidoDiretoUrl
       ? abrirPedidoDireto(pedidoDiretoUrl)
       : abrirListaPedidosDireto();
 
+    if(ia4EstaEmModoApp()){
+      try {
+        await omascotePrepararAcessoApp();
+      } catch(error) {
+        mostrarAvisoPedido("Não foi possível abrir o pedido", error.message, 7000);
+        return;
+      }
+    }
     if(token){
       abrirDestino();
       return;
@@ -37808,6 +37867,10 @@ document.getElementById("btnSair")?.addEventListener("click", ()=>{
   }
 
   localStorage.removeItem("omascote_token");
+  if(ia4EstaEmModoApp()){
+    localStorage.removeItem(OMASCOTE_APP_VISITOR_KEY);
+    localStorage.removeItem("ia4tube_conta_auto_pendente");
+  }
   limparPersistenciaPlanoSemanal();
   window.location.reload();
 });

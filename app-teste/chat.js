@@ -351,7 +351,7 @@
             closeCreditPanel();
             showNotice(message);
           } catch (error) {
-            if (error?.code === 'ART_CREDIT_ACCOUNT_REQUIRED') {
+            if (error?.code === 'ART_CREDIT_ACCOUNT_REQUIRED' && !nativeApp.ia4EstaEmModoApp()) {
               openAction('login');
               showNotice(error.message);
             } else creditPanelStatus(error?.message || 'Não foi possível gerar o Pix. Tente novamente.');
@@ -389,7 +389,8 @@
         return;
       }
       const summary = await nativeApp.omascotePrepararArtesVisitante();
-      showNotice(summary.remaining
+      if (!summary.granted) showNotice('Escolha a imagem para ver o preço.');
+      else showNotice(summary.remaining
         ? 'Escolha a imagem que você quer criar.'
         : 'Você já usou as 3 artes grátis deste navegador.');
     } catch (error) {
@@ -399,19 +400,23 @@
     }
   }
 
-  function selectProduct(product, seed) {
+  async function selectProduct(product, seed) {
     closeCreditPanel();
     const view = chatFrame?.contentWindow;
     if (!nativeApp || !view) return showNotice('Aguarde o chat carregar.');
     closeModelOptions(true);
     openChat();
+    if (nativeApp.ia4EstaEmModoApp()) {
+      try { await nativeApp.omascotePrepararAcessoApp(); }
+      catch (error) { return showNotice(error.message); }
+    }
     const event = new view.CustomEvent('omascote:teste-open-list-product', {
       detail: { product, seed }, cancelable: true
     });
     if (view.dispatchEvent(event)) showNotice('Aguarde o chat carregar.');
   }
 
-  function openAction(action) {
+  async function openAction(action) {
     closeCreditPanel();
     closeModelOptions(true);
     if (!nativeApp) return showNotice('Aguarde o chat carregar.');
@@ -430,7 +435,13 @@
       creditPanel.querySelector('[data-close-credit-panel]').focus();
       void showCreditPacks(format === 'image_video' ? 'video' : 'image');
     } else if (action === 'orders' || action === 'login') {
-      if (action === 'orders') measure('pedidos_abertos');
+      if (action === 'orders') {
+        measure('pedidos_abertos');
+        if (nativeApp.ia4EstaEmModoApp()) {
+          try { await nativeApp.omascotePrepararAcessoApp(); }
+          catch (error) { return showNotice(error.message); }
+        }
+      }
       showNative(true);
       nativeApp.document.body.classList.remove('vitrineGuidedActive');
       nativeApp.definirMenuContaAberto?.(false);
