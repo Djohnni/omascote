@@ -40,6 +40,40 @@
     ['escalacao', galleryExample('Escalação', 'E1')],
     ['patrocinador', galleryExample('Patrocinadores', 'S1')]
   ]);
+
+  function mascotVideoOption(id) {
+    const options = window.parent.OmascoteMascotExamples?.options.filter(option => option.orderEnabled) || [];
+    return options.find(option => option.id === id) || options[0];
+  }
+
+  function videoExample(product, values = {}) {
+    if (product === 'mascote_uniforme') {
+      const option = mascotVideoOption(values.mascot_video_option);
+      return { video: option?.videoSrc, poster: option?.posterSrc };
+    }
+    if (product === 'escudo3d') {
+      const model = values.video_model === 'fast' ? 'fast' : 'omni';
+      const preview = window.parent.document
+        .querySelector('#escudo3dExamples [data-delivery-choice="' + model + '"]')
+        ?.closest('article')?.querySelector('video');
+      return { video: preview?.dataset.src, poster: preview?.dataset.poster };
+    }
+    if (values.futebol_scene) {
+      return { video: galleryMedia(values.futebol_scene + '.mp4'), poster: galleryMedia(values.futebol_scene + '.jpg') };
+    }
+    return products.get(product);
+  }
+
+  function checkoutLabels() {
+    const app = window.parent;
+    const hasSession = Boolean(localStorage.getItem('omascote_token'));
+    const visitor = !hasSession || app.ia4ContaAutoPendente();
+    return {
+      image: visitor ? 'Entre para continuar' : app.omascotePrecoArteChat('image'),
+      video: app.omascotePrecoArteChat('video'),
+      freeOffer: !hasSession && app.omascoteOfertaVisitanteDisponivel() !== false
+    };
+  }
   const productOrder = [...products.keys()];
   const catalogQuestion = 'Qual destas imagens você quer criar?';
   const catalogRange = `Escolha uma opção de 1 a ${productOrder.length}.`;
@@ -140,7 +174,7 @@
     choices.hidden = true;
     let closeExample;
 
-    for (const [product, { name, example, video, poster }] of products) {
+    for (const [product, { name, example }] of products) {
       const item = document.createElement('li');
       const row = document.createElement('div');
       row.className = 'teste-welcome-row';
@@ -178,10 +212,8 @@
         };
         let media;
         if (!imageMode()) {
-          const mascot = product === 'mascote_uniforme' ? window.parent.OmascoteMascotExamples?.options[0] : null;
-          const crest = product === 'escudo3d' ? window.parent.document.querySelector('#escudo3dExamples [data-delivery-choice="omni"]')?.closest('article')?.querySelector('video') : null;
-          const source = mascot?.videoSrc || crest?.dataset.src || video;
-          if (!source) {
+          const { video, poster } = videoExample(product);
+          if (!video) {
             panel.textContent = 'Exemplo em vídeo indisponível.';
             return;
           }
@@ -189,9 +221,9 @@
           media.controls = true;
           media.playsInline = true;
           media.preload = 'none';
-          media.poster = mascot?.posterSrc || crest?.dataset.poster || poster || '';
+          media.poster = poster || '';
           media.setAttribute('aria-label', `Exemplo em vídeo de ${name}`);
-          media.src = source;
+          media.src = video;
           media.addEventListener('play', () => campaign?.track('exemplo_video', {
             produto:product, formato:format
           }), { once:true });
@@ -475,19 +507,23 @@
     const playerPhotos = singlePlayer ? files.filter(file => file.field === 'player_photos') : [];
     const multiplePlayers = rows.length > 1 || playerPhotos.length > 1;
     const selectedVideo = values.futebol_gallery === 'video';
-    const mascotVideo = isMascot && window.parent.OmascoteMascotExamples?.options
-      .find(option => option.id === values.mascot_video_option);
+    const footballVideo = gallery?.supports(flow);
+    const mascotVideo = isMascot && mascotVideoOption(values.mascot_video_option);
     const fixedFormat = values.futebol_gallery ? (selectedVideo ? 'image_video' : 'image') :
       isCrest || isMascot ? values.delivery_mode : '';
     const [format, setFormat] = React.useState(() => document.body.dataset.testeFormat || 'image');
     const delivery = fixedFormat || format;
-    const incompatibleFormat = fixedFormat && fixedFormat !== format;
-    const unavailable = delivery === 'image_video' && !props.canVideo && !selectedVideo;
+    const [checkout, setCheckout] = React.useState(checkoutLabels);
+    const [checkingVideo, setCheckingVideo] = React.useState(false);
+    const [showExample, setShowExample] = React.useState(false);
+    const [exampleError, setExampleError] = React.useState(false);
     const [error, setError] = React.useState(null);
     const [keepFirst, setKeepFirst] = React.useState(false);
     const container = React.useRef(null);
     const errorNotice = React.useRef(null);
+    const examplePanel = React.useRef(null);
     const errorId = React.useId();
+    const exampleId = React.useId();
     const fields = guided.visibleFields(props.fields, flow);
     const byKey = key => fields.find(field => field.key === key);
     const photoLabel = offersMascotInput ? matchOptions.Mascote.upload : selectedMatch.upload;
@@ -500,6 +536,33 @@
       window.addEventListener('omascote:teste-format', change);
       return () => window.removeEventListener('omascote:teste-format', change);
     }, []);
+    React.useEffect(() => {
+      const app = window.parent;
+      const updateCheckout = () => setCheckout(checkoutLabels());
+      const unsubscribe = window.OmascoteTesterImageBonus?.subscribe(updateCheckout);
+      app.addEventListener('omascote:tester-bonus', updateCheckout);
+      app.addEventListener('omascote:visitor-offer', updateCheckout);
+      app.addEventListener('storage', updateCheckout);
+      let active = true;
+      app.omascoteCarregarCatalogoArtes().then(() => {
+        if (active) updateCheckout();
+      }).catch(() => {});
+      if (footballVideo) void gallery.load();
+      return () => {
+        active = false;
+        unsubscribe?.();
+        app.removeEventListener('omascote:tester-bonus', updateCheckout);
+        app.removeEventListener('omascote:visitor-offer', updateCheckout);
+        app.removeEventListener('storage', updateCheckout);
+      };
+    }, [footballVideo]);
+    React.useEffect(() => {
+      if (!showExample) return;
+      const frame = requestAnimationFrame(() => {
+        if (examplePanel.current) revealInConversation(examplePanel.current);
+      });
+      return () => cancelAnimationFrame(frame);
+    }, [showExample]);
     React.useEffect(() => {
       if (draft.stage !== 'collect') return;
       if (!values.sport) props.changeField('sport', 'Futebol');
@@ -777,24 +840,52 @@
     if (byKey('other_sport')) details.push(text('other_sport', 'Modalidade', 'Nome da modalidade', { required: true }));
     if (byKey('sport_context')?.required) details.push(text('sport_context', 'Local e equipamentos', 'Local e equipamentos', { required: true }));
 
-    function videoQuote(orderDraft) {
-      const choices = window.parent.omascotePreviewFutebol(orderDraft);
-      if (!choices.length) throw new Error('Confira o modelo escolhido.');
-      return gallery.money(choices.reduce((sum, choice) => sum + choice.cents, 0));
+    const imageValues = {
+      delivery_mode: 'image', video_model: '', mascot_video_option: '',
+      futebol_gallery: footballVideo ? 'image' : '', futebol_rank: '', futebol_scene: ''
+    };
+    const videoValues = {
+      delivery_mode: 'image_video',
+      video_model: isCrest && values.video_model === 'fast' ? 'fast' : 'omni',
+      mascot_video_option: mascotVideo?.id || '',
+      futebol_gallery: footballVideo ? 'video' : '',
+      futebol_rank: footballVideo ? (selectedVideo && values.futebol_rank === '1' ? '1' : '0') : '',
+      futebol_scene: selectedVideo ? values.futebol_scene || '' : ''
+    };
+    const bonus = window.OmascoteTesterImageBonus;
+    const imageDraft = { ...draft, values: { ...values, ...imageValues } };
+    const imagePrice = checkout.freeOffer ? 'Grátis' :
+      bonus?.eligibleImage(flow, imageDraft, { deliveryMode: 'image' }) ? 'Grátis' : checkout.image;
+    const preview = showExample ? videoExample(flow, exampleValues()) : null;
+
+    function matchValues() {
+      if (!offersMascotInput) return {};
+      const hasPhoto = files.some(file => file.field === 'match_photo');
+      const mode = hasPhoto ? 'Mascote' : 'Não tenho mascote';
+      return mode === photoMode ? {} : { photo_mode: mode, futebol_scene: '' };
     }
 
-    const unavailableMessage = unavailable ? 'Este produto está disponível em Imagens.' :
-      incompatibleFormat ? 'Abra o produto novamente para trocar o formato.' : '';
+    function exampleValues() {
+      const fields = { ...values, ...videoValues, ...matchValues() };
+      if (footballVideo) {
+        try {
+          const [option] = window.parent.omascotePreviewFutebol({ ...draft, values: fields });
+          if (option) fields.futebol_scene = option.id;
+        } catch { /* A sample is also available before the form is filled in. */ }
+      }
+      return fields;
+    }
+
     const heading = contract && (values.announcement || selectedVideo)
       ? (player.announcement === 'Renovado' ? 'Renovação de jogador' : 'Contratação de jogador')
       : props.product.name;
 
-    function send() {
-      if (props.busy || props.pendingDelivery || unavailableMessage || multiplePlayers) return;
-      campaign?.track('envio_tentado', { produto:flow, formato:delivery });
+    async function send(mode) {
+      if (props.busy || props.pendingDelivery || checkingVideo || multiplePlayers || keepFirst) return;
+      campaign?.track('envio_tentado', { produto:flow, formato:mode });
       const blocked = (field, reason, message) => {
         setError({ field, message, attachment: reason === 'anexo_obrigatorio' });
-        campaign?.track('validacao', { produto:flow, formato:delivery, etapa_formulario:field, alvo:reason });
+        campaign?.track('validacao', { produto:flow, formato:mode, etapa_formulario:field, alvo:reason });
       };
       const missing = [...container.current.querySelectorAll('input[required]')].find(input => !input.value.trim());
       if (missing) {
@@ -823,37 +914,47 @@
         blocked(missingUpload.key, 'anexo_obrigatorio', 'Toque em “' + label + '” para anexar a imagem.');
         return;
       }
-      let orderDraft = draft;
       if (offersMascotInput) {
         const hasPhoto = files.some(file => file.field === 'match_photo');
         if (!hasPhoto && !values.mascot_description?.trim()) {
           blocked('mascot_description', 'descricao_ou_anexo', 'Escreva ou adicione o mascote.');
           return;
         }
-        const mode = hasPhoto ? 'Mascote' : 'Não tenho mascote';
-        if (mode !== photoMode) orderDraft = { ...draft, values: { ...values, photo_mode: mode, futebol_scene: '' } };
       }
+      const video = mode === 'image_video';
+      const updates = { ...(video ? videoValues : imageValues), ...matchValues() };
+      const orderDraft = { ...draft, values: { ...values, ...updates } };
       const issues = props.validate(orderDraft);
       if (issues.length) {
         blocked('', 'dados_invalidos', issues[0]);
         return;
       }
-      if (selectedVideo) {
-        try { videoQuote(orderDraft); }
-        catch (failure) { blocked('', 'video_indisponivel', failure.message); return; }
+      if (video && footballVideo) {
+        setCheckingVideo(true);
+        try {
+          if (!await gallery.load()) throw new Error('Os modelos de vídeo estão indisponíveis agora. Tente novamente.');
+          if (!container.current?.isConnected) return;
+          const [option] = window.parent.omascotePreviewFutebol(orderDraft);
+          if (!option) throw new Error('Confira o modelo de vídeo.');
+          updates.futebol_scene = orderDraft.values.futebol_scene = option.id;
+        } catch (failure) {
+          if (container.current?.isConnected) blocked('', 'video_indisponivel', failure.message);
+          return;
+        } finally {
+          if (container.current?.isConnected) setCheckingVideo(false);
+        }
       }
-      if (mascotVideo && !mascotVideo.orderEnabled) {
-        blocked('', 'video_indisponivel', 'Este vídeo ainda está em preparação.');
+      if (video && (isMascot ? !mascotVideo : !isCrest && !footballVideo)) {
+        blocked('', 'video_indisponivel', 'O vídeo deste produto está indisponível agora.');
         return;
       }
       setError(null);
-      if (orderDraft !== draft) {
-        props.changeField('photo_mode', orderDraft.values.photo_mode);
-        if (values.futebol_scene) props.changeField('futebol_scene', '');
+      for (const [key, value] of Object.entries(updates)) {
+        if ((values[key] || '') !== value) props.changeField(key, value);
       }
-      window.OmascoteTesterImageBonus?.recordReviewed(orderDraft, delivery);
-      if (!isCrest && !values.futebol_gallery && (isMascot || delivery === 'image')) {
-        requestedDelivery = { id: draft.id, mode: delivery };
+      bonus?.recordReviewed(orderDraft, mode);
+      if (!isCrest && !updates.futebol_gallery) {
+        requestedDelivery = { id: draft.id, mode };
       }
       void props.submit();
     }
@@ -869,7 +970,7 @@
       h('span', { className: 'sr-only', 'aria-live': 'polite' }, props.saveStatus),
       draft.stage !== 'collect'
         ? h('p', { className: 'lab-submit-status', role: 'status' }, 'Enviando pedido…')
-        : h('fieldset', { className: 'teste-fields', disabled: props.busy },
+        : h('fieldset', { className: 'teste-fields', disabled: props.busy || checkingVideo },
           offersMatchPhoto ? h('div', { className: 'teste-photo-options', role: 'group', 'aria-label': 'Foto da arte' },
             matchPhotoChoices.map(([mode, label]) => h('button', { type: 'button', key: mode,
               'aria-pressed': activePhotoChoice === mode, onClick: () => chooseMatchPhoto(mode) }, label))) : null,
@@ -890,11 +991,30 @@
               update('players', rows[0] || '');
               setKeepFirst(true);
             } }, 'Manter só o primeiro jogador')) : null,
-          unavailableMessage ? h('p', { className: 'teste-error', role: 'alert' }, unavailableMessage) : null,
           error && ['', 'players', 'scorers'].includes(error.field)
             ? h('div', null, validationNotice()) : null,
-          h('button', { className: 'teste-send', type: 'button', disabled: !!unavailableMessage || multiplePlayers || keepFirst, onClick: send },
-            'Enviar pedido')));
+          h('div', { className: 'teste-order-actions' },
+            h('button', { className: 'teste-send', type: 'button', disabled: multiplePlayers || keepFirst,
+              onClick: () => void send('image') },
+              h('span', null, 'Enviar imagem'), h('strong', null, imagePrice)),
+            h('div', { className: 'teste-video-action' },
+              h('button', { className: 'teste-send teste-send-video', type: 'button', disabled: multiplePlayers || keepFirst,
+                onClick: () => void send('image_video') },
+                h('span', null, 'Enviar vídeo'), h('strong', null, checkout.video)),
+              h('button', { className: 'teste-video-example-toggle', type: 'button',
+                'aria-controls': exampleId, 'aria-expanded': showExample, onClick: () => {
+                  if (!showExample) campaign?.track('galeria', { produto:flow, formato:'image_video', alvo:'formulario' });
+                  setExampleError(false);
+                  setShowExample(!showExample);
+                } }, showExample ? 'Fechar exemplo' : '▶ Ver exemplo de vídeo'))),
+          h('div', { className: 'teste-video-example', id: exampleId, ref: examplePanel, hidden: !showExample },
+            preview?.video && !exampleError
+              ? h('video', { key: preview.video, src: preview.video, poster: preview.poster, controls: true,
+                playsInline: true, preload: 'none', 'aria-label': 'Exemplo em vídeo de ' + products.get(flow).name,
+                onError: () => setExampleError(true),
+                onPlay: () => campaign?.track('exemplo_video', { produto:flow, formato:'image_video' },
+                  { once:'exemplo-formulario:' + draft.id + ':' + preview.video }) })
+              : showExample && h('p', { role: 'status' }, 'Não foi possível carregar o exemplo de vídeo.'))));
   }
 
   mascot.Form = props => props.integrated && products.has(props.draft.flow)

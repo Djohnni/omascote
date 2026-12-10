@@ -529,14 +529,56 @@ body.teste-chat .teste-mascot-input:has([aria-invalid="true"]) {
   outline-offset: -1px;
 }
 body.teste-chat .teste-form .teste-mascot-input input[aria-invalid="true"] { outline: none; }
+body.teste-chat .teste-order-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+body.teste-chat .teste-video-action {
+  display: grid;
+  gap: 3px;
+}
 body.teste-chat .teste-send {
-  min-height: 44px;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 58px;
+  padding: 7px 5px;
   border: 0;
   border-radius: 10px;
   color: #103322;
   background: var(--teste-green);
   font-size: 14px;
+  line-height: 1.15;
   font-weight: 650;
+  text-align: center;
+}
+body.teste-chat .teste-send strong { font-size: 12px; }
+body.teste-chat .teste-send-video {
+  color: #fff;
+  background: #2867bd;
+}
+body.teste-chat .teste-video-example-toggle {
+  min-height: 38px;
+  padding: 2px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--teste-blue);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+}
+body.teste-chat .teste-video-example video {
+  display: block;
+  margin-inline: auto;
+  max-width: 100%;
+  height: min(340px, 46vh);
+  aspect-ratio: 9 / 16;
+  border-radius: 10px;
+  background: #0f1915;
 }
 body.teste-chat .teste-send:disabled { opacity: .55; }
 body.teste-chat[data-teste-format="image"] .delivery-dialog .delivery-option.is-video,
