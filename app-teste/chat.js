@@ -140,8 +140,8 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=53');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=54');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=54');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=55');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
@@ -497,7 +497,7 @@
     chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=53');
+    install(doc, 'theme', '/app-teste/engine.css?v=54');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);
@@ -574,7 +574,7 @@
         const order = orders.get(event.data.requestId);
         orders.delete(event.data.requestId);
         if (!order) return;
-        if (event.data.result?.ok) deliveries.track(event.data.result.orders || [], order.mode);
+        if (event.data.result?.ok) deliveries.track(event.data.result.orders || [], order.mode, order.product);
         else if (!event.data.result?.loginInterrompido) measure('pedido_erro', { produto:order.product, formato:order.mode });
       });
     };

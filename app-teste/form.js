@@ -40,6 +40,18 @@
     ['escalacao', galleryExample('Escalação', 'E1')],
     ['patrocinador', galleryExample('Patrocinadores', 'S1')]
   ]);
+  function videoExample(product) {
+    if (product === 'mascote_uniforme') {
+      const option = window.parent.OmascoteMascotExamples?.options[0];
+      return option && { video:option.videoSrc, poster:option.posterSrc };
+    }
+    if (product === 'escudo3d') {
+      const source = window.parent.document.querySelector('#escudo3dExamples [data-delivery-choice="omni"]')
+        ?.closest('article')?.querySelector('video');
+      return source && { video:source.dataset.src, poster:source.dataset.poster };
+    }
+    return products.get(product);
+  }
   const productOrder = [...products.keys()];
   const catalogQuestion = 'Qual destas imagens você quer criar?';
   const catalogRange = `Escolha uma opção de 1 a ${productOrder.length}.`;
@@ -86,6 +98,7 @@
   const imageMode = () => document.body.dataset.testeFormat !== 'image_video';
   window.OmascoteTestCatalog = {
     supports: product => products.has(product),
+    videoExample,
     draftTitle(draft) {
       const name = products.get(draft.flow)?.name;
       if (draft.flow !== 'proximo_jogo') return name;
@@ -140,7 +153,7 @@
     choices.hidden = true;
     let closeExample;
 
-    for (const [product, { name, example, video, poster }] of products) {
+    for (const [product, { name, example }] of products) {
       const item = document.createElement('li');
       const row = document.createElement('div');
       row.className = 'teste-welcome-row';
@@ -178,9 +191,7 @@
         };
         let media;
         if (!imageMode()) {
-          const mascot = product === 'mascote_uniforme' ? window.parent.OmascoteMascotExamples?.options[0] : null;
-          const crest = product === 'escudo3d' ? window.parent.document.querySelector('#escudo3dExamples [data-delivery-choice="omni"]')?.closest('article')?.querySelector('video') : null;
-          const source = mascot?.videoSrc || crest?.dataset.src || video;
+          const { video:source, poster } = videoExample(product) || {};
           if (!source) {
             panel.textContent = 'Exemplo em vídeo indisponível.';
             return;
@@ -189,7 +200,7 @@
           media.controls = true;
           media.playsInline = true;
           media.preload = 'none';
-          media.poster = mascot?.posterSrc || crest?.dataset.poster || poster || '';
+          media.poster = poster || '';
           media.setAttribute('aria-label', `Exemplo em vídeo de ${name}`);
           media.src = source;
           media.addEventListener('play', () => campaign?.track('exemplo_video', {

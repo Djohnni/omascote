@@ -5,6 +5,7 @@
   const pollMs = 10000;
   const estimates = { image: 50000, image_video: 200000 };
   const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const firstImageMedia = '/media/primeira-arte/espera-primeira-imagem';
 
   function restoreOrders() {
     try {
@@ -18,13 +19,14 @@
   window.createTestDeliveries = () => {
     const orders = new Map(restoreOrders().map(order => [order.id, order]));
     const auth = () => localStorage.getItem('omascote_token') || '';
-    let app, view, token, request, poll, recoveredFor, progressTimer;
+    let app, view, token, request, poll, recoveredFor, progressTimer, firstImageId;
 
     function mount(doc) {
       if (view?.doc === doc) return;
       view?.observer.disconnect();
+      view?.companions.forEach(companion => companion.dispose());
       const observer = new MutationObserver(render);
-      view = { doc, observer, cards: new Map() };
+      view = { doc, observer, cards: new Map(), companions: new Map() };
       observer.observe(doc.body, {
         childList: true, subtree: true, attributes: true,
         attributeFilter: ['data-teste-order-ids', 'data-teste-conversation-start', 'data-teste-conversation-end']
@@ -58,7 +60,7 @@
       return { exact, legacy };
     }
 
-    function attach(card, anchor) {
+    function attach(card, anchor, order, showCompanion) {
       let list = anchor.querySelector(':scope > .teste-deliveries');
       if (!list) {
         list = anchor.ownerDocument.createElement('section');
@@ -66,7 +68,106 @@
         list.setAttribute('aria-label', 'Detalhes deste pedido');
         anchor.append(list);
       }
-      if (card.item.parentNode !== list) list.append(card.item);
+      let companion = view.companions.get(order.id);
+      if (showCompanion && !companion) {
+        companion = createCompanion(order);
+        view.companions.set(order.id, companion);
+      }
+      const target = showCompanion ? companion.row : list;
+      if (target !== list && target.parentNode !== list) list.append(target);
+      if (card.item.parentNode !== target) {
+        if (showCompanion) target.prepend(card.item);
+        else if (companion?.row.parentNode === list) list.insertBefore(card.item, companion.row);
+        else list.append(card.item);
+      }
+      if (!showCompanion && companion) removeCompanion(order.id);
+    }
+
+    function removeCompanion(id) {
+      const companion = view.companions.get(id);
+      if (!companion) return;
+      companion.dispose();
+      companion.row.remove();
+      view.companions.delete(id);
+    }
+
+    function createCompanion(order) {
+      const { doc } = view;
+      const row = doc.createElement('div');
+      row.className = 'teste-first-image-pair';
+      const panel = doc.createElement('div');
+      panel.className = 'teste-first-image-video';
+      const presentation = doc.createElement('video');
+      presentation.poster = firstImageMedia + '.jpg';
+      presentation.preload = 'none';
+      presentation.playsInline = true;
+      presentation.defaultMuted = presentation.muted = true;
+      presentation.controls = true;
+      presentation.setAttribute('aria-label', 'Vídeo enquanto sua primeira imagem fica pronta');
+      const sound = doc.createElement('button');
+      sound.type = 'button';
+      const win = doc.defaultView;
+      const autoPlay = !win.matchMedia('(prefers-reduced-motion: reduce)').matches && !win.navigator.connection?.saveData;
+      sound.textContent = autoPlay ? 'Ouvir vídeo' : 'Assistir vídeo';
+      function playPresentation() {
+        if (!presentation.hasAttribute('src')) presentation.src = firstImageMedia + '.mp4';
+        return presentation.play();
+      }
+      sound.addEventListener('click', () => {
+        presentation.muted = false;
+        if (presentation.readyState) presentation.currentTime = 0;
+        playPresentation().then(() => { sound.hidden = true; }).catch(() => {});
+      });
+      const example = win.OmascoteTestCatalog?.videoExample(order.product) ||
+        win.OmascoteTestCatalog?.videoExample('escudo3d');
+      const dialog = doc.createElement('dialog');
+      dialog.className = 'teste-first-image-example';
+      dialog.setAttribute('aria-label', 'Exemplo em vídeo');
+      const sample = doc.createElement('video');
+      if (example?.video) {
+        const open = doc.createElement('button');
+        open.type = 'button';
+        open.textContent = 'Ver exemplo';
+        const close = doc.createElement('button');
+        close.type = 'button';
+        close.textContent = 'Voltar à imagem';
+        sample.controls = true;
+        sample.playsInline = true;
+        sample.preload = 'none';
+        if (example.poster) sample.poster = example.poster;
+        sample.setAttribute('aria-label', 'Exemplo em vídeo');
+        dialog.append(sample, close);
+        open.addEventListener('click', () => {
+          presentation.pause();
+          dialog.showModal();
+          sample.src = example.video;
+          void sample.play().catch(() => {});
+          window.OmascoteCampaign?.track('galeria', { produto:order.product, formato:'image_video', alvo:'espera_imagem' });
+        });
+        close.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('close', () => {
+          sample.pause();
+          sample.removeAttribute('src');
+          sample.load();
+        });
+        sample.addEventListener('play', () => {
+          window.OmascoteCampaign?.track('exemplo_video', { produto:order.product, formato:'image_video' },
+            { once:'exemplo_espera:' + order.id });
+        });
+        panel.append(presentation, sound, open, dialog);
+      } else panel.append(presentation, sound);
+      row.append(panel);
+      const observer = new win.IntersectionObserver(entries => {
+        if (!entries[0]?.isIntersecting) presentation.pause();
+        else if (autoPlay && !presentation.hasAttribute('src')) void playPresentation().catch(() => {});
+      }, { threshold:.25 });
+      observer.observe(presentation);
+      return { row, dispose() {
+        observer.disconnect();
+        presentation.pause();
+        sample.pause();
+        if (dialog.open) dialog.close();
+      } };
     }
 
     function previewUrl(value) {
@@ -245,7 +346,10 @@
           cards.delete(order.id);
           card = undefined;
         }
-        if (!anchor || !kind) continue;
+        if (!anchor || !kind) {
+          removeCompanion(order.id);
+          continue;
+        }
         if (!card) {
           card = kind === 'pix' ? createPaymentCard(order, doc) : kind === 'progress' ? createProgressCard(order, doc) :
             kind === 'failed' ? createFailureCard(doc) : kind === 'sign-in' ? createSignInCard(doc) : createCard(order);
@@ -253,7 +357,11 @@
           cards.set(order.id, card);
           if (!previousItem && scroll?.contains(anchor) && !anchor.nextElementSibling) added = true;
         }
-        attach(card, anchor);
+        const showCompanion = order.id === firstImageId && order.product && order.mode === 'image' &&
+          scroll?.contains(anchor) && (kind === 'progress' || (kind === 'art' && view.companions.has(order.id)));
+        const hasCompanion = view.companions.has(order.id);
+        attach(card, anchor, order, showCompanion);
+        if (showCompanion && !hasCompanion && !anchor.nextElementSibling) added = true;
         if (kind === 'art' && scroll?.contains(anchor)) {
           window.OmascoteCampaign?.track('arte_exibida', { formato:order.mode }, {once:'arte_exibida:' + order.id});
         }
@@ -316,6 +424,7 @@
       const credential = auth();
       if (token !== credential) {
         token = credential;
+        firstImageId = undefined;
         for (const order of orders.values()) {
           Object.assign(order, { imageReady: false, videoReady: false, ready: false, approved: false, failed: false, missing: false, preview: '' });
           if (order.paymentCredential !== credential && order.paymentCredential) delete order.startedAt;
@@ -334,6 +443,11 @@
         if (auth() !== credential || token !== credential) return;
         if (Array.isArray(data?.pedidos)) {
           const latest = new Map(data.pedidos.map(order => [String(order.id), order]));
+          // The API returns the full account history, most recent first.
+          const firstImage = data.pedidos.findLast(item => !item.pagamento_pendente &&
+            item.status !== 'aguardando_pagamento' && orders.get(String(item.id))?.mode !== 'image_video' &&
+            !app.pedidoIncluiVideoPago?.(item));
+          firstImageId = firstImage ? String(firstImage.id) : undefined;
           for (const order of orders.values()) {
             const current = latest.get(order.id);
             if (current) acceptStatus(order, current);
@@ -354,19 +468,20 @@
     }
 
     function remember() {
-      const saved = [...orders.values()].slice(-20).map(({ id, mode, createdAt, startedAt, requiresAccount }) =>
-        ({ id, mode, createdAt, startedAt, requiresAccount }));
+      const saved = [...orders.values()].slice(-20).map(({ id, mode, product, createdAt, startedAt, requiresAccount }) =>
+        ({ id, mode, product, createdAt, startedAt, requiresAccount }));
       try { sessionStorage.setItem(storageKey, JSON.stringify(saved)); }
       catch { /* Delivery still works when storage is unavailable. */ }
     }
 
-    function track(resultOrders, mode) {
+    function track(resultOrders, mode, product) {
       const credential = auth();
       for (const order of resultOrders.filter(order => validId.test(order?.id || ''))) {
         const id = String(order.id);
         const existing = orders.get(id);
         const record = existing || { id, mode, createdAt: Date.now() };
         record.mode ??= mode;
+        record.product ??= product;
         if (order.requiresAccount === true) record.requiresAccount = true;
         if (!record.paymentCredential) Object.assign(record, {
           paymentPending: order.paymentPending === true,

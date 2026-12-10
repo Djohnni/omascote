@@ -219,6 +219,64 @@ body.teste-chat .teste-delivery {
   border-radius: 13px 13px 13px 4px;
   background: var(--teste-panel);
 }
+body.teste-chat .teste-first-image-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+  width: min(100%, 344px);
+}
+body.teste-chat .teste-first-image-pair > .teste-delivery {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+body.teste-chat .teste-first-image-video {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+body.teste-chat .teste-first-image-video > video {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 13px;
+  background: var(--teste-bg);
+}
+body.teste-chat .teste-first-image-video button {
+  min-height: 40px;
+  padding: 4px;
+  border: 1px solid var(--teste-line);
+  border-radius: 8px;
+  background: var(--teste-panel);
+  color: var(--teste-ink);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+body.teste-chat .teste-first-image-video button:focus-visible {
+  outline: 2px solid var(--teste-green);
+  outline-offset: 2px;
+}
+body.teste-chat .teste-first-image-example {
+  width: min(320px, calc(100% - 32px));
+  max-height: calc(100% - 24px);
+  padding: 10px;
+  border: 1px solid var(--teste-line);
+  border-radius: 13px;
+  background: var(--teste-bg);
+  color: var(--teste-ink);
+}
+body.teste-chat .teste-first-image-example[open] { display: grid; gap: 8px; justify-items: stretch; }
+body.teste-chat .teste-first-image-example::backdrop { background: #000b; }
+body.teste-chat .teste-first-image-example video {
+  display: block;
+  width: 100%;
+  max-height: min(475px, 65vh);
+  border-radius: 8px;
+}
 body.teste-chat .teste-progress {
   position: relative;
   display: grid;
