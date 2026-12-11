@@ -98,26 +98,15 @@
       const panel = doc.createElement('div');
       panel.className = 'teste-first-image-video';
       const presentation = doc.createElement('video');
+      presentation.src = firstImageMedia + '.mp4';
       presentation.poster = firstImageMedia + '.jpg';
       presentation.preload = 'none';
       presentation.playsInline = true;
-      presentation.defaultMuted = presentation.muted = true;
       presentation.controls = true;
       presentation.setAttribute('aria-label', 'Vídeo enquanto sua primeira imagem fica pronta');
-      const sound = doc.createElement('button');
-      sound.type = 'button';
       const win = doc.defaultView;
       const autoPlay = !win.matchMedia('(prefers-reduced-motion: reduce)').matches && !win.navigator.connection?.saveData;
-      sound.textContent = autoPlay ? 'Ouvir vídeo' : 'Assistir vídeo';
-      function playPresentation() {
-        if (!presentation.hasAttribute('src')) presentation.src = firstImageMedia + '.mp4';
-        return presentation.play();
-      }
-      sound.addEventListener('click', () => {
-        presentation.muted = false;
-        if (presentation.readyState) presentation.currentTime = 0;
-        playPresentation().then(() => { sound.hidden = true; }).catch(() => {});
-      });
+      panel.append(presentation);
       const example = win.OmascoteTestCatalog?.videoExample(order.product) ||
         win.OmascoteTestCatalog?.videoExample('escudo3d');
       const dialog = doc.createElement('dialog');
@@ -154,15 +143,28 @@
           window.OmascoteCampaign?.track('exemplo_video', { produto:order.product, formato:'image_video' },
             { once:'exemplo_espera:' + order.id });
         });
-        panel.append(presentation, sound, open, dialog);
-      } else panel.append(presentation, sound);
+        panel.append(open, dialog);
+      }
       row.append(panel);
-      const observer = new win.IntersectionObserver(entries => {
-        if (!entries[0]?.isIntersecting) presentation.pause();
-        else if (autoPlay && !presentation.hasAttribute('src')) void playPresentation().catch(() => {});
+      let attempted = false;
+      let inView = false;
+      const observer = new win.IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting;
+        if (!inView) {
+          if (presentation.readyState >= presentation.HAVE_CURRENT_DATA) presentation.pause();
+        } else if (autoPlay && !attempted && entry.intersectionRatio >= .25) {
+          attempted = true;
+          // When audible autoplay is blocked, the native controls can play from the start.
+          void presentation.play().then(() => {
+            if (!inView) presentation.pause();
+          }, error => {
+            if (error.name === 'AbortError') attempted = false;
+          });
+        }
       }, { threshold:.25 });
       observer.observe(presentation);
       return { row, dispose() {
+        inView = false;
         observer.disconnect();
         presentation.pause();
         sample.pause();
