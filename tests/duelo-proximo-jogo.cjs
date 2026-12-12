@@ -18,7 +18,7 @@ const node = tag => ({
   replaceChildren(){this.children=[];}, remove:noop, pause:noop, play:noop,
   setAttribute(name,value){this[name]=value;}, getAttribute(name){return this[name];}, addEventListener:noop
 });
-const find = (el,tag) => [...(el.tag === tag ? [el] : []),...el.children.flatMap(child => find(child,tag))];
+const find = (el,tag) => typeof el === 'string' ? [] : [...(el.tag === tag ? [el] : []),...el.children.flatMap(child => find(child,tag))];
 const product = 'proximo_jogo';
 const data = {
   available:true, duelo:{available:true,cents:990,duration_seconds:20},
@@ -91,7 +91,10 @@ test('O modelo avulso tem exemplo, preço e duração próprios em todas as vers
     find(card,'button')[0].onclick();
     const preview=find(card,'video')[0];
     assert.match(preview.poster,/duelo_20\.jpg\?/);
-    assert.match(preview.src,/duelo_20\.mp4\?/);
+    assert.match(preview.src,row.kind === 'bare' ? /duelo_20_escudos\.mp4\?/ : /duelo_20\.mp4\?/);
+    if(['team','person'].includes(row.kind)){
+      assert.match(find(card,'p').at(-1).children.at(-1),/foto do (time|jogador) aparece no lugar do mascote/);
+    }
     assert.equal(find(cards()[2],'strong')[0].textContent,'1 crédito de vídeo');
   }
   assert.equal(choose(1).video_model,'duelo');

@@ -188,6 +188,7 @@
       cards.append(first);
       picks.forEach(({option,rank}) => {
         const isDuelo = option === duel;
+        const previewId = isDuelo && row.kind === 'bare' ? 'duelo_20_escudos' : option.id;
         const card = element('article'); card.className='escudoExamples__card';
         const amount=element('strong',isDuelo ? money(option.cents) : chatPrice?.('video') || 'A partir de '+money(option.cents)); amount.className='escudoExamples__price';
         card.append(element('h3',option.title),amount);
@@ -200,7 +201,7 @@
           const showError=() => {play.hidden=false;status.textContent='Não foi possível carregar o exemplo. Toque em Assistir para tentar novamente.';};
           const play=choice('▶ Assistir',() => {
             pauseAll(); status.textContent='';
-            if (!video.getAttribute('src')) video.src=mediaUrl(option.id+'.mp4');
+            if (!video.getAttribute('src')) video.src=mediaUrl(previewId+'.mp4');
             if (video.error) video.load();
             video.controls=true; play.hidden=true;
             try {Promise.resolve(video.play()).catch(showError);} catch {showError();}
@@ -215,6 +216,10 @@
             delivery_mode:'image_video',video_model:isDuelo ? 'duelo' : 'omni'}));
         videoChoice.className='escudoExamples__choose';
         const details = element('p',isDuelo ? 'Imagem + vídeo narrado · 20 s · 1080p' : 'Imagem + vídeo · 10 s · 720p');
+        if (isDuelo && ['team','person'].includes(row.kind)) {
+          const photo = row.kind === 'team' ? 'do time' : 'do jogador';
+          details.append(element('br'), 'No final, a foto ' + photo + ' aparece no lugar do mascote.');
+        }
         details.className = 'futebol-models__details';
         card.append(details,videoChoice);
         cards.append(card);
