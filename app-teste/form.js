@@ -103,6 +103,7 @@
       const name = products.get(draft.flow)?.name;
       if (draft.flow !== 'proximo_jogo') return name;
       const version = matchOptions[draft.values.photo_mode] || matchOptions['Sem foto'];
+      if (draft.values.video_model === 'duelo') return `Duelo de Escudos · 20 s · ${version.name}`;
       return `${name} · ${version.name}`;
     },
     selectedOption,
@@ -486,6 +487,14 @@
     const playerPhotos = singlePlayer ? files.filter(file => file.field === 'player_photos') : [];
     const multiplePlayers = rows.length > 1 || playerPhotos.length > 1;
     const selectedVideo = values.futebol_gallery === 'video';
+    const isDuelo = isMatch && selectedVideo && values.video_model === 'duelo';
+    const [dueloPrice, setDueloPrice] = React.useState(() => isDuelo && gallery?.duelo ? gallery.money(gallery.duelo.cents) : '');
+    React.useEffect(() => {
+      if (!isDuelo || !gallery) return;
+      const syncPrice = () => setDueloPrice(gallery.duelo ? gallery.money(gallery.duelo.cents) : '');
+      syncPrice();
+      return gallery.subscribe(syncPrice);
+    }, [isDuelo]);
     const mascotVideo = isMascot && window.parent.OmascoteMascotExamples?.options
       .find(option => option.id === values.mascot_video_option);
     const fixedFormat = values.futebol_gallery ? (selectedVideo ? 'image_video' : 'image') :
@@ -649,9 +658,10 @@
 
     function text(field, label, placeholder, options = {}) {
       const { value = values[field] || '', write = next => update(field, next), ...attributes } = options;
+      const limit = isDuelo && { home:70, away:70, competition:100, venue:120, section_title:80 }[field];
       const input = h('input', {
         key: field, 'data-field': field, 'aria-label': label, placeholder,
-        type: 'text', maxLength: 160, ...attributes, ...invalidField(field),
+        type: 'text', maxLength: limit || 160, ...attributes, ...invalidField(field),
         value: oneLine(value), onChange: event => write(event.target.value)
       });
       if (!attributes.required) return input;
@@ -794,9 +804,10 @@
       return gallery.money(choices.reduce((sum, choice) => sum + choice.cents, 0));
     }
 
-    const unavailableMessage = unavailable ? 'Este produto está disponível em Imagens.' :
+    const unavailableMessage = isDuelo && !dueloPrice ? 'Preço indisponível. Reabra Próximo Jogo para conferir o Duelo de Escudos.' :
+      unavailable ? 'Este produto está disponível em Imagens.' :
       incompatibleFormat ? 'Abra o produto novamente para trocar o formato.' : '';
-    const heading = contract && (values.announcement || selectedVideo)
+    const heading = isDuelo ? 'Próximo Jogo · Duelo de Escudos · 20 s' : contract && (values.announcement || selectedVideo)
       ? (player.announcement === 'Renovado' ? 'Renovação de jogador' : 'Contratação de jogador')
       : props.product.name;
 
@@ -904,8 +915,10 @@
           unavailableMessage ? h('p', { className: 'teste-error', role: 'alert' }, unavailableMessage) : null,
           error && ['', 'players', 'scorers'].includes(error.field)
             ? h('div', null, validationNotice()) : null,
+          isDuelo ? h('p', { className: 'teste-heading' },
+            'Imagem e vídeo vertical com trilha e narração. Compra avulsa, sem usar créditos de vídeo.') : null,
           h('button', { className: 'teste-send', type: 'button', disabled: !!unavailableMessage || multiplePlayers || keepFirst, onClick: send },
-            'Enviar pedido')));
+            isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : 'Enviar pedido')));
   }
 
   mascot.Form = props => props.integrated && products.has(props.draft.flow)

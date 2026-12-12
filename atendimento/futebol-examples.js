@@ -7,7 +7,7 @@
   const sorted = row => [...row.options].sort((a,b) => a.cents-b.cents);
   const listeners = new Set();
   const notify = () => listeners.forEach(listener => listener());
-  let catalog, pilot, closeGallery, request, lastToken, galleryDocument;
+  let catalog, pilot, duelo, closeGallery, request, lastToken, galleryDocument;
   let available = false;
   let galleryRequest = 0;
 
@@ -16,6 +16,7 @@
     if (!request || token !== lastToken) {
       lastToken = token;
       available = false;
+      duelo = null;
       notify();
       const base = window.parent.OMASCOTE_API_BASE_RESOLVED || 'https://api.omascote.com.br';
       request = fetch(base + '/catalogo/futebol-videos', {headers:token ? {Authorization:'Bearer '+token} : {},
@@ -23,21 +24,26 @@
         if (!response.ok) throw new Error('Galeria indisponível.');
         const data = await response.json();
         if (token !== lastToken) return false;
-        catalog = window.createFutebolCatalog(data.catalog);
+        catalog = window.createFutebolCatalog(data.catalog || []);
         pilot = data.pilot;
         available = data.available === true;
+        // The narrated match video has its own availability and single-purchase price.
+        if (data.duelo?.available === true && data.duelo.cents === 990 && data.duelo.duration_seconds === 20) {
+          duelo = {id:'duelo_20',title:'Duelo de Escudos',cents:data.duelo.cents,duration_seconds:data.duelo.duration_seconds};
+        }
         notify();
-        return available;
+        return available || !!duelo;
       }).catch(() => {
-        if (token === lastToken) {request = null; available = false; notify();}
+        if (token === lastToken) {request = null; available = false; duelo = null; notify();}
         return false;
       });
     }
     return request;
   }
   function minimum(product) {
-    if (!available || !catalog || !products.has(product)) return null;
-    const prices = catalog.catalog.filter(row => row.product === product).flatMap(row => row.options.map(option => option.cents));
+    if (!catalog || !products.has(product)) return null;
+    const prices = available ? catalog.catalog.filter(row => row.product === product).flatMap(row => row.options.map(option => option.cents)) : [];
+    if (product === 'proximo_jogo' && duelo) prices.push(duelo.cents);
     return prices.length ? Math.min(...prices) : null;
   }
   function subscribe(listener) {
@@ -56,7 +62,14 @@
     return b;
   }
   function selection(order, rank, sceneId) {
-    if (!catalog) throw new Error('Reabra o produto para conferir os modelos disponíveis.');
+    if (order.fields.video_model === 'duelo') {
+      if (!duelo || order.product_id !== 'proximo_jogo' || order.fields.delivery_mode !== 'image_video' ||
+          order.fields.sport !== 'Futebol' || sceneId) {
+        throw new Error('Reabra Próximo Jogo e escolha Duelo de Escudos para futebol.');
+      }
+      return duelo;
+    }
+    if (!available || !catalog) throw new Error('Reabra o produto para conferir os modelos disponíveis.');
     const uploads = {};
     for (const asset of Object.values(order.assets)) {
       if (asset.legacyName && asset.files?.length) (uploads[asset.legacyName] ||= []).push(...asset.files);
@@ -76,7 +89,10 @@
     const loaded = await load();
     if (id !== galleryRequest) return;
     if (!loaded) { done({}); return; }
+    const duel = product === 'proximo_jogo' && duelo;
+    if (!available && !duel) { done({}); return; }
     const rows = catalog.catalog.filter(row => row.product === product);
+    if (!rows.length && duel) rows.push({kind:'bare',code:'P4',title:'Só escudos',options:[]});
     if (!rows.length) { done({}); return; }
     closeGallery?.();
     galleryDocument = document;
@@ -140,7 +156,10 @@
     const draw = () => {
       const row = rows.find(r => r.code === select.value) || rows[0];
       box.dataset.versionKind = row.kind;
-      const picks = sorted(row); pauseAll(); videos.length=0; cards.replaceChildren();
+      // Rank remains relative to the original Omni models when the photo mode changes.
+      const picks = available ? sorted(row).map((option,rank) => ({option,rank})) : [];
+      if (duel) picks.unshift({option:duel,rank:0});
+      pauseAll(); videos.length=0; cards.replaceChildren();
       const photo = {mask:'Mascote',desc:'Não tenho mascote',person:'Jogador',team:'Time',bare:'Sem foto'};
       const seed = {futebol_version:row.code,
         ...(photo[row.kind] && ['proximo_jogo','resultado'].includes(product) ? {photo_mode:photo[row.kind]} : {}),
@@ -167,11 +186,12 @@
       imageChoice.dataset.firstArtImageChoice = '';
       first.append(element('h3','Somente imagem'),imageAmount,imageMedia,imageChoice);
       cards.append(first);
-      picks.forEach((option,rank) => {
+      picks.forEach(({option,rank}) => {
+        const isDuelo = option === duel;
         const card = element('article'); card.className='escudoExamples__card';
-        const amount=element('strong',chatPrice?.('video') || 'A partir de '+money(option.cents)); amount.className='escudoExamples__price';
+        const amount=element('strong',isDuelo ? money(option.cents) : chatPrice?.('video') || 'A partir de '+money(option.cents)); amount.className='escudoExamples__price';
         card.append(element('h3',option.title),amount);
-        if (!pilot) {
+        if (!pilot || isDuelo) {
           const media=element('div'); media.className='escudoExamples__media';
           const video = element('video'); video.playsInline=true; video.preload='none';
           video.poster=mediaUrl(option.id+'.jpg'); video.width=720; video.height=1280;
@@ -190,10 +210,11 @@
           video.addEventListener('play',() => videos.forEach(other => {if (other!==video) other.pause();}));
           media.append(video,play); card.append(media,status);
         }
-        const videoChoice=choice('Escolher vídeo',() =>
-          finish({...seed,futebol_gallery:'video',futebol_rank:String(rank),futebol_scene:option.id,delivery_mode:'image_video',video_model:'omni'}));
+        const videoChoice=choice(isDuelo ? 'Escolher Duelo de Escudos' : 'Escolher vídeo',() =>
+          finish({...seed,futebol_gallery:'video',futebol_rank:String(rank),futebol_scene:isDuelo ? '' : option.id,
+            delivery_mode:'image_video',video_model:isDuelo ? 'duelo' : 'omni'}));
         videoChoice.className='escudoExamples__choose';
-        const details = element('p','Imagem + vídeo · 10 s · 720p');
+        const details = element('p',isDuelo ? 'Imagem + vídeo narrado · 20 s · 1080p' : 'Imagem + vídeo · 10 s · 720p');
         details.className = 'futebol-models__details';
         card.append(details,videoChoice);
         cards.append(card);
@@ -217,7 +238,8 @@
     galleryRequest++;
     closeGallery?.();
   }
-  window.OmascoteFutebol = {supports:id => products.has(id),open,cancel,selection,money,load,minimum,subscribe};
+  window.OmascoteFutebol = {supports:id => products.has(id),open,cancel,selection,money,load,minimum,subscribe,
+    get duelo() {return duelo;}};
   window.addEventListener('storage', event => {
     if (event.key === 'omascote_token' || event.key === null) void load();
   });

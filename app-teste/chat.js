@@ -141,7 +141,7 @@
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
     const theme = install(doc, 'theme', '/app-teste/engine.css?v=54');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=55');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=57');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
@@ -460,7 +460,7 @@
     }
   }
 
-  function openEntryAction(doc) {
+  async function openEntryAction(doc) {
     if (openedEntryAction) return;
     openedEntryAction = true;
     if (entry.get('entrar') === '1') {
@@ -481,6 +481,13 @@
     const chosen = product === 'proximo_jogo_jogador' ? 'proximo_jogo' :
       product === 'resultado_jogo_jogador' ? 'resultado' : product;
     if (doc.defaultView.OmascoteTestCatalog?.supports(chosen)) {
+      if (chosen === 'proximo_jogo' && entry.get('modelo') === 'duelo') {
+        formatButtons.find(button => button.dataset.format === 'image_video')?.click();
+        const gallery = doc.defaultView.OmascoteFutebol;
+        await gallery?.load();
+        if (format !== 'image_video' || selectedProduct) return;
+        if (!gallery?.duelo) return showNotice('Duelo de Escudos indisponível no momento. Tente novamente mais tarde.');
+      }
       selectProduct(chosen, playerProduct ? { photo_mode: 'Jogador' } : undefined);
     } else {
       location.replace('/app2' + location.search + location.hash);

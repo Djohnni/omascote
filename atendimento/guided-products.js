@@ -131,8 +131,8 @@
         const details = [];
         if (draft.values.photo_mode === 'Não tenho mascote') details.push({key:'mascot_description',
           label:'Qual animal ou personagem você quer como mascote?',type:'text',required:true,presentationPart:'mascot-description'});
-        details.push({key:'uniform_image',label:'Camiseta do time',type:'images',required:false,presentationPart:'mascot-shirt'});
-        groups.push({id:'mascot-details',rank:index * 100 + 1,fields:details});
+        if (draft.values.video_model !== 'duelo') details.push({key:'uniform_image',label:'Camiseta do time',type:'images',required:false,presentationPart:'mascot-shirt'});
+        if (details.length) groups.push({id:'mascot-details',rank:index * 100 + 1,fields:details});
       }
       if (flow === 'contratacao' && keys.includes('players')) {
         const athletes = (draft.values.players || '').split('\n').filter(line => line.trim()).slice(0,10);
@@ -411,7 +411,7 @@
         if (summary?.error) return h('p',{role:'status'},summary.error);
         if (!summary) return h('p',null,'Somente imagem · ',imagePriceContent);
         return h('div',{className:'guided-delivery'},...summary.choices.map((item,i)=>
-          h('p',{key:i},item.title,' · 10 s · 720p · ',window.OmascoteFutebol.money(item.cents))),
+          h('p',{key:i},item.title,item.id === 'duelo_20' ? ' · 20 s · 1080p · ' : ' · 10 s · 720p · ',window.OmascoteFutebol.money(item.cents))),
           summary.choices.length>1 ? h('strong',null,'Total ',window.OmascoteFutebol.money(summary.total)) : null);
       }
       if (draft.flow !== 'escudo3d') return h('fieldset',{className:'guided-delivery','aria-label':'Como você quer receber?'},

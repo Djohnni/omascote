@@ -15991,7 +15991,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
         class="integratedChatFrame"
         id="integratedChatFrame"
         title="Atendimento O Mascote"
-        data-src="/atendimento/index.html?integrado=1&v=20261130-campanha-1"
+        data-src="/atendimento/index.html?integrado=1&v=20261212-duelo-1"
         allow="autoplay; clipboard-write"
       ></iframe>
       <div class="integratedChatLoading" id="integratedChatLoading" hidden>
@@ -17816,7 +17816,12 @@ function omascoteChatBaseCleanOrder(productKey, values, files){
       ? String(values.video_model).toLowerCase()
       : (deliveryMode === "image_video" ? "fast" : "")
   };
-  if(soccerVideo) fields.video_model = "omni";
+  if(values.video_model === "duelo"){
+    if(!soccerVideo || productKey !== "proximo_jogo" || deliveryMode !== "image_video" || fields.sport !== "Futebol"){
+      throw new Error("Reabra Próximo Jogo e escolha Duelo de Escudos para futebol.");
+    }
+    fields.video_model = "duelo";
+  }else if(soccerVideo) fields.video_model = "omni";
   if(productKey === "mascote_uniforme" && deliveryMode === "image_video"){
     fields.video_model = "omni";
   }
@@ -17847,7 +17852,17 @@ function omascoteChatBaseCleanOrder(productKey, values, files){
       assets.away_crest = omascoteChatAsset(files, "away_crest", "escudo2");
       assets.match_photo = omascoteChatAsset(files, "match_photo", "mascote");
       omascoteChatApplyMatchPhotoRole(fields, assets.match_photo, values.photo_mode);
-      if(["Mascote", "Não tenho mascote"].includes(values.photo_mode)){
+      if(fields.video_model === "duelo"){
+        if(matchup.home.length > 70 || matchup.away.length > 70) throw new Error("Use até 70 caracteres no nome de cada time.");
+        if(!fields.match_datetime) throw new Error("Informe a data e o horário do jogo.");
+        if(fields.competition.length > 100) throw new Error("Use até 100 caracteres no campeonato.");
+        if(fields.venue.length > 120) throw new Error("Use até 120 caracteres no local do jogo.");
+        if(fields.titulo_secao_proximo_jogo.length > 80) throw new Error("Use até 80 caracteres no título.");
+        if(assets.home_crest.files.length !== 1 || assets.away_crest.files.length !== 1) throw new Error("Envie um escudo de cada time.");
+        const needsPhoto = ["Jogador","Time","Mascote"].includes(values.photo_mode);
+        if(assets.match_photo.files.length !== (needsPhoto ? 1 : 0)) throw new Error("Confira a foto para a versão escolhida.");
+      }
+      if(fields.video_model !== "duelo" && ["Mascote", "Não tenho mascote"].includes(values.photo_mode)){
         assets.uniform_image = omascoteChatAsset(files, "uniform_image", "camiseta");
       }
     }else{
@@ -17917,7 +17932,11 @@ function omascoteChatBuildCleanOrders(draft, records, previewFiles){
   if(!gallery || !["0","1"].includes(String(draft.values.futebol_rank))) throw new Error("Reabra a galeria para conferir a cena.");
   for(const item of orders){
     const option = gallery.selection(item.order,Number(draft.values.futebol_rank),draft.values.futebol_scene);
-    Object.assign(item.order.fields,{futebol_scene:option.id,futebol_price_cents:option.cents});
+    if(item.order.fields.video_model === "duelo"){
+      if(option.id !== "duelo_20") throw new Error("Reabra a galeria para escolher Duelo de Escudos.");
+    }else{
+      Object.assign(item.order.fields,{futebol_scene:option.id,futebol_price_cents:option.cents});
+    }
     item.futebolOption = option;
   }
   return orders;
@@ -18051,8 +18070,32 @@ function omascoteChatAwaitRegistration(prepared, authContext){
   });
 }
 
+async function omascoteChatValidateDueloImages(order){
+  const labels = { home_crest:"Escudo do Time A", away_crest:"Escudo do Time B", match_photo:"Foto da arte" };
+  for(const [key,label] of Object.entries(labels)){
+    const file = order.assets[key]?.files[0];
+    if(!file) continue;
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    try{
+      image.src = url;
+      await image.decode();
+    }catch{
+      throw new Error("Não foi possível abrir " + label + ". Envie uma imagem PNG, JPG ou WebP.");
+    }finally{
+      URL.revokeObjectURL(url);
+    }
+    if(Math.min(image.naturalWidth, image.naturalHeight) < 64 || image.naturalWidth * image.naturalHeight > 20000000){
+      throw new Error(label + " precisa ter pelo menos 64 pixels de cada lado e no máximo 20 megapixels.");
+    }
+  }
+}
+
 async function omascoteChatSubmitPreparedOrders(prepared, authContext){
   if(!prepared.length) throw new Error("Nenhum pedido foi preparado.");
+  for(const item of prepared){
+    if(item.order?.fields.video_model === "duelo") await omascoteChatValidateDueloImages(item.order);
+  }
   const chatCheckout = document.body.classList.contains("teste-engine");
   const appCheckout = chatCheckout && ia4EstaEmModoApp();
   if(appCheckout) await omascotePrepararAcessoApp();
@@ -18097,10 +18140,11 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
       ? buildEscudo3dLegacyFormData(item.file, item.coupon, item.values)
       : buildLegacyFormDataFromClean(item.productKey, item.order, { allowSavedEscudoFallback:false });
     const freeCount = integratedChatFrame.contentWindow?.OmascoteTesterImageBonus?.reviewedFreeCount?.(item.chatDraftId) || 0;
-    if (visitorCheckout || (!authContext?.afterRegistration && !item.futebolOption && item.chatOrderIndex < freeCount)) {
+    const duelo = item.order?.fields.video_model === "duelo";
+    if (!duelo && (visitorCheckout || (!authContext?.afterRegistration && !item.futebolOption && item.chatOrderIndex < freeCount))) {
       fd.set("image_bonus_required", "1");
     }
-    if (chatCheckout) {
+    if (chatCheckout && !duelo) {
       fd.set("art_credit_checkout", "1");
       const kind = modoProgressoPedido(item.order?.fields || item.values) === "image_video" ? "video" : "image";
       if (omascoteSaldoPagoArtes()[kind] > 0) fd.set("art_credit_required", "1");
@@ -36216,7 +36260,8 @@ async function iniciarDownloadDiretoSeguro({
 
     const nomeSeguro = recursoId.replace(/[^a-zA-Z0-9_-]/g, "_");
     const extensao = formato === "video" ? "mp4" : formato === "zip" ? "zip" : "png";
-    const nomeVideo = Number(out.video_duration_seconds) === 10 ? "video_10s" : "video_8s";
+    const nomeVideo = Number(out.video_duration_seconds) === 20 ? "video_20s" :
+      Number(out.video_duration_seconds) === 10 ? "video_10s" : "video_8s";
     const nomeArquivo = `${nomeSeguro}_${formato === "video" ? nomeVideo : formato === "zip" ? "pedido" : "imagem"}.${extensao}`;
     const arquivoUrl = URL.createObjectURL(arquivo);
     if(formato === "resultado"){

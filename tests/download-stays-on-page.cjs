@@ -10,7 +10,7 @@ const end = html.indexOf('async function baixarVideoPedido(', start);
 assert.ok(start >= 0 && end > start, 'função de download encontrada');
 const source = html.slice(start, end);
 
-function createHarness({ fileStatus = 200, formato = 'resultado', nativePath, nativeExpires = 300 } = {}) {
+function createHarness({ fileStatus = 200, formato = 'resultado', nativePath, nativeExpires = 300, duration } = {}) {
   const calls = [];
   const links = [];
   const alerts = [];
@@ -59,6 +59,7 @@ function createHarness({ fileStatus = 200, formato = 'resultado', nativePath, na
         json: async () => nativePath ? ({ ok: true, transporte: 'https', expires_in: nativeExpires, download_path: nativePath }) : ({
           ok: true,
           ticket: 'ticket-unico',
+          video_duration_seconds: duration,
           download_path: `/pedidos/pedido-teste/download-direto/${formato}`
         })
       };
@@ -182,6 +183,14 @@ test('vídeo também baixa sem navegar para a API', async () => {
   assert.equal(h.clicks, 1);
   assert.equal(h.links[0].download, 'pedido-teste_video_8s.mp4');
   assert.equal(h.links[0].href, 'blob:omascote-teste');
+});
+
+test('os vídeos de Próximo Jogo preservam a duração no nome do MP4', async () => {
+  for (const duration of [10, 20]) {
+    const h = createHarness({ formato:'video', duration });
+    await h.download({id:'pedido-teste',ticketEndpoint:'/pedidos/pedido-teste/download-ticket',formato:'video',recurso:'pedido_video'});
+    assert.equal(h.links[0].download, 'pedido-teste_video_' + duration + 's.mp4');
+  }
 });
 
 test('erro ao buscar arquivo não abre outra página nem anuncia download concluído', async () => {
