@@ -36,8 +36,27 @@ async function post(caminho, body, headers, espera, vezes) {
 
 export async function enviarArquivos(logo, players, progresso) {
   const arquivos = [logo,...new Set(players.map(j=>j.foto))];
+  const grupos=arquivos.slice(1).filter(f=>f.group);
+  const fichas=players.map(({name,x,y,w,h,foto})=>({name:name.trim(),photoId:foto.id,x,y,w,h}));
+  const total=players.filter(j=>j.foto.group).length;
+  let feitas=0;
+  for (const foto of grupos) {
+    const atletas=fichas.filter(p=>p.photoId===foto.id);
+    progresso(feitas+1,total,"Separando jogadores");
+    let img;
+    try {
+      const {separar}=await import("./modulos/uniformes.js?v=3");
+      img=await abrir(foto.file);
+      let i=0;
+      await separar(img,atletas,foto.marcacoes,()=>progresso(feitas+(++i),total,"Separando jogadores"));
+    } catch {
+      // Se a segmentação não funcionar neste aparelho, o ZIP pedirá
+      // conferência. Preservar o envio da foto e das marcações do cliente.
+    } finally { img?.close?.(); }
+    feitas+=atletas.length;
+  }
   for(const [i,foto] of arquivos.entries()) {
-    progresso(i+1,arquivos.length);
+    progresso(i+1,arquivos.length,"Enviando");
     const data = new FormData();
     data.append("arquivo",foto.file,"foto");
     const retorno = await post("/arquivo/"+foto.id,data,{},150000,3);
@@ -50,8 +69,8 @@ export async function enviarArquivos(logo, players, progresso) {
   } catch { /* Pode enviar como visitante. */ }
   const dados = {
     logo:logo.id,
-    groupPhotos:arquivos.slice(1).filter(f=>f.group).map(f=>f.id),
-    players:players.map(({name,x,y,w,h,foto})=>({name:name.trim(),photoId:foto.id,x,y,w,h}))
+    groupPhotos:grupos.map(f=>f.id),
+    players:fichas
   };
   return post("/concluir", JSON.stringify(dados), headers,30000,3);
 }
@@ -193,6 +212,7 @@ export async function processar(file, tipo, limite, andamento) {
     }
     // Mesmo que o cliente remova jogadores depois, a origem continua coletiva.
     foto.group=jogadores.length>1 || excedeu;
+    foto.marcacoes=faces.map(({x,y,w,h})=>({x,y,w,h}));
     return {foto,jogadores,excedeu};
   } finally { img.close?.(); }
 }

@@ -1,4 +1,4 @@
-import { processar, enviarArquivos, ajustar } from "./fotos.js?v=2";
+import { processar, enviarArquivos, ajustar } from "./fotos.js?v=3";
 
 const $ = id => document.getElementById(id);
 const MAXIMO = 100;
@@ -227,6 +227,7 @@ $("salvar").onclick=async()=>{
   try {
     const novo=await ajustar(foto,box);
     foto.group=coletiva;
+    if(!j || edicao.nova) foto.marcacoes.push({...box});
     if(j)substituirPor(j,novo);
     else jogadores.push({...novo,name:""});
     atual=foto;
@@ -264,8 +265,8 @@ $("formTime").onsubmit=async e=>{
   $("formTime").inert=true;
   const texto=$("enviar").querySelector("span");
   try {
-    const r=await enviarArquivos(logo,jogadores,(i,total)=>{
-      texto.textContent="Enviando… "+Math.floor(100*(i-1)/total)+"%";
+    const r=await enviarArquivos(logo,jogadores,(i,total,etapa)=>{
+      texto.textContent=etapa+"… "+Math.floor(100*(i-1)/total)+"%";
     });
     enviado=true;
     $("codigo").textContent=r.code;
