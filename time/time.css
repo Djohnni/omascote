@@ -65,9 +65,9 @@ dialog::backdrop { background:#06181180 }
 dialog h2 { font-size:22px; text-align:center; overflow-wrap:anywhere; margin-bottom:12px }
 dialog p { font-size:15px; margin:10px 0; color:var(--quiet); line-height:1.38 }
 dialog button { font-weight:bold; min-height:44px; padding:5px }
-#opcoes { max-width:370px }
-#opcoes button { border-top:1px solid var(--rule); display:block; width:100%; font-size:17px; padding:14px 0 }
-#opcoes .remover { color:#a62220 }
+#opcoes,#opcoesPat { max-width:370px }
+#opcoes button,#opcoesPat button { border-top:1px solid var(--rule); display:block; width:100%; font-size:17px; padding:14px 0 }
+#opcoes .remover,#opcoesPat .remover { color:#a62220 }
 #galeria,.acoes,.direcoes,#tamanho { display:flex; align-items:center; justify-content:center; gap:10px }
 #galeria { justify-content:space-between }
 #galeria button,.direcoes button { font-size:22px; min-width:44px; background:#edf6f0; color:#006937; border-radius:10px }
@@ -82,5 +82,24 @@ dialog button { font-weight:bold; min-height:44px; padding:5px }
 .acoes { margin-top:14px }
 .acoes .principal { font-size:17px; min-height:48px }
 .acoes #cancelar { min-width:30% }
+#patrocinadores { margin-top:clamp(10px,4.8cqw,25px); border-top:1.5px solid var(--rule); padding-top:clamp(17px,5.2cqw,26px) }
+.tituloPat { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.tituloPat h2 { font-size:clamp(21px,7.05cqw,31px) }
+.tituloPat span { font-size:13px; color:#386351; background:#eaf5ee; border-radius:20px; padding:4px 9px; font-weight:600 }
+#patrocinadores p { font-size:15px; line-height:1.4; margin-top:8px; color:var(--quiet) }
+#patrocinadores #totalPat { margin:14px 0; font-size:14px; color:#006b37; font-weight:600 }
+#patrocinadores #avisoPat { color:#814610; background:#fff5e6; padding:10px; border-radius:10px; overflow-wrap:anywhere }
+#listaPat { display:grid; gap:15px }
+.pat { display:grid; grid-template-columns:clamp(54px,18cqw,82px) minmax(0,1fr) 36px; align-items:end }
+.pat .campo span { font-weight:600; color:var(--quiet); font-size:13px }
+.pat .campo input { height:48px; font-size:clamp(16px,4.8cqw,20px) }
+.pat .menu { width:40px; height:48px }
+.logoPat { height:69px; width:100%; border-radius:12px; background:#f2f6f4; color:#00743b; border:1px dashed #94bbab }
+.logoPat img { width:100%; height:100%; padding:4px; object-fit:contain; display:block }
+.logoPat span { display:grid; justify-items:center; gap:3px; font-size:13px; font-weight:bold }
+.acoesPat { margin-top:15px; display:grid; grid-template-columns:1fr 1fr; gap:clamp(6px,2.5cqw,12px) }
+.acoesPat button { border-radius:12px; border:1px solid #aecbbb; color:#006b37; font-size:clamp(13px,4.15cqw,17px); font-weight:700; letter-spacing:-.025em; display:flex; align-items:center; justify-content:center; gap:.35em; min-height:48px; padding:5px }
+.acoesPat button:active,.logoPat:active { background:#eaf5ee }
+#patrocinadores button:disabled { opacity:.5 }
 @media (min-width:700px) { main { padding-top:12px } }
 @media (max-width:359px) { .envios h2 { font-size:14px } .acao { font-size:12px } .atleta { grid-template-columns:20% 1fr 29px } }

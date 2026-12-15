@@ -34,9 +34,28 @@ async function post(caminho, body, headers, espera, vezes) {
   }
 }
 
-export async function enviarArquivos(logo, players, progresso) {
+async function conferirPatrocinio() {
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),12000);
+  try {
+    const resposta=await fetch(api+"/sistema/status",{
+      cache:"no-store", credentials:"omit", redirect:"error", signal:controller.signal
+    });
+    return resposta.ok && (await resposta.json()).sponsors===true;
+  } catch { return false; }
+  finally { clearTimeout(timer); }
+}
+
+export async function enviarArquivos(logo, players, progresso, patrocinadores=[]) {
   const arquivos = [logo,...new Set(players.map(j=>j.foto))];
   const grupos=arquivos.slice(1).filter(f=>f.group);
+  if(patrocinadores.length) {
+    progresso(1,1,"Conferindo envio");
+    if(!await conferirPatrocinio()) {
+      throw new Error("O envio de patrocinadores está indisponível. Mantenha a página aberta e tente novamente em instantes.");
+    }
+    for(const p of patrocinadores) if(p.logo) arquivos.push(p.logo);
+  }
   const fichas=players.map(({name,x,y,w,h,foto})=>({name:name.trim(),photoId:foto.id,x,y,w,h}));
   const total=players.filter(j=>j.foto.group).length;
   let feitas=0;
@@ -72,6 +91,9 @@ export async function enviarArquivos(logo, players, progresso) {
     groupPhotos:grupos.map(f=>f.id),
     players:fichas
   };
+  if(patrocinadores.length) {
+    dados.sponsors=patrocinadores.map(p=>({name:p.name.trim(),file:p.logo?.id || ""}));
+  }
   return post("/concluir", JSON.stringify(dados), headers,30000,3);
 }
 

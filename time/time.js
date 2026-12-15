@@ -1,4 +1,5 @@
-import { processar, enviarArquivos, ajustar } from "./fotos.js?v=3";
+import { processar, enviarArquivos, ajustar } from "./fotos.js?v=4";
+import { iniciarPatrocinadores } from "./patrocinadores.js?v=1";
 
 const $ = id => document.getElementById(id);
 const MAXIMO = 100;
@@ -9,7 +10,8 @@ const campos = () => Array.from($("lista").querySelectorAll("input"));
 const comJogador = foto => jogadores.some(j=>j.foto===foto);
 const pendentes = () => fotos.filter(foto=>!comJogador(foto));
 const mensagem = (id,txt="") => { $(id).textContent=txt; $(id).hidden=!txt; };
-const proteger = e => { if (!enviado && (fotos.length || logo || ocupado)) { e.preventDefault(); e.returnValue=""; } };
+const pat = iniciarPatrocinadores(bloquear, mensagem);
+const proteger = e => { if (!enviado && (fotos.length || logo || ocupado || pat.lista.length)) { e.preventDefault(); e.returnValue=""; } };
 window.addEventListener("beforeunload",proteger);
 function mostrarErro(txt) {
   mensagem("alerta",txt);
@@ -17,6 +19,7 @@ function mostrarErro(txt) {
 }
 function botoes() {
   for(const id of ["botaoLogo","fotoVista","botaoFotos"]) $(id).disabled=ocupado;
+  pat.atualizarBotoes(ocupado);
   $("enviar").disabled=ocupado || (!logo && !fotos.length);
   for(const b of $("formTime").querySelectorAll(".atleta button, .pendente button")) b.disabled=ocupado;
 }
@@ -260,6 +263,7 @@ $("formTime").onsubmit=async e=>{
     input.addEventListener("input",()=>input.setCustomValidity(""),{once:true});
     return;
   }
+  if(!pat.conferir())return;
   mensagem("alerta");
   bloquear(true);
   $("formTime").inert=true;
@@ -267,9 +271,15 @@ $("formTime").onsubmit=async e=>{
   try {
     const r=await enviarArquivos(logo,jogadores,(i,total,etapa)=>{
       texto.textContent=etapa+"… "+Math.floor(100*(i-1)/total)+"%";
-    });
+    },pat.lista);
     enviado=true;
     $("codigo").textContent=r.code;
+    if(pat.lista.length) {
+      const n=pat.lista.length;
+      mensagem("reciboPat",r.sponsors===n
+        ? (n===1?"1 patrocinador incluído.":n+" patrocinadores incluídos.")
+        : "Recebemos o elenco, mas faltou confirmar os patrocinadores. Informe o código abaixo ao atendimento antes de reenviar.");
+    }
     $("formTime").hidden=true;
     $("recibo").hidden=false;
     window.scrollTo(0,0);

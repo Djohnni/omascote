@@ -7,8 +7,8 @@
   <meta name="description" content="Envie o escudo e as fotos do seu elenco para a homenagem do O Mascote.">
   <title>Homenagem ao time | O Mascote</title>
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="./time.css?v=2">
-  <script type="module" src="./time.js?v=3"></script>
+  <link rel="stylesheet" href="./time.css?v=4">
+  <script type="module" src="./time.js?v=4"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="simbolos" aria-hidden="true">
@@ -50,16 +50,34 @@
         <div id="lista"></div>
         <p id="vazio">Adicione as fotos para preencher os nomes.</p>
       </section>
+      <section id="patrocinadores" aria-labelledby="tituloPatrocinadores">
+        <div class="tituloPat">
+          <h2 id="tituloPatrocinadores">Patrocinadores</h2>
+          <span>Opcional</span>
+        </div>
+        <p>Depois dos jogadores, agradecemos a um patrocinador por vez. Com 7 ou mais, mostramos até 3 por vez.</p>
+        <input hidden type="file" id="logosPat" accept="image/jpeg,image/webp,image/png,image/avif,image/heic,image/heif" multiple>
+        <input hidden type="file" id="trocarPat" accept="image/jpeg,image/webp,image/png,image/avif,image/heic,image/heif">
+        <p id="totalPat" role="status" hidden></p>
+        <div id="listaPat"></div>
+        <div class="acoesPat">
+          <button id="maisPat" type="button"><svg class="icone" aria-hidden="true"><use href="#adicionar"/></svg>Adicionar nome</button>
+          <button id="maisLogos" type="button"><svg class="icone" aria-hidden="true"><use href="#nuvem"/></svg>Adicionar logos</button>
+        </div>
+        <p id="andamentoPat" role="status" hidden></p>
+        <p id="avisoPat" role="alert" hidden></p>
+      </section>
       <div id="rodape">
         <button class="principal" id="enviar" type="submit" disabled><span>Enviar para produção</span><svg class="icone"><use href="#seta"/></svg></button>
         <details><summary>Como usamos as fotos</summary>
-          <p>Use fotos autorizadas pelo time. O aparelho localiza os rostos. Só em caso de dúvida, uma prévia reduzida pode ser analisada pela OpenAI. Na confirmação, O Mascote recebe o logo, as fotos originais usadas e os nomes para produzir a homenagem. <a href="/politica-de-privacidade/" target="_blank" rel="noopener">Privacidade</a></p>
+          <p>Use fotos e logos autorizados. O aparelho localiza os rostos dos jogadores. Só em caso de dúvida, uma prévia reduzida pode ser analisada pela OpenAI. Na confirmação, O Mascote recebe o escudo, as fotos originais usadas, os nomes dos jogadores e os nomes e logos dos patrocinadores que você incluir. <a href="/politica-de-privacidade/" target="_blank" rel="noopener">Privacidade</a></p>
         </details>
       </div>
     </form>
     <section id="recibo" hidden aria-live="polite">
       <svg class="icone" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>
       <h2>Elenco enviado!</h2>
+      <p id="reciboPat" hidden></p>
       <p>Guarde o código da sua homenagem.</p>
       <strong id="codigo"></strong>
       <button type="button" class="principal" id="copiar">Copiar código</button>
@@ -75,6 +93,15 @@
     <button data-acao="descer">Mover para baixo</button>
     <button data-acao="excluir" class="remover">Remover da fila</button>
     <button data-acao="fechar">Cancelar</button>
+  </dialog>
+  <dialog id="opcoesPat" aria-labelledby="nomePat">
+    <h2 id="nomePat">Patrocinador</h2>
+    <button data-pat="trocar">Trocar logo</button>
+    <button data-pat="retirar">Usar só o nome</button>
+    <button data-pat="subir">Mover para cima</button>
+    <button data-pat="descer">Mover para baixo</button>
+    <button data-pat="excluir" class="remover">Remover patrocinador</button>
+    <button data-pat="fechar">Cancelar</button>
   </dialog>
   <dialog id="editor" aria-labelledby="tituloEditor">
     <h2 id="tituloEditor">Marcar jogador</h2>
@@ -97,6 +124,16 @@
     <div class="atleta">
       <button type="button" class="retrato"><img alt=""></button>
       <div class="campo"><input type="text" autocomplete="off" enterkeyhint="next" autocapitalize="words" spellcheck="false" maxlength="80" placeholder="Nome do jogador" required><button class="ruim" type="button" hidden>Rosto pouco visível · Trocar foto</button></div>
+      <button type="button" class="menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.15"/><circle cx="12" cy="12" r="2.15"/><circle cx="12" cy="19" r="2.15"/></svg></button>
+    </div>
+  </template>
+  <template id="linhaPat">
+    <div class="pat">
+      <button type="button" class="logoPat">
+        <img alt="" hidden>
+        <span><svg class="icone" aria-hidden="true"><use href="#adicionar"/></svg>Logo</span>
+      </button>
+      <label class="campo"><span></span><input type="text" maxlength="80" placeholder="Nome da empresa" required autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next"></label>
       <button type="button" class="menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.15"/><circle cx="12" cy="12" r="2.15"/><circle cx="12" cy="19" r="2.15"/></svg></button>
     </div>
   </template>

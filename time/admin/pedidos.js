@@ -107,7 +107,8 @@
       cell('created').textContent = date(order.createdAt);
       cell('created').dateTime = order.createdAt;
       cell('total').textContent = order.players + (order.players === 1 ? ' jogador' : ' jogadores') +
-        ' · ' + order.photos + (order.photos === 1 ? ' foto' : ' fotos');
+        ' · ' + order.photos + (order.photos === 1 ? ' foto' : ' fotos') +
+        (order.sponsors ? ' · ' + order.sponsors + (order.sponsors === 1 ? ' patrocinador' : ' patrocinadores') : '');
       cell('names').textContent = order.firstNames.join(', ') +
         (order.firstNames.length && order.players > order.firstNames.length ? '…' : '');
       cell('state').textContent = order.downloadedAt ? 'Baixado em ' + date(order.downloadedAt) : 'Pendente';
