@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Envie o escudo e as fotos do seu elenco para a homenagem do O Mascote.">
+  <title>Homenagem ao time | O Mascote</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="./time.css">
+  <script type="module" src="./time.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="simbolos" aria-hidden="true">
+    <symbol id="nuvem" viewBox="0 0 24 24"><path d="M6.8 18H6a5 5 0 0 1-1-9.9 7.1 7.1 0 0 1 13.7.8A4.6 4.6 0 0 1 18 18h-1.2M12 21V11m-4 4 4-4 4 4"/></symbol>
+    <symbol id="adicionar" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></symbol>
+    <symbol id="seta" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></symbol>
+    <symbol id="escudo" viewBox="0 0 24 24"><path d="M12 22C5 19 4 15 4 11V5l8-3 8 3v6c0 4-1 8-8 11Z"/><path d="m12 7 1.3 2.8 3 .4-2.2 2.1.6 3-2.7-1.4-2.7 1.4.6-3-2.2-2.1 3-.4Z"/></symbol>
+    <symbol id="paisagem" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.7"/><circle cx="8.4" cy="9" r="1.55"/><path d="m21 14-4.3-4.2a1.7 1.7 0 0 0-2.4 0L4.5 19.5"/></symbol>
+  </svg>
+  <main>
+    <header><a href="/" class="marca" aria-label="O Mascote, página inicial">O Mascote<svg viewBox="0 0 30 22" aria-hidden="true"><path d="M3 7l5 4 7-8 7 8 5-4-3 12H6Z"/><circle cx="3" cy="5" r="2"/><circle cx="15" cy="2" r="2"/><circle cx="27" cy="5" r="2"/></svg></a></header>
+    <h1>Homenagem ao time</h1>
+    <noscript>Ative o JavaScript para organizar o elenco.</noscript>
+    <form id="formTime" novalidate>
+      <input hidden type="file" id="escolherLogo" accept="image/jpeg,image/webp,image/png,image/avif,image/heic,image/heif">
+      <input hidden type="file" id="escolherFotos" accept="image/jpeg,image/webp,image/png,image/avif,image/heic,image/heif" multiple>
+      <input hidden type="file" id="troca" accept="image/jpeg,image/webp,image/png,image/avif,image/heic,image/heif">
+      <section class="envios" aria-label="Imagens do time">
+        <div>
+          <h2>Logo do time</h2>
+          <button type="button" id="botaoLogo" class="bloco">
+            <span id="logoVista" class="imagem logo"><svg class="icone"><use href="#escudo"/></svg></span>
+            <span class="acao"><svg class="icone"><use href="#nuvem"/></svg><span id="rotuloLogo">Enviar logo</span></span>
+          </button>
+        </div>
+        <div>
+          <h2>Fotos</h2>
+          <div class="bloco">
+            <button type="button" id="fotoVista" class="imagem" aria-label="Selecionar fotos dos jogadores"><svg class="icone"><use href="#paisagem"/></svg></button>
+            <button type="button" id="botaoFotos" class="acao"><svg class="icone"><use href="#adicionar"/></svg>Adicionar fotos</button>
+          </div>
+        </div>
+      </section>
+      <div id="progresso" role="status" hidden></div>
+      <div id="alerta" role="alert" hidden></div>
+      <section class="jogadores">
+        <h2>Nome dos jogadores</h2>
+        <div id="pendentes"></div>
+        <div id="lista"></div>
+        <p id="vazio">Adicione as fotos para preencher os nomes.</p>
+      </section>
+      <div id="rodape">
+        <button class="principal" id="enviar" type="submit" disabled><span>Enviar para produção</span><svg class="icone"><use href="#seta"/></svg></button>
+        <details><summary>Como usamos as fotos</summary>
+          <p>Use fotos autorizadas pelo time. O aparelho localiza os rostos. Só em caso de dúvida, uma prévia reduzida pode ser analisada pela OpenAI. Na confirmação, O Mascote recebe o logo, as fotos originais usadas e os nomes para produzir a homenagem. <a href="/politica-de-privacidade/" target="_blank" rel="noopener">Privacidade</a></p>
+        </details>
+      </div>
+    </form>
+    <section id="recibo" hidden aria-live="polite">
+      <svg class="icone" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></svg>
+      <h2>Elenco enviado!</h2>
+      <p>Guarde o código da sua homenagem.</p>
+      <strong id="codigo"></strong>
+      <button type="button" class="principal" id="copiar">Copiar código</button>
+      <a class="nova" href="./">Enviar outra homenagem</a>
+    </section>
+  </main>
+  <dialog id="opcoes" aria-labelledby="nomeAtual">
+    <h2 id="nomeAtual">Jogador</h2>
+    <button data-acao="editar">Ajustar recorte</button>
+    <button data-acao="mais">Marcar outro jogador na foto</button>
+    <button data-acao="trocar">Trocar foto</button>
+    <button data-acao="subir">Mover para cima</button>
+    <button data-acao="descer">Mover para baixo</button>
+    <button data-acao="excluir" class="remover">Remover da fila</button>
+    <button data-acao="fechar">Cancelar</button>
+  </dialog>
+  <dialog id="editor" aria-labelledby="tituloEditor">
+    <h2 id="tituloEditor">Marcar jogador</h2>
+    <div id="galeria" hidden>
+      <button id="anterior" aria-label="Foto anterior">‹</button><span id="posicao"></span><button id="proxima" aria-label="Próxima foto">›</button>
+    </div>
+    <p>Toque no rosto e ajuste o tamanho da marcação.</p>
+    <div class="quadro"><div id="areaFoto"><img id="original" alt="Foto selecionada" draggable="false"><div id="caixa"></div></div></div>
+    <label id="tamanho">Tamanho do rosto <input id="escala" type="range" min="1" max="100" step=".25" value="30"></label>
+    <div class="direcoes" aria-label="Mover marcação">
+      <button data-move="-1,0" aria-label="Mover à esquerda">←</button>
+      <button data-move="0,-1" aria-label="Mover para cima">↑</button>
+      <button data-move="0,1" aria-label="Mover para baixo">↓</button>
+      <button data-move="1,0" aria-label="Mover à direita">→</button>
+    </div>
+    <div class="acoes"><button id="cancelar">Cancelar</button><button id="salvar" class="principal">Adicionar jogador</button></div>
+  </dialog>
+  <template id="linha">
+    <div class="atleta">
+      <button type="button" class="retrato"><img alt=""></button>
+      <div class="campo"><input type="text" autocomplete="off" enterkeyhint="next" autocapitalize="words" spellcheck="false" maxlength="80" placeholder="Nome do jogador" required><button class="ruim" type="button" hidden>Rosto pouco visível · Trocar foto</button></div>
+      <button type="button" class="menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.15"/><circle cx="12" cy="12" r="2.15"/><circle cx="12" cy="19" r="2.15"/></svg></button>
+    </div>
+  </template>
+</body>
+</html>

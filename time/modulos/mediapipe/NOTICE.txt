@@ -1,0 +1,10 @@
+MediaPipe Tasks Vision web runtime, Google LLC and MediaPipe Authors
+https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.35
+https://github.com/google-ai-edge/mediapipe/tree/v0.10.35
+
+BlazeFace Full Range / MediaPipe Face Detector, LiteRT Community
+https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range
+blaze_face_full_range.tflite SHA-256
+3698b18f063835bc609069ef052228fbe86d9c9a6dc8dcb7c7c2d69aed2b181b
+
+Both are distributed under the Apache License 2.0. See LICENSE.txt.

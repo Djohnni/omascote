@@ -1,0 +1,84 @@
+:root { color-scheme: light; --ink: #0a2b25; --green: #008744; --rule:#d8dfe1; --quiet:#596c68; --radius:14px; font-family:Arial,Helvetica,sans-serif; color:var(--ink); background:#fff }
+* { box-sizing:border-box }
+[hidden],.simbolos { display:none!important }
+body,h1,h2,p { margin:0 }
+button,input { font:inherit; color:inherit }
+button { background:none; border:0; padding:0; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+button:disabled { cursor:default }
+button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #44af82; outline-offset:2px }
+a { color:var(--green) }
+.icone { display:block; width:1.23em; height:1.23em; stroke:currentColor; stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round; fill:none; flex-shrink:0 }
+main { width:min(100%,556px); margin:auto; padding:0 clamp(14px,3.6vw,22px) calc(22px + env(safe-area-inset-bottom)); container-type:inline-size }
+header { display:flex; justify-content:center; border-bottom:1.5px solid var(--rule); padding:calc(17px + env(safe-area-inset-top)) 0 11px }
+.marca { color:#082620; position:relative; font-size:clamp(25px,7.2cqw,32px); line-height:1.06; font-weight:1000; font-family:Arial,"Helvetica Neue",sans-serif; letter-spacing:-1.45px; text-decoration:none; -webkit-text-stroke:.6px }
+.marca svg { position:absolute; width:.77em; height:.55em; fill:var(--green); top:-.44em; left:.05em }
+h1,h2 { font-weight:850; letter-spacing:-.043em; line-height:1.12; -webkit-text-stroke:.38px }
+h1 { font-size:clamp(24px,8.35cqw,38px); margin:clamp(18px,5cqw,25px) 0 clamp(19px,5.45cqw,26px) }
+.envios { display:grid; grid-template-columns:36.5fr 63.5fr; gap:clamp(8px,2.55cqw,14px); padding-bottom:clamp(20px,6cqw,30px); border-bottom:1.5px solid var(--rule) }
+.envios h2 { font-size:clamp(16px,5cqw,21px); margin-bottom:8px; letter-spacing:-.027em }
+.bloco { display:flex; flex-direction:column; width:100%; border:1px solid #cfd9d8; border-radius:var(--radius); overflow:hidden; background:#fff }
+.imagem { display:grid; width:100%; place-items:center; height:clamp(94px,32cqw,158px); background:#f2f6f4; overflow:hidden }
+.imagem img { display:block; height:100%; width:100%; object-fit:cover; min-width:0; min-height:0 }
+.imagem.logo { background:#f5f6f5 }
+.imagem.logo img { object-fit:contain; padding:7% }
+.imagem .icone { width:clamp(38px,13cqw,62px); height:auto; aspect-ratio:1; stroke-width:1.35; color:#589677 }
+#fotoVista:focus-visible { outline-offset:-4px }
+.acao { display:flex; align-items:center; justify-content:center; width:100%; min-height:44px; gap:.33em; border-top:1px solid var(--rule); color:#007c3d; font-size:clamp(13px,4.28cqw,19px); font-weight:750; letter-spacing:-.035em }
+.acao .icone { stroke-width:2.5; width:1.18em }
+.acao:active,.bloco:active .acao,.menu:active,.retrato:active { background:#eff9f3 }
+.jogadores { padding-top:clamp(17px,5.2cqw,26px) }
+.jogadores h2, #recibo h2 { font-size:clamp(21px,7.05cqw,31px); margin-bottom:clamp(14px,4.4cqw,21px) }
+#lista,.campo { display:grid; gap:clamp(9px,2.65cqw,15px) }
+.atleta { display:grid; grid-template-columns:21.7% 1fr 30px; gap:0; align-items:center; min-width:0 }
+.retrato { aspect-ratio:1; width:100%; background:#f4f6f5; border-radius:13px; overflow:hidden }
+.retrato img { display:block; object-fit:cover; width:100%; height:100% }
+.campo { margin-left:clamp(9px,2.55cqw,15px); gap:4px; min-width:0 }
+.campo input { width:100%; min-width:0; padding:0 .58em; border:1.4px solid #c0cbce; border-radius:10px; height:clamp(46px,14cqw,64px); font-size:clamp(17px,5.55cqw,24px); font-weight:600; letter-spacing:-.027em; outline:none; scroll-margin-block:110px }
+.campo input:focus { border-color:var(--green); box-shadow:0 0 0 1px var(--green) }
+.campo input::placeholder { color:#87918f; font-weight:500; opacity:1; font-size:.94em }
+.menu { width:42px; height:50px; justify-self:start; display:grid; place-items:center; border-radius:10px; color:#68726e }
+.menu svg { width:24px; height:24px; fill:currentColor }
+.ruim { text-align:left; color:#8d4e00; font-size:13px; line-height:1.4; text-decoration:underline }
+#vazio { color:var(--quiet); padding:8px 0 18px; font-size:16px; line-height:1.4 }
+#progresso,#alerta,.pendente { margin-top:14px; font-size:15px; font-weight:500; line-height:1.45; border-radius:12px; padding:12px; background:#edf7f1; color:#085935 }
+#alerta { background:#fff5e6; color:#814610 }
+#pendentes { display:grid; gap:10px }
+.pendente { display:flex; gap:10px; align-items:center; margin:0 0 10px }
+.pendente img { width:52px; height:52px; border-radius:8px; object-fit:cover }
+.pendente button { padding:8px 0; color:#006d38; font-weight:bold; text-align:left }
+.pendente button:last-child { font-size:24px; padding:6px 10px; margin-left:auto }
+#rodape { margin-top:clamp(18px,5cqw,26px) }
+.principal { width:100%; min-height:clamp(52px,14cqw,66px); border-radius:var(--radius); background:var(--green); color:white; display:flex; align-items:center; justify-content:center; gap:.55em; font-weight:bold; font-size:clamp(17px,5.5cqw,23px); letter-spacing:-.035em; padding:10px }
+.principal:disabled { background:#78948a }
+.principal:not(:disabled):active { background:#006936 }
+details { font-size:13px; color:var(--quiet); line-height:1.5 }
+summary { text-align:center; list-style:none; padding:14px; cursor:pointer }
+summary::-webkit-details-marker { display:none }
+details p { padding:0 6px }
+#recibo { display:grid; justify-items:center; text-align:center; margin:44px auto; gap:16px }
+#recibo .icone { color:var(--green); width:65px; height:65px; stroke-width:1.55 }
+#recibo h2 { margin:0 }
+#codigo { font-family:monospace; letter-spacing:.07em; font-size:26px; padding:12px; background:#edf7f1; border-radius:10px; user-select:all }
+.nova { padding:10px }
+dialog { width:min(94vw,465px); border:0; margin:auto; border-radius:20px; color:inherit; padding:18px; max-height:93dvh; overscroll-behavior:contain }
+dialog::backdrop { background:#06181180 }
+dialog h2 { font-size:22px; text-align:center; overflow-wrap:anywhere; margin-bottom:12px }
+dialog p { font-size:15px; margin:10px 0; color:var(--quiet); line-height:1.38 }
+dialog button { font-weight:bold; min-height:44px; padding:5px }
+#opcoes { max-width:370px }
+#opcoes button { border-top:1px solid var(--rule); display:block; width:100%; font-size:17px; padding:14px 0 }
+#opcoes .remover { color:#a62220 }
+#galeria,.acoes,.direcoes,#tamanho { display:flex; align-items:center; justify-content:center; gap:10px }
+#galeria { justify-content:space-between }
+#galeria button,.direcoes button { font-size:22px; min-width:44px; background:#edf6f0; color:#006937; border-radius:10px }
+#tamanho { font-size:14px; margin:10px 0; white-space:nowrap }
+#escala { accent-color:var(--green); min-width:0; flex:1; height:34px }
+.quadro { text-align:center; line-height:0 }
+#areaFoto { display:inline-block; position:relative; max-width:100%; touch-action:none; user-select:none; cursor:crosshair; border-radius:10px; overflow:hidden; background:#edf2f0 }
+#original { max-height:40dvh; display:block; width:auto; max-width:100%; object-fit:contain; pointer-events:none }
+#caixa { border:2px solid #64ff78; border-radius:12%; box-shadow:0 0 0 1px #003316,0 0 0 1000px #06181142; position:absolute; pointer-events:none }
+.acoes { margin-top:14px }
+.acoes .principal { font-size:17px; min-height:48px }
+.acoes #cancelar { min-width:30% }
+@media (min-width:700px) { main { padding-top:12px } }
+@media (max-width:359px) { .envios h2 { font-size:14px } .acao { font-size:12px } .atleta { grid-template-columns:20% 1fr 29px } }

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Homenagens recebidas | O Mascote</title>
+  <link rel="stylesheet" href="./pedidos.css">
+  <script defer src="./pedidos.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="/app.html" aria-label="O Mascote, início">O Mascote<svg viewBox="0 0 30 22" fill="currentColor" aria-hidden="true"><path d="M3 7l5 4 7-8 7 8 5-4-3 12H6Z"/><circle cx="3" cy="5" r="2"/><circle cx="15" cy="2" r="2"/><circle cx="27" cy="5" r="2"/></svg></a>
+      <a class="back" href="/app2.html?painel=pedidos">Painel administrativo</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1>Homenagens recebidas</h1>
+      <button id="refresh" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.2 6.6M20 5v6h-6"/></svg>Atualizar</button>
+    </div>
+    <div id="access" hidden>
+      <h2 id="accessTitle"></h2>
+      <p id="accessText"></p>
+      <div class="actions">
+        <a id="login" class="primary" href="/app2.html?painel=pedidos" target="_blank" rel="noopener">Abrir O Mascote</a>
+        <button id="retry">Verificar acesso</button>
+      </div>
+    </div>
+    <noscript>Ative o JavaScript para acessar seus pedidos.</noscript>
+    <section id="panel" aria-label="Pedidos" hidden>
+      <div class="toolbar">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input type="search" id="query" aria-label="Buscar por código, cliente ou nome exibido" autocomplete="off" placeholder="Código, cliente ou nome exibido">
+        </label>
+        <select id="filter" aria-label="Filtrar por download">
+          <option value="all">Todos os pedidos</option>
+          <option value="pending">Ainda não baixados</option>
+          <option value="done">Baixados</option>
+        </select>
+      </div>
+      <div class="summary">
+        <p id="count" role="status"></p>
+        <a href="/time/" target="_blank" rel="noopener">Abrir formulário</a>
+      </div>
+    </section>
+    <p id="notice" role="status" aria-live="polite">Verificando acesso…</p>
+    <ul id="list" aria-label="Homenagens"></ul>
+    <p id="empty" hidden></p>
+  </main>
+  <dialog id="confirmDelete" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <h2 id="confirmTitle">Excluir pedido?</h2>
+    <p id="confirmText">O pedido <strong id="deleteCode"></strong>, o escudo e as fotos serão apagados do servidor. Essa ação é permanente.</p>
+    <label><input type="checkbox" id="saved">Já abri o ZIP e conferi os arquivos no meu computador.</label>
+    <div class="actions">
+      <button id="cancel" autofocus>Cancelar</button>
+      <button id="remove" class="danger" disabled>Excluir pedido</button>
+    </div>
+  </dialog>
+  <template id="order">
+    <li class="order">
+      <div class="identity">
+        <h2 class="code"></h2>
+        <p class="client"></p>
+        <time class="created"></time>
+      </div>
+      <div class="squad">
+        <strong class="total"></strong>
+        <p class="names"></p>
+      </div>
+      <div class="state"></div>
+      <div class="actions">
+        <button class="primary download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Baixar ZIP</span></button>
+        <button class="trash" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16m-11 0V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+      </div>
+    </li>
+  </template>
+</body>
+</html>
