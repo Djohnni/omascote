@@ -7,8 +7,8 @@
   <meta name="description" content="Envie o escudo e as fotos do seu elenco para a homenagem do O Mascote.">
   <title>Homenagem ao time | O Mascote</title>
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="./time.css">
-  <script type="module" src="./time.js"></script>
+  <link rel="stylesheet" href="./time.css?v=2">
+  <script type="module" src="./time.js?v=2"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="simbolos" aria-hidden="true">
@@ -68,7 +68,7 @@
   </main>
   <dialog id="opcoes" aria-labelledby="nomeAtual">
     <h2 id="nomeAtual">Jogador</h2>
-    <button data-acao="editar">Ajustar recorte</button>
+    <button data-acao="editar">Ajustar foto</button>
     <button data-acao="mais">Marcar outro jogador na foto</button>
     <button data-acao="trocar">Trocar foto</button>
     <button data-acao="subir">Mover para cima</button>
@@ -90,6 +90,7 @@
       <button data-move="0,1" aria-label="Mover para baixo">↓</button>
       <button data-move="1,0" aria-label="Mover à direita">→</button>
     </div>
+    <label id="opcaoInteira" hidden><input type="checkbox" id="inteira"> Usar foto inteira na arte</label>
     <div class="acoes"><button id="cancelar">Cancelar</button><button id="salvar" class="principal">Adicionar jogador</button></div>
   </dialog>
   <template id="linha">

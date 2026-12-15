@@ -72,6 +72,8 @@ dialog button { font-weight:bold; min-height:44px; padding:5px }
 #galeria { justify-content:space-between }
 #galeria button,.direcoes button { font-size:22px; min-width:44px; background:#edf6f0; color:#006937; border-radius:10px }
 #tamanho { font-size:14px; margin:10px 0; white-space:nowrap }
+#opcaoInteira { display:flex; align-items:center; justify-content:center; gap:9px; font-size:16px; min-height:44px; margin-top:8px; cursor:pointer }
+#inteira { width:20px; height:20px; accent-color:var(--green) }
 #escala { accent-color:var(--green); min-width:0; flex:1; height:34px }
 .quadro { text-align:center; line-height:0 }
 #areaFoto { display:inline-block; position:relative; max-width:100%; touch-action:none; user-select:none; cursor:crosshair; border-radius:10px; overflow:hidden; background:#edf2f0 }

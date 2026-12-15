@@ -1,4 +1,4 @@
-import { processar, enviarArquivos, ajustar } from "./fotos.js";
+import { processar, enviarArquivos, ajustar } from "./fotos.js?v=2";
 
 const $ = id => document.getElementById(id);
 const MAXIMO = 100;
@@ -170,8 +170,8 @@ $("opcoes").onclick=e=>{
 function editor(foto,j=null,nova=false) {
   if(!j && jogadores.length>=MAXIMO)return mostrarErro(limite);
   const trocaFoto=!!j && nova;
-  $("tituloEditor").textContent=trocaFoto?"Escolha o jogador":j?"Ajustar recorte":"Marcar jogador";
-  $("salvar").textContent=j?"Salvar recorte":"Adicionar jogador";
+  $("tituloEditor").textContent=trocaFoto?"Escolha o jogador":j?"Ajustar foto":"Marcar jogador";
+  $("salvar").textContent=j?"Salvar":"Adicionar jogador";
   $("galeria").hidden=!!j||fotos.length<2;
   edicao={j,foto,nova};
   fotoEditor(foto);
@@ -181,6 +181,9 @@ function fotoEditor(foto) {
   const j=edicao.nova?null:edicao.j;
   const curta=Math.min(foto.width,foto.height);
   edicao.foto=foto;
+  const compartilhada=jogadores.some(p=>p.foto===foto && p!==edicao.j);
+  $("opcaoInteira").hidden=compartilhada;
+  $("inteira").checked=!compartilhada && !foto.group;
   edicao.cx=j?j.x+j.w/2:.5;
   edicao.cy=j?j.y+j.h/2:.45;
   const base=j||jogadores.find(p=>p.foto===foto);
@@ -218,10 +221,12 @@ for (const b of document.querySelectorAll("[data-move]")) b.onclick=()=>{
 $("cancelar").onclick=()=>$("editor").close();
 $("salvar").onclick=async()=>{
   const {foto,box,j}=edicao;
+  const coletiva=$("opcaoInteira").hidden || !$("inteira").checked;
   if(!j && jogadoresCompletos())return;
   $("salvar").disabled=true;
   try {
     const novo=await ajustar(foto,box);
+    foto.group=coletiva;
     if(j)substituirPor(j,novo);
     else jogadores.push({...novo,name:""});
     atual=foto;

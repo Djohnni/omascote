@@ -48,8 +48,11 @@ export async function enviarArquivos(logo, players, progresso) {
     const token = localStorage.getItem("omascote_token");
     if(token) headers.Authorization = "Bearer "+token;
   } catch { /* Pode enviar como visitante. */ }
-  const dados = { logo:logo.id, players:players.map(({name,x,y,w,h,foto})=>
-    ({name:name.trim(),photoId:foto.id,x,y,w,h})) };
+  const dados = {
+    logo:logo.id,
+    groupPhotos:arquivos.slice(1).filter(f=>f.group).map(f=>f.id),
+    players:players.map(({name,x,y,w,h,foto})=>({name:name.trim(),photoId:foto.id,x,y,w,h}))
+  };
   return post("/concluir", JSON.stringify(dados), headers,30000,3);
 }
 
@@ -188,6 +191,8 @@ export async function processar(file, tipo, limite, andamento) {
       const {x,y,w,h}=box;
       jogadores.push({x,y,w,h,foto,ruim,vista:thumb(img,box),name:""});
     }
+    // Mesmo que o cliente remova jogadores depois, a origem continua coletiva.
+    foto.group=jogadores.length>1 || excedeu;
     return {foto,jogadores,excedeu};
   } finally { img.close?.(); }
 }
