@@ -39,27 +39,31 @@ async function post(caminho, body, headers, espera, vezes, etapa) {
   }
 }
 
-async function conferirPatrocinio() {
+async function conferirRecursos(marcas,camiseta) {
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),12000);
   try {
     const resposta=await fetch(api+"/sistema/status",{
       cache:"no-store", credentials:"omit", redirect:"error", signal:controller.signal
     });
-    return resposta.ok && (await resposta.json()).sponsors===true;
+    if(!resposta.ok)return false;
+    const info=await resposta.json();
+    return (!camiseta || info.shirt===true) && (!marcas.length || info.sponsors===true) &&
+      (!marcas.some(p=>!p.name.trim()) || info.sponsorNameOptional===true);
   } catch { return false; }
   finally { clearTimeout(timer); }
 }
 
-export async function enviarArquivos(logo, players, progresso, patrocinadores=[]) {
+export async function enviarArquivos(logo, players, progresso, patrocinadores=[], camiseta=null) {
   const elenco = [...new Set(players.map(j=>j.foto))];
   const arquivos = [logo,...elenco];
   const grupos=elenco.filter(f=>f.group);
-  if(patrocinadores.length) {
+  if(camiseta || patrocinadores.length) {
     progresso(1,1,"Conferindo envio");
-    if(!await conferirPatrocinio()) {
-      throw new Error("O envio de patrocinadores está indisponível. Mantenha a página aberta e tente novamente em instantes.");
+    if(!await conferirRecursos(patrocinadores,camiseta)) {
+      throw new Error("Não foi possível confirmar o envio das imagens opcionais. Mantenha a página aberta e tente novamente em instantes.");
     }
+    if(camiseta) arquivos.push(camiseta);
     for(const p of patrocinadores) if(p.logo) arquivos.push(p.logo);
   }
   const fichas=players.map(({name,x,y,w,h,foto})=>({name:name.trim(),photoId:foto.id,x,y,w,h}));
@@ -83,6 +87,7 @@ export async function enviarArquivos(logo, players, progresso, patrocinadores=[]
   for(const [i,foto] of arquivos.entries()) {
     progresso(i+1,arquivos.length,"Enviando");
     const etapa = foto===logo ? "enviar o escudo do time" :
+      foto===camiseta ? "enviar a camiseta do time" :
       i<=elenco.length ? "enviar a foto "+i+" do elenco" :
       "enviar a logo do patrocinador "+(patrocinadores.findIndex(p=>p.logo===foto)+1);
     const data = new FormData();
@@ -100,6 +105,7 @@ export async function enviarArquivos(logo, players, progresso, patrocinadores=[]
     groupPhotos:grupos.map(f=>f.id),
     players:fichas
   };
+  if(camiseta) dados.shirt=camiseta.id;
   if(patrocinadores.length) {
     dados.sponsors=patrocinadores.map(p=>({name:p.name.trim(),file:p.logo?.id || ""}));
   }

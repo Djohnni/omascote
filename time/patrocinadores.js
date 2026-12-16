@@ -1,10 +1,12 @@
-import { processar } from "./fotos.js?v=5";
+import { processar } from "./fotos.js?v=6";
 
 const $ = id => document.getElementById(id);
 const MAXIMO = 100;
 
 export function iniciarPatrocinadores(bloquear,mensagem) {
-  const lista=[];
+  const vazia=()=>({name:"",logo:null});
+  const preenchida=p=>!!(p.logo||p.name.trim());
+  const lista=[vazia()];
   const dialogo=$("opcoesPat");
   let selecionado, ocupado=false;
   const linhas=$("listaPat");
@@ -12,12 +14,13 @@ export function iniciarPatrocinadores(bloquear,mensagem) {
   function atualizarBotoes(valor) {
     ocupado=valor;
     if(!linhas)return;
-    $("maisPat").disabled=$("maisLogos").disabled=ocupado||lista.length>=MAXIMO;
+    $("maisPat").disabled=ocupado;
+    $("maisPat").hidden=lista.length>=MAXIMO || !lista.every(preenchida);
     for(const b of linhas.querySelectorAll("button")) b.disabled=ocupado;
   }
   function escolher(item) {
     selecionado=item;
-    $("trocarPat").click();
+    $(item.logo?"trocarPat":"logosPat").click();
   }
   function opcoes(item,i) {
     selecionado=item;
@@ -30,19 +33,15 @@ export function iniciarPatrocinadores(bloquear,mensagem) {
     dialogo.showModal();
   }
   function atualizar() {
-    const n=lista.length;
-    const telas=n>6?Math.ceil(n/3):n;
-    mensagem("totalPat",n ? n+(n===1?" patrocinador":" patrocinadores")+" · "+
-      telas+(telas===1?" tela":" telas")+(n===MAXIMO?" · Limite atingido":"") : "");
     const blocos=document.createDocumentFragment();
     lista.forEach((p,i)=>{
       const linha=$("linhaPat").content.firstElementChild.cloneNode(true);
       const logo=linha.querySelector(".logoPat"), menu=linha.querySelector(".menu");
       const img=logo.querySelector("img"), input=linha.querySelector("input");
-      const titulo="Patrocinador "+(i+1);
-      linha.querySelector("label span").textContent=titulo;
+      input.setAttribute("aria-label","Nome do patrocinador "+(i+1)+" (opcional)");
+      menu.hidden=lista.length===1&&!p.logo;
       input.value=p.name;
-      input.oninput=()=>{p.name=input.value;input.setCustomValidity("");};
+      input.oninput=()=>{p.name=input.value;atualizarBotoes(ocupado);};
       input.onkeydown=e=>{
         if(e.key!=="Enter"||e.isComposing)return;
         e.preventDefault();
@@ -51,6 +50,7 @@ export function iniciarPatrocinadores(bloquear,mensagem) {
       };
       logo.setAttribute("aria-label",(p.logo?"Trocar":"Adicionar")+" logo do patrocinador "+(i+1));
       if(p.logo){
+        logo.classList.add("comFoto");
         img.src=p.logo.vista;
         img.hidden=false;
         logo.querySelector("span").hidden=true;
@@ -76,19 +76,23 @@ export function iniciarPatrocinadores(bloquear,mensagem) {
       if(!lista[destino])return;
       [lista[pos],lista[destino]]=[lista[destino],lista[pos]];
     } else return;
+    if(!lista.length)lista.push(vazia());
     mensagem("avisoPat");
     atualizar();
     (linhas.children[Math.min(destino,lista.length-1)]?.querySelector(".menu")||$("maisPat")).focus();
   }
-  async function carregar(input,troca=null) {
+  async function carregar(input) {
     const arquivos=Array.from(input.files);
     input.value="";
     if(ocupado||!arquivos.length)return;
-    if(!troca && arquivos.length>MAXIMO-lista.length) {
+    const alvo=lista.includes(selecionado)?selecionado:lista.find(p=>!p.logo);
+    selecionado=null;
+    const disponiveis=MAXIMO-lista.length+(alvo?1:0);
+    if(arquivos.length>disponiveis) {
       return mensagem("avisoPat","Você pode incluir até 100 patrocinadores. Selecione no máximo "+
-        (MAXIMO-lista.length)+" logos desta vez.");
+        disponiveis+" logos desta vez.");
     }
-    const inicio=lista.length;
+    let preenchido=false;
     const falhas=[];
     bloquear(true);
     mensagem("avisoPat");
@@ -98,7 +102,7 @@ export function iniciarPatrocinadores(bloquear,mensagem) {
         try {
           // O mesmo caminho do escudo preserva transparência e dispensa análise de rostos.
           const {foto}=await processar(file,"logo");
-          if(troca)troca.logo=foto;
+          if(!preenchido && alvo){alvo.logo=foto;preenchido=true;}
           else lista.push({name:"",logo:foto});
         } catch(e){falhas.push(file.name+" — "+e.message);}
       }
@@ -110,31 +114,21 @@ export function iniciarPatrocinadores(bloquear,mensagem) {
     if(falhas.length) {
       mensagem("avisoPat",falhas.slice(0,2).join(" ")+(falhas.length>2?" Confira também os demais logos.":""));
       $("avisoPat").scrollIntoView({block:"nearest"});
-    } else if(!troca) {
-      campo(inicio)?.focus();
     }
-  }
-  function conferir() {
-    const i=lista.findIndex(p=>!p.name.trim());
-    if(i<0)return true;
-    const input=campo(i);
-    input.focus();
-    input.setCustomValidity("Preencha o nome do patrocinador ou remova a linha pelo menu.");
-    input.reportValidity();
-    return false;
   }
   if(linhas) {
     dialogo.onclick=e=>{ if(e.target.dataset.pat)alterar(e.target.dataset.pat); };
     $("maisPat").onclick=()=>{
       if(ocupado||lista.length>=MAXIMO)return;
       mensagem("avisoPat");
-      lista.push({name:"",logo:null});
+      lista.push(vazia());
       atualizar();
       campo(lista.length-1).focus();
     };
-    $("maisLogos").onclick=()=>$("logosPat").click();
+
     $("logosPat").onchange=e=>carregar(e.target);
-    $("trocarPat").onchange=e=>carregar(e.target,selecionado);
+    $("trocarPat").onchange=e=>carregar(e.target);
+    atualizar();
   }
-  return {lista,atualizarBotoes,conferir};
+  return {get lista(){return lista.filter(preenchida);},atualizarBotoes};
 }

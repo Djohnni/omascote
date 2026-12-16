@@ -14,39 +14,47 @@ header { display:flex; justify-content:center; border-bottom:1.5px solid var(--r
 .marca svg { position:absolute; width:.77em; height:.55em; fill:var(--green); top:-.44em; left:.05em }
 h1,h2 { font-weight:850; letter-spacing:-.043em; line-height:1.12; -webkit-text-stroke:.38px }
 h1 { font-size:clamp(24px,8.35cqw,38px); margin:clamp(18px,5cqw,25px) 0 clamp(19px,5.45cqw,26px) }
-.envios { display:grid; grid-template-columns:36.5fr 63.5fr; gap:clamp(8px,2.55cqw,14px); padding-bottom:clamp(20px,6cqw,30px); border-bottom:1.5px solid var(--rule) }
-.envios h2 { font-size:clamp(16px,5cqw,21px); margin-bottom:8px; letter-spacing:-.027em }
-.bloco { display:flex; flex-direction:column; width:100%; border:1px solid #cfd9d8; border-radius:var(--radius); overflow:hidden; background:#fff }
-.imagem { display:grid; width:100%; place-items:center; height:clamp(94px,32cqw,158px); background:#f2f6f4; overflow:hidden }
-.imagem img { display:block; height:100%; width:100%; object-fit:cover; min-width:0; min-height:0 }
-.imagem.logo { background:#f5f6f5 }
-.imagem.logo img { object-fit:contain; padding:7% }
-.imagem .icone { width:clamp(38px,13cqw,62px); height:auto; aspect-ratio:1; stroke-width:1.35; color:#589677 }
-#fotoVista:focus-visible { outline-offset:-4px }
-.acao { display:flex; align-items:center; justify-content:center; width:100%; min-height:44px; gap:.33em; border-top:1px solid var(--rule); color:#007c3d; font-size:clamp(13px,4.28cqw,19px); font-weight:750; letter-spacing:-.035em }
-.acao .icone { stroke-width:2.5; width:1.18em }
-.acao:active,.bloco:active .acao,.menu:active,.retrato:active { background:#eff9f3 }
-.jogadores { padding-top:clamp(17px,5.2cqw,26px) }
-.jogadores h2, #recibo h2 { font-size:clamp(21px,7.05cqw,31px); margin-bottom:clamp(14px,4.4cqw,21px) }
-#lista,.campo { display:grid; gap:clamp(9px,2.65cqw,15px) }
-.atleta { display:grid; grid-template-columns:21.7% 1fr 30px; gap:0; align-items:center; min-width:0 }
-.retrato { aspect-ratio:1; width:100%; background:#f4f6f5; border-radius:13px; overflow:hidden }
-.retrato img { display:block; object-fit:cover; width:100%; height:100% }
-.campo { margin-left:clamp(9px,2.55cqw,15px); gap:4px; min-width:0 }
-.campo input { width:100%; min-width:0; padding:0 .58em; border:1.4px solid #c0cbce; border-radius:10px; height:clamp(46px,14cqw,64px); font-size:clamp(17px,5.55cqw,24px); font-weight:600; letter-spacing:-.027em; outline:none; scroll-margin-block:110px }
-.campo input:focus { border-color:var(--green); box-shadow:0 0 0 1px var(--green) }
-.campo input::placeholder { color:#87918f; font-weight:500; opacity:1; font-size:.94em }
-.menu { width:42px; height:50px; justify-self:start; display:grid; place-items:center; border-radius:10px; color:#68726e }
-.menu svg { width:24px; height:24px; fill:currentColor }
-.ruim { text-align:left; color:#8d4e00; font-size:13px; line-height:1.4; text-decoration:underline }
-#vazio { color:var(--quiet); padding:8px 0 18px; font-size:16px; line-height:1.4 }
-#progresso,#alerta,.pendente { margin-top:14px; font-size:15px; font-weight:500; line-height:1.45; border-radius:12px; padding:12px; background:#edf7f1; color:#085935 }
-#alerta { background:#fff5e6; color:#814610 }
-#pendentes { display:grid; gap:10px }
-.pendente { display:flex; gap:10px; align-items:center; margin:0 0 10px }
-.pendente img { width:52px; height:52px; border-radius:8px; object-fit:cover }
-.pendente button { padding:8px 0; color:#006d38; font-weight:bold; text-align:left }
-.pendente button:last-child { font-size:24px; padding:6px 10px; margin-left:auto }
+.envios { display:grid; grid-template-columns:1fr 1fr; gap:clamp(10px,3.4cqw,17px) }
+.uniforme { position:relative; min-width:0 }
+.bloco,.retrato,.logoPat { display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f4faf6; color:#006d3b; border:1.4px dashed #7bb196; border-radius:var(--radius); overflow:hidden; width:100%; font-weight:700; letter-spacing:-.022em; transition:background .15s,border-color .15s }
+.bloco { height:clamp(108px,31cqw,136px); gap:6px; font-size:clamp(14px,4.4cqw,19px); line-height:1.1 }
+.bloco small { font-size:clamp(12px,3.5cqw,14px); font-weight:400; color:#537267; letter-spacing:0 }
+.iconeTopo { display:grid; place-items:center; width:100%; height:clamp(33px,10cqw,47px) }
+.iconeTopo .icone { width:auto; height:100%; stroke-width:1.55 }
+.iconeTopo img { display:block; width:100%; height:100%; min-width:0; min-height:0; object-fit:contain }
+.bloco.comFoto,.retrato.comFoto,.logoPat.comFoto { border:1px solid #d5e1db; background:white }
+.bloco.comFoto { padding:7px; font-size:14px }
+.comFoto .iconeTopo { flex:1; min-height:0 }
+.comFoto small { display:none }
+#removerCamiseta { position:absolute; inset:4px 4px auto auto; background:#fff; border:1px solid var(--rule); width:34px; height:34px; font-size:21px; color:var(--ink); border-radius:50%; box-shadow:0 2px 8px #0b28121a }
+#avisoCamiseta { font-size:14px; margin-top:10px; line-height:1.35; color:#35644b }
+.jogadores { margin-top:clamp(19px,5.8cqw,24px) }
+.tituloSecao { display:flex; gap:6px; align-items:center; justify-content:space-between; margin-bottom:clamp(10px,3.4cqw,15px); flex-wrap:wrap }
+.tituloSecao h2,#recibo h2 { font-size:clamp(21px,6.6cqw,29px) }
+.brinde { display:inline-flex; align-items:center; gap:.4em; border-radius:30px; background:#e4f7ea; color:#006835; font-weight:700; font-size:clamp(12px,3.6cqw,15px); padding:6px 10px; letter-spacing:-.02em }
+.brinde .icone { stroke-width:1.85 }
+#lista,#listaPat,.campo { display:grid; gap:clamp(10px,3cqw,15px) }
+.atleta,.pat { display:grid; grid-template-columns:clamp(79px,24cqw,104px) minmax(0,1fr) auto; align-items:center; min-width:0 }
+.retrato,.logoPat { aspect-ratio:1; font-size:clamp(13px,4cqw,16px); border-radius:12px }
+.retrato span,.logoPat span { display:grid; justify-items:center; gap:5px }
+.retrato .icone,.logoPat .icone { width:clamp(24px,7.2cqw,32px); height:auto; aspect-ratio:1; stroke-width:1.7 }
+.retrato img,.logoPat img { display:block; object-fit:cover; width:100%; height:100%; min-height:0 }
+.logoPat img { object-fit:contain; padding:4px }
+.logoPat { font-size:clamp(11px,3.25cqw,14px); letter-spacing:-.03em }
+.campo { margin-left:clamp(10px,3.6cqw,18px); gap:5px; min-width:0 }
+.campo input { width:100%; min-width:0; padding:0 .74em; border:1.3px solid #baccc4; border-radius:11px; height:clamp(46px,13.8cqw,57px); font-size:clamp(16px,4.8cqw,20px); font-weight:600; letter-spacing:-.021em; outline:none; scroll-margin-block:85px }
+.campo input:focus { border-color:var(--green); box-shadow:0 0 0 2px #00874422 }
+.campo input::placeholder { color:#61756e; font-weight:400; opacity:1 }
+.menu { width:clamp(34px,9cqw,42px); height:48px; display:grid; place-items:center; border-radius:9px; color:#536859 }
+.menu svg { width:23px; height:23px; fill:currentColor }
+.ruim { text-align:left; color:#8d4e00; font-size:13px; line-height:1.35; text-decoration:underline }
+.mais { display:flex; align-items:center; justify-content:center; gap:.4em; min-height:44px; margin:clamp(10px,3.4cqw,15px) auto 0; color:#00733b; border:1px solid #a5ccb5; border-radius:12px; width:100%; font-weight:700; font-size:clamp(15px,4.35cqw,18px); letter-spacing:-.02em }
+.mais .icone { stroke-width:2.6 }
+@media (hover:hover) { .bloco:hover,.retrato:hover,.logoPat:hover,.mais:hover,.menu:hover { background:#ebf6ef; border-color:#5f9776 } }
+.bloco:active,.menu:active,.retrato:active,.logoPat:active,.mais:active { background:#e5f4ea }
+#progresso,#alerta,#avisoPat,#andamentoPat { margin-top:12px; font-size:14px; font-weight:500; line-height:1.4; border-radius:10px; padding:10px; background:#edf7f1; color:#085935; overflow-wrap:anywhere }
+#alerta,#avisoPat { background:#fff5e6; color:#814610 }
+#patrocinadores { margin-top:clamp(18px,5cqw,24px); border-top:1px solid var(--rule); padding-top:clamp(16px,4.7cqw,22px) }
 #rodape { margin-top:clamp(18px,5cqw,26px) }
 .principal { width:100%; min-height:clamp(52px,14cqw,66px); border-radius:var(--radius); background:var(--green); color:white; display:flex; align-items:center; justify-content:center; gap:.55em; font-weight:bold; font-size:clamp(17px,5.5cqw,23px); letter-spacing:-.035em; padding:10px }
 .principal:disabled { background:#78948a }
@@ -82,24 +90,5 @@ dialog button { font-weight:bold; min-height:44px; padding:5px }
 .acoes { margin-top:14px }
 .acoes .principal { font-size:17px; min-height:48px }
 .acoes #cancelar { min-width:30% }
-#patrocinadores { margin-top:clamp(10px,4.8cqw,25px); border-top:1.5px solid var(--rule); padding-top:clamp(17px,5.2cqw,26px) }
-.tituloPat { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
-.tituloPat h2 { font-size:clamp(21px,7.05cqw,31px) }
-.tituloPat span { font-size:13px; color:#386351; background:#eaf5ee; border-radius:20px; padding:4px 9px; font-weight:600 }
-#patrocinadores p { font-size:15px; line-height:1.4; margin-top:8px; color:var(--quiet) }
-#patrocinadores #totalPat { margin:14px 0; font-size:14px; color:#006b37; font-weight:600 }
-#patrocinadores #avisoPat { color:#814610; background:#fff5e6; padding:10px; border-radius:10px; overflow-wrap:anywhere }
-#listaPat { display:grid; gap:15px }
-.pat { display:grid; grid-template-columns:clamp(54px,18cqw,82px) minmax(0,1fr) 36px; align-items:end }
-.pat .campo span { font-weight:600; color:var(--quiet); font-size:13px }
-.pat .campo input { height:48px; font-size:clamp(16px,4.8cqw,20px) }
-.pat .menu { width:40px; height:48px }
-.logoPat { height:69px; width:100%; border-radius:12px; background:#f2f6f4; color:#00743b; border:1px dashed #94bbab }
-.logoPat img { width:100%; height:100%; padding:4px; object-fit:contain; display:block }
-.logoPat span { display:grid; justify-items:center; gap:3px; font-size:13px; font-weight:bold }
-.acoesPat { margin-top:15px; display:grid; grid-template-columns:1fr 1fr; gap:clamp(6px,2.5cqw,12px) }
-.acoesPat button { border-radius:12px; border:1px solid #aecbbb; color:#006b37; font-size:clamp(13px,4.15cqw,17px); font-weight:700; letter-spacing:-.025em; display:flex; align-items:center; justify-content:center; gap:.35em; min-height:48px; padding:5px }
-.acoesPat button:active,.logoPat:active { background:#eaf5ee }
-#patrocinadores button:disabled { opacity:.5 }
 @media (min-width:700px) { main { padding-top:12px } }
-@media (max-width:359px) { .envios h2 { font-size:14px } .acao { font-size:12px } .atleta { grid-template-columns:20% 1fr 29px } }
+@media (max-width:359px) { .menu { width:30px } .campo { margin-left:9px } .campo input { padding:0 .5em } }
