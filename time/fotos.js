@@ -11,7 +11,7 @@ const pausa = ms => new Promise(resolve=>setTimeout(resolve,ms));
 let consultas = 0;
 let detectorIndisponivel = false;
 
-async function post(caminho, body, headers, espera, vezes) {
+async function post(caminho, body, headers, espera, vezes, etapa) {
   for (let i=1; i<=vezes; i++) {
     const controller = new AbortController();
     const tempo = setTimeout(()=>controller.abort(),espera);
@@ -27,8 +27,13 @@ async function post(caminho, body, headers, espera, vezes) {
       throw erro;
     } catch(e) {
       if (e.definitivo) throw e;
-      if(i===vezes) throw new Error(e instanceof TypeError || e.name === "AbortError" ?
-        "A conexão falhou. Confira a internet e tente enviar novamente." : e.message);
+      if(i===vezes) {
+        const falhaDeEnvio = e instanceof TypeError || e.name==="AbortError";
+        if(!etapa || !falhaDeEnvio) throw e;
+        const motivo = e.name==="AbortError" ? "O tempo de espera acabou." :
+          navigator.onLine===false ? "O aparelho está sem conexão." : "Não recebemos a resposta do servidor.";
+        throw new Error("Falha ao "+etapa+". "+motivo+" Mantenha esta página aberta e tente enviar novamente.");
+      }
       await pausa(800*i);
     } finally { clearTimeout(tempo); }
   }
@@ -47,8 +52,9 @@ async function conferirPatrocinio() {
 }
 
 export async function enviarArquivos(logo, players, progresso, patrocinadores=[]) {
-  const arquivos = [logo,...new Set(players.map(j=>j.foto))];
-  const grupos=arquivos.slice(1).filter(f=>f.group);
+  const elenco = [...new Set(players.map(j=>j.foto))];
+  const arquivos = [logo,...elenco];
+  const grupos=elenco.filter(f=>f.group);
   if(patrocinadores.length) {
     progresso(1,1,"Conferindo envio");
     if(!await conferirPatrocinio()) {
@@ -76,9 +82,12 @@ export async function enviarArquivos(logo, players, progresso, patrocinadores=[]
   }
   for(const [i,foto] of arquivos.entries()) {
     progresso(i+1,arquivos.length,"Enviando");
+    const etapa = foto===logo ? "enviar o escudo do time" :
+      i<=elenco.length ? "enviar a foto "+i+" do elenco" :
+      "enviar a logo do patrocinador "+(patrocinadores.findIndex(p=>p.logo===foto)+1);
     const data = new FormData();
     data.append("arquivo",foto.file,"foto");
-    const retorno = await post("/arquivo/"+foto.id,data,{},150000,3);
+    const retorno = await post("/arquivo/"+foto.id,data,{},150000,3,etapa);
     if(retorno.concluido) break;
   }
   const headers = { "Content-Type":"application/json" };
@@ -94,7 +103,7 @@ export async function enviarArquivos(logo, players, progresso, patrocinadores=[]
   if(patrocinadores.length) {
     dados.sponsors=patrocinadores.map(p=>({name:p.name.trim(),file:p.logo?.id || ""}));
   }
-  return post("/concluir", JSON.stringify(dados), headers,30000,3);
+  return post("/concluir", JSON.stringify(dados), headers,30000,3,"confirmar o pedido");
 }
 
 function tela(img, max, caixa) {
@@ -128,8 +137,20 @@ function jpg(cv) {
     reject(new Error("Não foi possível acessar a imagem.")),"image/jpeg",.92));
 }
 
-async function abrir(file) {
+// A galeria do Android pode substituir o arquivo ou revogar o acesso após a escolha.
+// A prévia, os recortes e o envio devem usar os mesmos bytes, sem recomprimir.
+async function copiarSelecao(file) {
   if(file.size>25*MB) throw new Error("Cada imagem pode ter até 25 MB.");
+  try {
+    const bytes=await file.arrayBuffer();
+    if(!bytes.byteLength || bytes.byteLength!==file.size) throw new Error();
+    return new File([bytes],file.name,{type:file.type});
+  } catch {
+    throw new Error("Não foi possível ler a imagem. Salve uma cópia no aparelho e selecione essa cópia.");
+  }
+}
+
+async function abrir(file) {
   try {
     const bitmap = await createImageBitmap(file,{imageOrientation:"from-image"});
     if(bitmap.width*bitmap.height>60000000) {
@@ -182,6 +203,7 @@ async function revisar(img, motivo, face) {
 }
 
 export async function processar(file, tipo, limite, andamento) {
+  file=await copiarSelecao(file);
   const img = await abrir(file);
   try {
     const {width,height}=img;

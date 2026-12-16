@@ -1,5 +1,5 @@
-import { processar, enviarArquivos, ajustar } from "./fotos.js?v=4";
-import { iniciarPatrocinadores } from "./patrocinadores.js?v=1";
+import { processar, enviarArquivos, ajustar } from "./fotos.js?v=5";
+import { iniciarPatrocinadores } from "./patrocinadores.js?v=2";
 
 const $ = id => document.getElementById(id);
 const MAXIMO = 100;

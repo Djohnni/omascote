@@ -1,4 +1,4 @@
-import { processar } from "./fotos.js?v=4";
+import { processar } from "./fotos.js?v=5";
 
 const $ = id => document.getElementById(id);
 const MAXIMO = 100;
