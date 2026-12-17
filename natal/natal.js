@@ -153,6 +153,34 @@ async function identificador(arquivo) {
   return requestId;
 }
 
+async function enviarPedido(body) {
+  // Todos os retornos à fila levam o mesmo arquivo e o mesmo requestId.
+  const limite = Date.now() + 300000;
+  for (let tentativa = 0; ; tentativa++) {
+    const abort = new AbortController();
+    const timeout = setTimeout(() => abort.abort(), 150000);
+    const demora = tentativa ? null : setTimeout(() => {
+      $('submitLabel').textContent = 'Aguarde nesta tela…';
+    }, 5000);
+    let r, result;
+    try {
+      r = await fetch(api, {body,method:'POST',signal:abort.signal,redirect:'error',credentials:'omit',cache:'no-store'});
+      result = await r.json();
+    } finally {
+      clearTimeout(timeout);
+      clearTimeout(demora);
+    }
+    // A própria API já aguarda a vez. Só reenviar quando ela pedir uma nova tentativa.
+    if (r.status !== 503 || result?.code !== 'NATAL_FILA') return {r, result};
+    const segundos = Math.min(30, Math.max(1, Number(result.retryAfter) || 3));
+    const espera = segundos * 1000 + Math.random() * 750;
+    if (tentativa >= 10 || Date.now() + espera > limite) return {r, result};
+    $('submitLabel').textContent = 'Na fila. Aguarde…';
+    await new Promise(resolve => setTimeout(resolve, espera));
+    if (Date.now() >= limite) return {r, result};
+  }
+}
+
 form.onsubmit = async e => {
   e.preventDefault();
   if (enviando || enviar.disabled || $('order').hidden) return;
@@ -165,14 +193,11 @@ form.onsubmit = async e => {
   if (local) { recibo('NT-DEMONSTRAÇÃO'); return; }
   enviando = true;
   situacao();
-  const abort = new AbortController();
-  const timeout = setTimeout(()=>abort.abort(),95000);
   try {
     const body = new FormData();
     body.set('requestId', await identificador(logo));
     body.set('logo', logo, 'logo.' + formato[logo.type]);
-    const r = await fetch(api, {body,method:'POST',signal:abort.signal,redirect:'error',credentials:'omit',cache:'no-store'});
-    const result = await r.json();
+    const {r,result} = await enviarPedido(body);
     if (!r.ok || result?.ok !== true || !codigoValido(result.codigo)) {
       return aviso((typeof result?.error === 'string' && result.error.slice(0,165)) ||
         'Não foi possível confirmar o pedido. Tente de novo com a mesma logo.');
@@ -182,7 +207,6 @@ form.onsubmit = async e => {
   } catch {
     aviso('Não conseguimos confirmar o envio. Confira a conexão e tente de novo com a mesma logo.');
   } finally {
-    clearTimeout(timeout);
     enviando = false;
     situacao();
   }
