@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#103e34">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Uma mensagem de Natal com a logo da sua empresa, música e narração. Envie sua logo e peça a prévia pelo WhatsApp.">
+  <meta property="og:title" content="Um Feliz Natal com a sua marca">
+  <meta property="og:image" content="https://omascote.com.br/natal/capa.jpg">
+  <meta property="og:url" content="https://omascote.com.br/natal/">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: blob:; media-src 'self' file:; connect-src 'self' https://api.omascote.com.br; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Vídeo de Natal para empresas | O Mascote</title>
+  <link rel="canonical" href="https://omascote.com.br/natal/">
+  <link rel="stylesheet" href="natal.css?v=2">
+  <script src="natal.js?v=2" defer></script>
+</head>
+<body>
+  <div id="test" hidden>Simulação local · nenhum pedido será enviado</div>
+  <header>
+    <div class="brand">
+      <svg width="34" height="36" viewBox="0 0 36 38" aria-hidden="true">
+        <path d="m18 0 2.6 5.4 6 .8-4.3 4.2 1 6-5.3-2.9-5.3 2.9 1-6-4.3-4.2 6-.8Z" fill="#b67a25"/>
+        <path fill="#a63628" d="M1 16.5h34v6H1zM3 24h30v12H3z"/>
+        <path fill="#f5d597" d="M16 16.5h4V36h-4z"/>
+      </svg>O Mascote
+    </div>
+    <span>Natal para empresas</span>
+  </header>
+  <main>
+    <div id="pitch">
+      <p class="eyebrow">Vídeo personalizado <span aria-hidden="true">✦</span> 25 segundos</p>
+      <h1>Um Feliz Natal<br><em>com a sua marca.</em></h1>
+      <p class="intro">Sua logo na bolinha de Natal e uma mensagem para seus clientes, com música e narração.</p>
+    </div>
+    <div class="art">
+      <span class="spark" aria-hidden="true"></span>
+      <video id="movie" playsinline controls preload="none" poster="capa.jpg" src="exemplo.mp4"
+             aria-label="Ver o exemplo de Natal do Mercado Sol da Vila, de 25 segundos"></video>
+      <span class="spark right" aria-hidden="true"></span>
+    </div>
+    <div id="order">
+      <form id="f" novalidate>
+        <label class="logo" id="drop">
+          <svg id="pic" aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
+            <path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+          </svg>
+          <img id="logo" hidden alt="Logo escolhida">
+          <span>Logo da empresa<small id="filename" aria-live="polite">JPG, PNG ou WebP · até 8 MB</small></span>
+          <strong id="choose">Escolher logo</strong>
+          <input class="sr" id="file" type="file" accept="image/png,image/jpeg,image/webp" required
+                 aria-label="Escolher logo da empresa" aria-describedby="filename invalid">
+        </label>
+        <p id="invalid" role="alert" hidden></p>
+        <button type="submit" id="submit" class="primary" disabled>
+          <span id="submitLabel" aria-live="polite">Enviar logo</span>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+        <noscript>Ative o JavaScript para enviar sua logo.</noscript>
+        <p class="hint">Seu vídeo entra na fila automaticamente. Para receber a prévia com marca d’água, envie o código do pedido pelo <strong>WhatsApp</strong>.</p>
+        <p class="privacy">Envie apenas uma logo autorizada. Usaremos a imagem para criar o vídeo com IA. <a href="https://omascote.com.br/politica-de-privacidade/" target="_blank" rel="noopener noreferrer">Privacidade</a></p>
+      </form>
+    </div>
+    <section id="receipt" aria-live="polite" hidden>
+      <p class="eyebrow" id="receiptTitle">Pedido recebido</p>
+      <h2 id="done" tabindex="-1">Sua logo já está <em>na fila.</em></h2>
+      <p class="intro" id="notice">Para receber a prévia com marca d’água, abra o WhatsApp e envie a mensagem com seu código.</p>
+      <div class="note">
+        <div class="code-row"><strong id="code"></strong><button id="copy" type="button" class="link" hidden>Copiar código</button></div>
+        <p id="message"></p>
+      </div>
+      <a class="primary" id="open" rel="noreferrer noopener" hidden>
+        <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" width="23" height="23">
+          <path stroke="currentColor" stroke-width="2.1" d="M4 20a11.6 11.6 0 1 1 4.2 4.1L2.6 25.6Z"/>
+          <path fill="currentColor" d="M9 7q-4 3 1 9t10 4q2-2 1-3l-4-2-2 2q-3-1-5-5l2-2-2-3Z"/>
+        </svg>Abrir WhatsApp
+      </a>
+      <p class="hint" id="contato" hidden></p>
+      <button type="button" class="link" id="reset">Fazer outro pedido</button>
+    </section>
+  </main>
+  <footer>
+    <span>Vídeo vertical em Full HD</span>
+    <a href="/time/">Homenagem do time</a>
+  </footer>
+</body>
+</html>
