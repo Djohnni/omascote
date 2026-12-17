@@ -93,7 +93,13 @@ $('drop').ondrop = e => {
   selecionar(e.dataTransfer.files);
 };
 
-function recibo(codigo) {
+function confirmarCopia(codigo) {
+  if (!$('receipt').hidden && $('code').textContent === codigo) {
+    $('copyStatus').textContent = 'Copiado!';
+  }
+}
+
+function recibo(codigo, copia) {
   $('movie').pause();
   $('pitch').hidden = $('order').hidden = true;
   $('receipt').hidden = false;
@@ -108,21 +114,25 @@ function recibo(codigo) {
     $('contato').textContent = 'Envie o código para ' + telefone + '.';
     $('ajuda').open = false;
     $('ajuda').hidden = false;
-    $('copy').hidden = !navigator.clipboard?.writeText;
+    // O link leva o código mesmo com a área de transferência bloqueada.
+    $('copyStatus').textContent = 'Na mensagem';
+    copia?.then(copiado => { if (copiado) confirmarCopia(codigo); });
     $('copy').textContent = 'Copiar código';
   } else {
     $('done').textContent = 'Simulação concluída.';
-    $('notice').textContent = 'Teste local. WhatsApp desativado.';
+    $('notice').hidden = false;
   }
   $('done').focus({preventScroll:true});
   window.scrollTo(0,0);
 }
 
 $('copy').onclick = async () => {
+  const codigo = $('code').textContent;
   try {
-    await navigator.clipboard.writeText($('code').textContent);
-    $('copy').textContent = 'Copiado!';
+    await navigator.clipboard.writeText(codigo);
+    confirmarCopia(codigo);
   } catch {
+    if ($('receipt').hidden || $('code').textContent !== codigo) return;
     const range = document.createRange();
     range.selectNodeContents($('code'));
     const selecao = window.getSelection();
@@ -181,6 +191,48 @@ async function enviarPedido(body) {
   }
 }
 
+async function registrarLogo(arquivo) {
+  const body = new FormData();
+  body.set('requestId', await identificador(arquivo));
+  body.set('logo', arquivo, 'logo.' + formato[arquivo.type]);
+  const {r,result} = await enviarPedido(body);
+  if (!r.ok || result?.ok !== true || !codigoValido(result.codigo)) {
+    aviso((typeof result?.error === 'string' && result.error.slice(0,165)) ||
+      'Não foi possível confirmar o pedido. Tente de novo com a mesma logo.');
+    return null;
+  }
+  salvar({codigo:result.codigo,quando:Date.now()});
+  return result.codigo;
+}
+
+async function copiarAoEnviar(pedido) {
+  try {
+    if (!autorizado || !navigator.clipboard) return false;
+    // No Safari a escrita precisa começar no toque, antes de aguardar o upload.
+    // Uma resposta sem código rejeita o conteúdo e preserva a cópia anterior.
+    if (navigator.clipboard.write && window.ClipboardItem) {
+      const texto = pedido.then(codigo => {
+        if (!codigo) throw new Error('Pedido sem código');
+        return new Blob([codigo], {type:'text/plain'});
+      });
+      texto.catch(() => {}); // O navegador pode recusar a escrita antes da resposta.
+      try {
+        await navigator.clipboard.write([new ClipboardItem({'text/plain': texto})]);
+        return true;
+      } catch (erro) {
+        if (erro.name === 'NotAllowedError') return false;
+        // Algumas versões só aceitam texto já disponível.
+      }
+    }
+    const codigo = await pedido;
+    if (!codigo || !navigator.clipboard.writeText || ler()?.codigo !== codigo) return false;
+    await navigator.clipboard.writeText(codigo);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 form.onsubmit = async e => {
   e.preventDefault();
   if (enviando || enviar.disabled || $('order').hidden) return;
@@ -194,16 +246,11 @@ form.onsubmit = async e => {
   enviando = true;
   situacao();
   try {
-    const body = new FormData();
-    body.set('requestId', await identificador(logo));
-    body.set('logo', logo, 'logo.' + formato[logo.type]);
-    const {r,result} = await enviarPedido(body);
-    if (!r.ok || result?.ok !== true || !codigoValido(result.codigo)) {
-      return aviso((typeof result?.error === 'string' && result.error.slice(0,165)) ||
-        'Não foi possível confirmar o pedido. Tente de novo com a mesma logo.');
-    }
-    salvar({codigo:result.codigo,quando:Date.now()});
-    recibo(result.codigo);
+    const pedido = registrarLogo(logo);
+    const copia = copiarAoEnviar(pedido);
+    const codigo = await pedido;
+    if (!codigo) return;
+    recibo(codigo, copia);
   } catch {
     aviso('Não conseguimos confirmar o envio. Confira a conexão e tente de novo com a mesma logo.');
   } finally {

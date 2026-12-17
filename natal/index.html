@@ -12,8 +12,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: blob:; media-src 'self' file:; connect-src 'self' https://api.omascote.com.br; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Vídeo de Natal para empresas | O Mascote</title>
   <link rel="canonical" href="https://omascote.com.br/natal/">
-  <link rel="stylesheet" href="natal.css?v=5">
-  <script src="natal.js?v=4" defer></script>
+  <link rel="stylesheet" href="natal.css?v=6">
+  <script src="natal.js?v=5" defer></script>
 </head>
 <body>
   <div id="test" hidden>Simulação local · nenhum pedido será enviado</div>
@@ -55,20 +55,26 @@
         <path d="m16 28 8 8 16-17" fill="none" stroke="#13583f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <h2 id="done" tabindex="-1">Logo <em>recebida!</em></h2>
-      <p class="intro" id="notice">Envie o código pelo WhatsApp para receber a prévia.</p>
-      <div class="note">
-        <div class="code-row"><strong id="code"></strong><button id="copy" type="button" class="link" hidden>Copiar código</button></div>
+      <p class="intro" id="notice" hidden>Teste local. WhatsApp desativado.</p>
+      <div class="note code-row">
+        <strong id="code"></strong>
+        <span id="copyStatus" role="status"></span>
       </div>
       <a class="primary" id="open" rel="noreferrer noopener" hidden>
-        <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" width="23" height="23">
-          <path stroke="currentColor" stroke-width="2.1" d="M4 20a11.6 11.6 0 1 1 4.2 4.1L2.6 25.6Z"/>
-          <path fill="currentColor" d="M9 7q-4 3 1 9t10 4q2-2 1-3l-4-2-2 2q-3-1-5-5l2-2-2-3Z"/>
-        </svg>Abrir WhatsApp
+        <span>Para receber sua arte, é só clicar em</span>
+        <strong>
+          <svg aria-hidden="true" viewBox="0 0 28 28" fill="none" width="23" height="23">
+            <path stroke="currentColor" stroke-width="2.1" d="M4 20a11.6 11.6 0 1 1 4.2 4.1L2.6 25.6Z"/>
+            <path fill="currentColor" d="M9 7q-4 3 1 9t10 4q2-2 1-3l-4-2-2 2q-3-1-5-5l2-2-2-3Z"/>
+          </svg>
+          Enviar para nosso WhatsApp
+        </strong>
       </a>
       <div class="actions">
         <details id="ajuda" hidden>
           <summary class="link">Não abriu?</summary>
           <p id="contato"></p>
+          <button id="copy" type="button" class="link">Copiar código</button>
         </details>
         <button type="button" class="link" id="reset">Novo pedido</button>
       </div>
