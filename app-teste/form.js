@@ -873,7 +873,6 @@
         props.changeField('photo_mode', orderDraft.values.photo_mode);
         if (values.futebol_scene) props.changeField('futebol_scene', '');
       }
-      window.OmascoteTesterImageBonus?.recordReviewed(orderDraft, delivery);
       if (!isCrest && !values.futebol_gallery && (isMascot || delivery === 'image')) {
         requestedDelivery = { id: draft.id, mode: delivery };
       }
@@ -917,8 +916,10 @@
             ? h('div', null, validationNotice()) : null,
           isDuelo ? h('p', { className: 'teste-heading' },
             'Imagem e vídeo vertical com trilha e narração. Compra avulsa, sem usar créditos de vídeo.') : null,
+          delivery === 'image' && !isDuelo ? h('p', { className: 'teste-heading' },
+            'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ' + window.parent.omascotePrecoArteChat('image')) : null,
           h('button', { className: 'teste-send', type: 'button', disabled: !!unavailableMessage || multiplePlayers || keepFirst, onClick: send },
-            isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : 'Enviar pedido')));
+            isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : delivery === 'image' && !isDuelo ? 'Criar minha prévia' : 'Enviar pedido')));
   }
 
   mascot.Form = props => props.integrated && products.has(props.draft.flow)

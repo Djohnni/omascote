@@ -28,11 +28,11 @@
     escalacao:'de Escalação', patrocinador:'de Patrocinadores'
   };
   const phrases = {
-    login: 'Faça o login com Gmail e ganhe duas artes grátis.',
+    login: 'Entre para acompanhar seus pedidos.',
     'choose-v2': question.textContent,
     'mascot-start': 'Agora, digite o nome do animal que você quer transformar em mascote.',
     click: 'Clique aqui.',
-    'image-v2': 'Para usar sua arte grátis, escolha somente imagem.',
+    'image-v2': 'Escolha somente imagem para ver a prévia antes de pagar.',
     fill: 'Preencha o campo destacado.',
     option: 'Escolha uma opção.',
     upload: 'Clique aqui e envie o arquivo pedido.',
@@ -150,7 +150,7 @@
   }
 
   function play(key, {replay = false} = {}) {
-    if (!key) return;
+    if (!key || key === 'login' || key === 'image-v2') return;
     if (replay) {
       unlockAudio();
       stopAudio();
@@ -197,20 +197,12 @@
         return;
       }
       if (expectedToken !== accountToken() || !account?.ok) {
-        showCatalog('Não foi possível conferir as artes grátis da sua conta agora.');
+        showCatalog('Escolha uma imagem para ver a prévia antes de pagar.');
         return;
       }
-      const bonus = account.testerImageBonus;
-      if (bonus?.granted === true && bonus.active === true) {
-        hasFreeImage = Number(bonus.remaining) > 0;
-        showCatalog();
-      } else if (justSignedIn) {
-        showCatalog('Entre com um endereço @gmail.com para ativar suas duas artes grátis.');
-      } else {
-        openGoogle();
-      }
+      showCatalog('Escolha uma imagem para ver a prévia antes de pagar.');
     } catch {
-      showCatalog('Não foi possível conferir as artes grátis da sua conta agora.');
+      showCatalog('Escolha um produto para começar.');
     } finally {
       startButton.disabled = false;
       startButton.removeAttribute('aria-busy');

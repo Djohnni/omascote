@@ -187,7 +187,7 @@
         void refresh();
         return;
       }
-      if (card.busy || !order.imageReady || (video && !order.videoReady)) return;
+      if (order.paymentPending || card.busy || !order.imageReady || (video && !order.videoReady)) return;
       card.busy = true;
       card.imageButton.disabled = card.videoButton.disabled = true;
       card.feedback.textContent = 'Preparando download…';
@@ -242,11 +242,11 @@
       return card;
     }
 
-    function createPaymentCard(order, doc) {
+    function createPaymentCard(order, doc, protectedArt = false) {
       const item = doc.createElement('article');
       item.className = 'teste-delivery teste-payment';
       const text = doc.createElement('p');
-      text.textContent = 'Pague com Pix para iniciar a criação.';
+      text.textContent = protectedArt ? 'Sua prévia está pronta. Libere a imagem sem marca.' : 'Pague com Pix para iniciar a criação.';
       const pay = doc.createElement('button');
       pay.type = 'button';
       pay.className = 'teste-pay';
@@ -254,25 +254,68 @@
       feedback.className = 'teste-delivery-feedback';
       feedback.setAttribute('role', 'status');
       item.append(text, pay, feedback);
+      const card = { item, pay, kind: protectedArt ? 'preview' : 'pix' };
+      if (protectedArt) {
+        item.classList.add('teste-protected-art');
+        const open = doc.createElement('button');
+        open.type = 'button';
+        open.className = 'teste-open-preview';
+        const image = doc.createElement('img');
+        image.draggable = false;
+        image.referrerPolicy = 'no-referrer';
+        image.alt = 'Prévia com marca d’água';
+        open.addEventListener('contextmenu', event => event.preventDefault());
+        open.append(image, doc.createTextNode('Ampliar prévia'));
+        open.addEventListener('click', () => {
+          if (auth() === order.paymentCredential && order.paymentPending) app.abrirPreviaProtegida(order.preview);
+        });
+        item.prepend(open);
+        card.image = image;
+        card.methods = [];
+        for (const [method, title] of [['credito','Usar 1 crédito'], ['plano','Usar meu plano'], ['saldo','Usar saldo']]) {
+          const button = doc.createElement('button');
+          button.type = 'button';
+          button.className = 'teste-pay';
+          button.textContent = title;
+          button.hidden = true;
+          button.addEventListener('click', async () => {
+            if (auth() !== order.paymentCredential || !order.paymentPending || card.busy) return;
+            card.busy = pay.disabled = true;
+            feedback.textContent = 'Conferindo pagamento…';
+            try {
+              await app.liberarPreviaComSaldo(order.id, method);
+              feedback.textContent = 'Imagem liberada.';
+            } catch (error) {
+              feedback.textContent = error.message;
+            } finally {
+              card.busy = pay.disabled = false;
+              void refresh();
+            }
+          });
+          item.insertBefore(button,pay);
+          card.methods.push({ method, button });
+        }
+      }
       pay.addEventListener('click', async () => {
         const credential = auth();
-        if (!credential || order.paymentCredential !== credential || !order.paymentPending) return;
+        if (card.busy || !credential || order.paymentCredential !== credential || !order.paymentPending) return;
+        card.busy = true;
         pay.disabled = true;
         feedback.textContent = 'Abrindo Pix…';
         try {
           const pix = await app.gerarPixPedido(order.id);
           if (auth() !== credential || !order.paymentPending) return;
           if (!pix?.pix_copia_cola) throw new Error('Pix indisponível');
-          app.abrirModalPixQr(order.id, pix);
+          app.abrirModalPixQr(order.id, { ...pix, previa_imagem:protectedArt });
           feedback.textContent = '';
         } catch {
           feedback.textContent = 'Não foi possível abrir o Pix agora. Tente novamente.';
           void refresh();
         } finally {
-          pay.disabled = false;
+          card.busy = pay.disabled = false;
         }
       });
-      return { item, pay, kind: 'pix' };
+      return card;
     }
 
     function createProgressCard(order, doc) {
@@ -338,7 +381,8 @@
           order.orderedAt >= start && order.orderedAt < end)?.message;
         const current = token && order.paymentCredential === token && !order.missing;
         const requiresSignIn = order.requiresAccount && app.ia4ContaAutoPendente?.();
-        const kind = !current ? null : order.paymentPending && !order.failed ? 'pix' :
+        const kind = !current ? null : order.previewFirst && order.paymentPending && !order.failed ?
+          (order.preview ? 'preview' : 'progress') : order.paymentPending && !order.failed ? 'pix' :
           order.imageReady && (order.ready || order.failed) ? (requiresSignIn ? 'sign-in' : 'art') : order.failed ? 'failed' :
           Number.isFinite(order.startedAt) ? 'progress' : null;
         let previousItem;
@@ -353,7 +397,7 @@
           continue;
         }
         if (!card) {
-          card = kind === 'pix' ? createPaymentCard(order, doc) : kind === 'progress' ? createProgressCard(order, doc) :
+          card = (kind === 'pix' || kind === 'preview') ? createPaymentCard(order, doc, kind === 'preview') : kind === 'progress' ? createProgressCard(order, doc) :
             kind === 'failed' ? createFailureCard(doc) : kind === 'sign-in' ? createSignInCard(doc) : createCard(order);
           previousItem?.replaceWith(card.item);
           cards.set(order.id, card);
@@ -364,11 +408,22 @@
         const hasCompanion = view.companions.has(order.id);
         attach(card, anchor, order, showCompanion);
         if (showCompanion && !hasCompanion && !anchor.nextElementSibling) added = true;
-        if (kind === 'art' && scroll?.contains(anchor)) {
+        if ((kind === 'art' || kind === 'preview') && scroll?.contains(anchor)) {
           window.OmascoteCampaign?.track('arte_exibida', { formato:order.mode }, {once:'arte_exibida:' + order.id});
         }
-        if (kind === 'pix') {
-          const label = order.paymentAmount > 0 ? 'Pagar Pix · ' + money.format(order.paymentAmount) : 'Pagar Pix';
+        if (kind === 'pix' || kind === 'preview') {
+          if (kind === 'preview') {
+            if (card.url !== order.preview) {
+              if (!card.url && follow && scroll.contains(anchor) && !anchor.nextElementSibling) {
+                card.image.addEventListener('load', () => {
+                  if (card.item.isConnected) scroll.scrollTop = scroll.scrollHeight;
+                }, { once: true });
+              }
+              card.image.src = card.url = order.preview;
+            }
+            for (const {method,button} of card.methods) button.hidden = !order.methods?.[method];
+          }
+          const label = order.paymentAmount > 0 ? (kind === 'preview' ? 'Liberar com Pix · ' : 'Pagar Pix · ') + money.format(order.paymentAmount) : 'Pagar Pix';
           if (card.pay.textContent !== label) card.pay.textContent = label;
           continue;
         }
@@ -400,9 +455,11 @@
       order.paymentPending = current.pagamento_pendente === true || status === 'aguardando_pagamento';
       order.paymentCredential = token;
       order.paymentAmount = Number(current.valor_pendente) || 0;
+      order.previewFirst = current.regra_pagamento_versao === 'image_preview_v1';
+      order.methods = {credito:current.pode_usar_credito, plano:current.pode_usar_plano, saldo:current.pode_usar_saldo};
       order.imageReady = !order.paymentPending && (current.imagem_pronta === true || status === 'pronto');
       order.requiresAccount = current.cadastro_pendente === true;
-      order.preview = order.imageReady ? previewUrl(current.imagem_url) : '';
+      order.preview = order.imageReady || (order.previewFirst && current.imagem_pronta) ? previewUrl(current.imagem_url) : '';
       order.approved = current.aprovado_cliente === true;
       order.videoReady = order.imageReady && current.video_pronto === true;
       const includesVideo = order.mode === 'image_video' || app.pedidoIncluiVideoPago?.(current);
@@ -411,7 +468,7 @@
       order.failed = /erro|fail|falh|cancelad|blocked|rejected/.test(status) ||
         (includesVideo && app.estadoEntregaVideoPedido?.(current) === 'falhou');
       order.missing = false;
-      if (order.paymentPending) delete order.startedAt;
+      if (order.paymentPending && !order.previewFirst) delete order.startedAt;
       else if (!order.ready && !order.failed && !Number.isFinite(order.startedAt)) {
         order.startedAt = (wasPending ? Date.now() : order.orderedAt) || Date.now();
       }
@@ -446,7 +503,7 @@
         if (Array.isArray(data?.pedidos)) {
           const latest = new Map(data.pedidos.map(order => [String(order.id), order]));
           // The API returns the full account history, most recent first.
-          const firstImage = data.pedidos.findLast(item => !item.pagamento_pendente &&
+          const firstImage = data.pedidos.findLast(item => (!item.pagamento_pendente || item.regra_pagamento_versao === 'image_preview_v1') &&
             item.status !== 'aguardando_pagamento' && orders.get(String(item.id))?.mode !== 'image_video' &&
             !app.pedidoIncluiVideoPago?.(item));
           firstImageId = firstImage ? String(firstImage.id) : undefined;
@@ -487,10 +544,11 @@
         if (order.requiresAccount === true) record.requiresAccount = true;
         if (!record.paymentCredential) Object.assign(record, {
           paymentPending: order.paymentPending === true,
+          previewFirst: order.previewFirst === true,
           paymentAmount: Number(order.paymentAmount) || 0,
           paymentCredential: credential
         });
-        if (!record.paymentPending && !Number.isFinite(record.startedAt)) record.startedAt = Date.now();
+        if ((!record.paymentPending || record.previewFirst) && !Number.isFinite(record.startedAt)) record.startedAt = Date.now();
         orders.set(id, record);
       }
       remember();

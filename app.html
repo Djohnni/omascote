@@ -90,7 +90,7 @@
   <link rel="stylesheet" href="/vitrine-chat.css?v=20261204-formulario">
   <link rel="stylesheet" href="/product-gallery.css?v=20261130-galerias-1">
   <script defer src="/vitrine-chat.js?v=20261204-formulario"></script>
-  <script defer src="/first-art.js?v=20261130-campanha-1"></script>
+  <script defer src="/first-art.js?v=preview-1712"></script>
   <script defer src="/analytics-tabs.js?v=20261130-campanha-1"></script>
   <!-- favicon atualizado -->
 
@@ -15763,7 +15763,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
     <header class="vitrineHeader" aria-label="O Mascote">
       <button type="button" class="vitrineBrand" data-vitrine-home aria-label="O Mascote — início">O Mascote<svg class="vitrineCrown" viewBox="0 0 30 22" fill="currentColor" aria-hidden="true"><path d="M3 7l5 4 7-8 7 8 5-4-3 12H6Z"/><circle cx="3" cy="5" r="2"/><circle cx="15" cy="2" r="2"/><circle cx="27" cy="5" r="2"/></svg></button>
       <nav aria-label="Conta e ajuda">
-        <button type="button" class="vitrinePromo" data-vitrine-login hidden>Ganhe 2 artes grátis</button>
+        <button type="button" class="vitrinePromo" data-vitrine-login hidden>Entrar</button>
         <button type="button" class="vitrinePromo" data-vitrine-orders aria-controls="menuPedidosTopo">Meus pedidos</button>
         <button type="button" class="vitrinePromo vitrineFirstArt" id="firstArtStart" aria-haspopup="dialog">Ajuda na primeira arte</button>
       </nav>
@@ -15881,7 +15881,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
           <button id="btnSair" type="button">Sair</button>
           <button id="btnCadastroTopo" type="button">Cadastro</button>
           <button id="btnPerfilTime" type="button" hidden>Perfil do Time</button>
-          <button id="btnInstalarApp" class="instalarAppBtn" type="button" hidden>Ganhar 2 artes com Gmail</button>
+          <button id="btnInstalarApp" class="instalarAppBtn" type="button" hidden>Entrar com Gmail</button>
         </div>
 
         <div class="topbar">
@@ -16697,7 +16697,7 @@ body.copaColombiaOrderMode.copaColombiaResultMode.copaColombiaShowScenario [data
       </div>
 
       <div class="googleLoginBox" id="googleLoginBox">
-        <div><p style="margin:0 0 8px;text-align:center">Entre com seu Gmail pelo Google e ganhe 2 artes de imagem por conta.</p><div id="googleLoginModal"></div></div>
+        <div><p style="margin:0 0 8px;text-align:center">Entre com o Google para acompanhar seus pedidos.</p><div id="googleLoginModal"></div></div>
       </div>
       <button type="button" class="firstArtLoginReplay" data-first-art-login-replay aria-label="Ouvir instrução" hidden>🔊</button>
 
@@ -18103,17 +18103,13 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
   const visitorCheckout = imageCheckout && !appCheckout && (!token || ia4ContaAutoPendente());
   if(visitorCheckout){
     if(authContext?.afterRegistration) throw new Error("Sua sessão mudou. Entre novamente para enviar o pedido.");
-    let allowance;
     try{
-      allowance = await omascotePrepararArtesVisitante();
+      await omascotePrepararArtesVisitante();
     }catch(error){
       if(["VISITOR_IP_CLAIMED","VISITOR_BROWSER_CLAIMED","VISITOR_LOGIN_REQUIRED"].includes(error.code)){
         return omascoteChatAwaitRegistration(prepared, authContext);
       }
       throw error;
-    }
-    if(prepared.length > 1 && prepared.length > allowance.remaining){
-      return omascoteChatAwaitRegistration(prepared, authContext);
     }
   }
   if(!token){
@@ -18128,6 +18124,7 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
   const orderForChat = item => ({
     id:item.pedido_id || "",
     paymentPending:item.pagamento_pendente === true,
+    previewFirst:item.regra_pagamento_versao === "image_preview_v1",
     paymentAmount:Number(item.valor_pendente || 0)
   });
   for(let index = 0; index < prepared.length; index++){
@@ -18139,15 +18136,11 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
     const fd = item.special === "escudo3d"
       ? buildEscudo3dLegacyFormData(item.file, item.coupon, item.values)
       : buildLegacyFormDataFromClean(item.productKey, item.order, { allowSavedEscudoFallback:false });
-    const freeCount = integratedChatFrame.contentWindow?.OmascoteTesterImageBonus?.reviewedFreeCount?.(item.chatDraftId) || 0;
     const duelo = item.order?.fields.video_model === "duelo";
-    if (!duelo && (visitorCheckout || (!authContext?.afterRegistration && !item.futebolOption && item.chatOrderIndex < freeCount))) {
-      fd.set("image_bonus_required", "1");
-    }
     if (chatCheckout && !duelo) {
       fd.set("art_credit_checkout", "1");
       const kind = modoProgressoPedido(item.order?.fields || item.values) === "image_video" ? "video" : "image";
-      if (omascoteSaldoPagoArtes()[kind] > 0) fd.set("art_credit_required", "1");
+      if (kind === "video" && omascoteSaldoPagoArtes()[kind] > 0) fd.set("art_credit_required", "1");
     }
     appendOrderClientRequest(fd, requestId);
     const endpoint = item.special === "escudo3d" ? "/pedidos" : schema?.endpoint;
@@ -18192,7 +18185,7 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
       if(covered) campaign?.track("bonus_usado", {produto:item.productKey}, {once:"bonus:" + out.pedido_id});
     }
     if(out.brinde_escudo_login === true) ia4Track("escudo_brinde_resgatado", {produto:"escudo3d"});
-    if(out.pagamento_pendente === true) break;
+    if(out.requer_pix_antes_criacao === true) break;
   }
   let finalResults = results;
   const exigemPixAntes = results.filter(item =>
@@ -18234,7 +18227,7 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
     message:exigemPixAntes.length
       ? `${ids.length} pedido(s) criado(s). Conclua o Pix aberto para enviar a arte à produção.${cicloLimitouLote ? " Cada nova arte terá seu próprio Pix." : ""}`
       : pending
-        ? `${ids.length} pedido(s) criado(s) com pagamento pendente.`
+        ? "Estamos criando sua prévia. Confira a imagem antes de pagar."
       : finalResults.some(item => item.brinde_escudo_login === true)
         ? "Seu escudo de brinde está em produção. Acompanhe em Meus pedidos."
       : `${ids.length} pedido(s) enviado(s) ao motor. Acompanhe em Meus pedidos.`,
@@ -21234,7 +21227,7 @@ function updateContratacaoBuilder(form){
     summary.innerHTML = `<strong>Total: R$ ${total.toFixed(2).replace(".", ",")}</strong><span>${data.players.length} jogador${data.players.length === 1 ? "" : "es"} × R$ 7,80${jerseyCount ? ` + ${jerseyCount} camiseta${jerseyCount === 1 ? "" : "s"} × R$ 2,00` : ""}</span>`;
   }
   setCleanSubmitIdleLabel(form, data.players.length > 1
-    ? `Gerar PIX antecipado · ${data.players.length} artes`
+    ? `Criar prévias · ${data.players.length} artes`
     : "Criar arte");
 }
 
@@ -21314,7 +21307,7 @@ function updateJogadorEscudoBuilder(form){
     summary.innerHTML = `<strong>Total: R$ ${total.toFixed(2).replace(".", ",")}</strong><span>${data.players.length} jogador${data.players.length === 1 ? "" : "es"} × R$ 6,00</span>`;
   }
   setCleanSubmitIdleLabel(form, data.players.length > 1
-    ? `Gerar PIX antecipado · ${data.players.length} artes`
+    ? `Criar prévias · ${data.players.length} artes`
     : "Criar arte");
 }
 
@@ -23760,7 +23753,7 @@ function renderFotoJogosBatchPanel(){
   if(fotoJogosState.batchResult){
     const criados = Array.isArray(fotoJogosState.batchResult.criados) ? fotoJogosState.batchResult.criados : [];
     const falhas = Array.isArray(fotoJogosState.batchResult.falhas) ? fotoJogosState.batchResult.falhas : [];
-    const aguardandoPix = criados.filter(item => item.pagamento_pendente === true);
+    const aguardandoPix = criados.filter(item => item.requer_pix_antes_criacao === true);
     const enviados = criados.filter(item => !aguardandoPix.includes(item));
     return `
       <div class="fotoJogosBatchPanel">
@@ -23812,15 +23805,14 @@ function renderFotoJogosBatchPanel(){
       ${fotoJogosState.batchError ? `<div class="fotoJogosCardErrors"><div>${htmlEscape(fotoJogosState.batchError)}</div></div>` : ""}
       <div class="fotoJogosBatchPlanActions">
         <button type="button" class="fotoJogosBtn primary fotoJogosBatchPlanBtn" data-foto-jogos-confirm-batch="com_suporte">
-          <span class="fotoJogosBatchPlanLabel">Confirmar e gerar PIX com suporte</span>
+          <span class="fotoJogosBatchPlanLabel">Criar prévias com suporte</span>
           <span class="fotoJogosBatchPlanPrice">${formatMoneyBR(confirm.totalSuporte)}</span>
         </button>
         <button type="button" class="fotoJogosBtn primary fotoJogosBatchPlanBtn" data-foto-jogos-confirm-batch="economica">
-          <span class="fotoJogosBatchPlanLabel">Confirmar e gerar PIX (Cria\u00e7\u00e3o Econ\u00f4mica)</span>
+          <span class="fotoJogosBatchPlanLabel">Criar prévias (Criação Econômica)</span>
           <span class="fotoJogosBatchPlanPrice">${formatMoneyBR(confirm.totalEconomico)}</span>
         </button>
-        <div class="fotoJogosBatchPlanNote">Na Cria\u00e7\u00e3o Econ\u00f4mica, o PIX \u00e9 gerado primeiro e a arte s\u00f3 entra na fila depois da aprova\u00e7\u00e3o do pagamento. N\u00e3o inclui atendimento personalizado nem pedidos de altera\u00e7\u00e3o.</div>
-        <div class="fotoJogosBatchPlanNote">Em qualquer op\u00e7\u00e3o do Assistente, um \u00fanico PIX cobra o valor total das artes selecionadas. A produ\u00e7\u00e3o come\u00e7a somente ap\u00f3s a aprova\u00e7\u00e3o.</div>
+        <div class="fotoJogosBatchPlanNote">Confira as prévias em Meus pedidos. Pague apenas pelas imagens que quiser liberar. A criação econômica não inclui ajustes.</div>
         <button type="button" class="fotoJogosSmallBtn fotoJogosBatchCancel" data-foto-jogos-cancel-batch>Cancelar</button>
       </div>
     </div>
@@ -25694,7 +25686,7 @@ async function fotoJogosConsultarPedidosAposFalha(items){
 }
 
 async function fotoJogosGerarPixAntesDaCriacao(criados, modalidadeCriacao){
-  const pendentes = criados.filter(item => item.pagamento_pendente === true);
+  const pendentes = criados.filter(item => item.requer_pix_antes_criacao === true);
   if(!pendentes.length) return criados;
   const batchId = fotoJogosTexto(pendentes[0]?.batch_id || "", 160);
 
@@ -25712,7 +25704,7 @@ async function fotoJogosGerarPixAntesDaCriacao(criados, modalidadeCriacao){
     if(!r.ok || !pix?.pix_copia_cola){
       throw new Error(pix?.error || "O servidor n\u00e3o retornou a chave PIX.");
     }
-    return criados.map(criado => criado.pagamento_pendente === true ? {
+    return criados.map(criado => criado.requer_pix_antes_criacao === true ? {
       ...criado,
       ...pix,
       pedido_id:criado.pedido_id,
@@ -25726,7 +25718,7 @@ async function fotoJogosGerarPixAntesDaCriacao(criados, modalidadeCriacao){
       pix_error:""
     } : criado);
   }catch(e){
-    return criados.map(criado => criado.pagamento_pendente === true ? {
+    return criados.map(criado => criado.requer_pix_antes_criacao === true ? {
       ...criado,
       pagamento_pendente:true,
       pix_error:e?.message || "N\u00e3o foi poss\u00edvel gerar o PIX."
@@ -25859,7 +25851,7 @@ async function fotoJogosConfirmarCriacao(modalidadeCriacao = "com_suporte"){
       const criado = criados.find(result => Number(result.index) === index);
       const falha = falhas.find(result => Number(result.index) === index);
       if(criado){
-        item.jogo.creation_status = criado.pagamento_pendente === true
+        item.jogo.creation_status = criado.requer_pix_antes_criacao === true
           ? "awaiting_payment"
           : "created";
         item.jogo.creation_order_id = fotoJogosTexto(criado.pedido_id || "", 120);
@@ -25894,11 +25886,11 @@ async function fotoJogosConfirmarCriacao(modalidadeCriacao = "com_suporte"){
       };
     }
 
-    const enviadosParaCriacao = criados.filter(item => item.pagamento_pendente !== true);
+    const enviadosParaCriacao = criados.filter(item => item.requer_pix_antes_criacao !== true);
     enviadosParaCriacao.forEach(item => {
       if(item.pedido_id) salvarPedidoAtivoLocal(item.pedido_id, item.product_id || "");
     });
-    criados.filter(item => item.pagamento_pendente === true).forEach(item => {
+    criados.filter(item => item.requer_pix_antes_criacao === true).forEach(item => {
       registrarPedidoAguardandoPixLocal(item.pedido_id, item.product_id || "");
     });
     if(enviadosParaCriacao.length){
@@ -25963,7 +25955,7 @@ async function fotoJogosConfirmarCriacao(modalidadeCriacao = "com_suporte"){
     criados.forEach(criado => {
       const item = items[Number(criado.index)];
       if(!item) return;
-      item.jogo.creation_status = criado.pagamento_pendente === true
+      item.jogo.creation_status = criado.requer_pix_antes_criacao === true
         ? "awaiting_payment"
         : "created";
       item.jogo.creation_error = criado.pix_error || "";
@@ -25985,11 +25977,11 @@ async function fotoJogosConfirmarCriacao(modalidadeCriacao = "com_suporte"){
       falhas
     };
 
-    const enviadosParaCriacao = criados.filter(item => item.pagamento_pendente !== true);
+    const enviadosParaCriacao = criados.filter(item => item.requer_pix_antes_criacao !== true);
     enviadosParaCriacao.forEach(item => {
       salvarPedidoAtivoLocal(item.pedido_id, item.product_id || "");
     });
-    criados.filter(item => item.pagamento_pendente === true).forEach(item => {
+    criados.filter(item => item.requer_pix_antes_criacao === true).forEach(item => {
       registrarPedidoAguardandoPixLocal(item.pedido_id, item.product_id || "");
     });
     if(enviadosParaCriacao.length){
@@ -28750,8 +28742,8 @@ async function enviarContratacaoLote(form){
     }
 
     criados = await fotoJogosGerarPixAntesDaCriacao(criados, "com_suporte");
-    const pendentes = criados.filter(item => item.pagamento_pendente === true);
-    const liberados = criados.filter(item => item.pagamento_pendente !== true);
+    const pendentes = criados.filter(item => item.requer_pix_antes_criacao === true);
+    const liberados = criados.filter(item => item.requer_pix_antes_criacao !== true);
     const cobertosPeloPlano = liberados.filter(item => item.coberto_pelo_plano === true);
     const liberadosForaDoPlano = liberados.filter(item => item.coberto_pelo_plano !== true);
     pendentes.forEach(item => registrarPedidoAguardandoPixLocal(item.pedido_id, "contratacao"));
@@ -28877,8 +28869,8 @@ async function enviarJogadorEscudoLote(form){
     }
 
     criados = await fotoJogosGerarPixAntesDaCriacao(criados, "com_suporte");
-    const pendentes = criados.filter(item => item.pagamento_pendente === true);
-    const liberados = criados.filter(item => item.pagamento_pendente !== true);
+    const pendentes = criados.filter(item => item.requer_pix_antes_criacao === true);
+    const liberados = criados.filter(item => item.requer_pix_antes_criacao !== true);
     const cobertosPeloPlano = liberados.filter(item => item.coberto_pelo_plano === true);
     const liberadosForaDoPlano = liberados.filter(item => item.coberto_pelo_plano !== true);
     pendentes.forEach(item => registrarPedidoAguardandoPixLocal(item.pedido_id, "jogador_escudo"));
@@ -30088,13 +30080,6 @@ async function refreshMe(){
       return { ok:false, temporario:true, status:r.status };
     }
 
-    if(data.conta_auto_pendente !== true && data.tester_image_bonus?.granted !== true &&
-        !(ia4EstaEmModoApp() && localStorage.getItem(OMASCOTE_APP_VISITOR_KEY) === "1") &&
-        new URLSearchParams(location.search).get("chat_preview") === "1"){
-      const allowance = await omascoteBonusDaConta(sessionToken);
-      if(sessionToken !== token) return { ok:false, sessaoAlterada:true };
-      if(allowance) data.tester_image_bonus = allowance;
-    }
     window.omascoteTesterAccount = data;
     ia4EsconderBotaoInstalarApp();
     window.OmascoteTesterBonus?.setAccount(data);
@@ -31390,35 +31375,10 @@ async function omascoteComprarPacoteArte(pacote){
   return "";
 }
 
-let omascoteAccountBonusRequest;
-function omascoteBonusDaConta(credential){
-  if(omascoteAccountBonusRequest?.credential === credential) return omascoteAccountBonusRequest.promise;
-  const claim = { credential };
-  claim.promise = (async () => {
-    try{
-      const response = await fetch(`${API_BASE}/auth/visitor-art-bonus/claim`, {
-        method:"POST",
-        headers:{ "Content-Type":"application/json", Authorization:"Bearer " + credential },
-        body:JSON.stringify({ browser_key:omascoteChaveNavegadorVisitante() }),
-        signal:AbortSignal.timeout?.(8000)
-      });
-      if(!response.ok) return null;
-      const data = await response.json();
-      return data.ok ? data.tester_image_bonus : null;
-    }catch{
-      return null;
-    }finally{
-      if(omascoteAccountBonusRequest === claim) omascoteAccountBonusRequest = null;
-    }
-  })();
-  omascoteAccountBonusRequest = claim;
-  return claim.promise;
-}
-
 async function omascotePrepararArtesVisitante(){
   const appCheckout = ia4EstaEmModoApp();
   const summary = window.omascoteTesterAccount?.tester_image_bonus;
-  if(token && (appCheckout ? token === omascoteAppVisitorToken && summary : summary?.granted)) return summary;
+  if(token && (appCheckout ? token === omascoteAppVisitorToken && summary : summary)) return summary;
   if(omascoteVisitorAccess) return omascoteVisitorAccess;
   omascoteVisitorAccess = (async () => {
     const previousToken = token;
@@ -31434,7 +31394,7 @@ async function omascotePrepararArtesVisitante(){
       if(["VISITOR_IP_CLAIMED", "VISITOR_IP_UNAVAILABLE", "VISITOR_BROWSER_CLAIMED", "VISITOR_ART_DAILY_LIMIT"].includes(data.code)){
         omascoteAtualizarOfertaVisitante(false);
       }
-      const error = new Error(data.error || "Não foi possível liberar suas artes grátis agora. Tente novamente.");
+      const error = new Error(data.error || "Não foi possível abrir sua sessão agora. Tente novamente.");
       error.code = data.code;
       throw error;
     }
@@ -31450,9 +31410,6 @@ async function omascotePrepararArtesVisitante(){
     aplicarAcessoAutomatico(data, data.nome_time);
     window.omascoteTesterAccount = data;
     window.OmascoteTesterBonus?.setAccount(data);
-    if(data.tester_image_bonus?.remaining > 0){
-      window.OmascoteCampaign?.track("bonus_disponivel", { formato:"image" }, { once:"visitante" });
-    }
     window.parent.dispatchEvent(new window.parent.Event("omascote:visitor-access"));
     return data.tester_image_bonus;
   })();
@@ -31981,7 +31938,7 @@ if(entradaChat){
               font-weight:900;
               line-height:1.4;
             ">
-              Enquanto sua arte gratuita fica pronta,<br>
+              Enquanto sua prévia fica pronta,<br>
               veja outros produtos profissionais<br>
               que você pode criar em poucos minutos.
             </div>
@@ -34530,7 +34487,7 @@ function atualizarTopoProducao(pedidos){
   if(!box || !texto || !fill) return;
 
   const lista = (Array.isArray(pedidos) ? pedidos : [])
-    .filter(p => p.pagamento_pendente !== true);
+    .filter(p => p.pagamento_pendente !== true || p.regra_pagamento_versao === "image_preview_v1");
 
   const pedidoProduzindo = lista.find(p => {
     const s = String(p.status || "").toLowerCase();
@@ -34595,7 +34552,7 @@ function textoStatusPedido(status){
 }
 
 function barraProducaoPedido(p){
-  if(p.pagamento_pendente === true || String(p.status || "").toLowerCase() === "aguardando_pagamento"){
+  if((p.pagamento_pendente === true && p.regra_pagamento_versao !== "image_preview_v1") || String(p.status || "").toLowerCase() === "aguardando_pagamento"){
     return "";
   }
 
@@ -34859,6 +34816,57 @@ function htmlEstadoVideoPedido(p){
   return "";
 }
 
+function abrirPreviaProtegida(src){
+  if(!src) return;
+  const dialog = document.createElement("dialog");
+  dialog.setAttribute("aria-label", "Prévia da imagem");
+  dialog.style.cssText = "margin:auto;padding:10px;border:0;border-radius:16px;background:#0c1412;color:#fff;max-width:96vw;max-height:96dvh";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Fechar prévia ×";
+  close.style.cssText = "display:block;margin:0 0 8px auto;min-height:42px;padding:0 15px;border:0;border-radius:22px;color:white;background:#30433d;font-weight:600;cursor:pointer";
+  close.onclick = () => dialog.close();
+  const img = document.createElement("img");
+  img.alt = "Imagem com marca d’água";
+  img.draggable = false;
+  img.referrerPolicy = "no-referrer";
+  img.style.cssText = "display:block;width:min(89vw,620px);max-height:78dvh;object-fit:contain;user-select:none;-webkit-touch-callout:none;pointer-events:none";
+  img.src = src;
+  dialog.oncontextmenu = event => event.preventDefault();
+  dialog.addEventListener("close", () => dialog.remove(), {once:true});
+  dialog.addEventListener("click", event => {
+    if(event.target === dialog) dialog.close();
+  });
+  dialog.append(close, img);
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+async function liberarPreviaComSaldo(id, metodo){
+  const {response, data} = await omascoteRequisicaoComAcessoApp(() => fetch(
+    API_BASE + "/pedidos/" + encodeURIComponent(id) + "/pagar-com-saldo", {
+      method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + token, ...ia4AppModeHeaders()},
+      body:JSON.stringify({metodo})
+    }));
+  if(!response.ok || !data?.ok || data.pagamento_pendente !== false) throw new Error(data?.error || "Confira o pagamento em Meus pedidos.");
+  await Promise.allSettled([refreshMe(), carregarHistorico()]);
+}
+
+async function usarSaldoNaPrevia(button, id, metodo){
+  button.disabled = true;
+  try { await liberarPreviaComSaldo(id, metodo); }
+  catch(error){ alert(error.message); }
+  finally { button.disabled = false; }
+}
+
+function miniaturaPedido(p, css){
+  const img = '<img src="' + htmlEscape(p.imagem_url) + '" class="' + css +
+    '" alt="Prévia da arte" oncontextmenu="return false" draggable="false" referrerpolicy="no-referrer" style="-webkit-touch-callout:none;user-select:none">';
+  if(p.regra_pagamento_versao !== "image_preview_v1" || !p.pagamento_pendente) return img;
+  return '<button type="button" style="background:none;border:none;color:inherit;cursor:zoom-in;width:100%;padding:0" oncontextmenu="return false" onclick="abrirPreviaProtegida(this.firstElementChild.src)">' +
+    img + '<span style="display:block;padding:8px">Ampliar prévia</span></button>';
+}
+
 function cardPagamentoPendente(p) {
   const valorNumero = Number(p.valor_pendente || 0);
   const valor = Number.isInteger(valorNumero)
@@ -34866,7 +34874,8 @@ function cardPagamentoPendente(p) {
     : valorNumero.toFixed(2).replace(".", ",");
   const resumoCupom = couponSummaryText(p);
   const exigePixAntesCriacao = pedidoExigePixAntesCriacaoUI(p);
-  const titulo = "Pague para iniciar a criação";
+  const previa = p.regra_pagamento_versao === "image_preview_v1";
+  const titulo = previa ? "Libere a imagem sem marca d’água" : "Pague para iniciar a criação";
   const texto = exigePixAntesCriacao
     ? `Esta arte de R$${valor} só será enviada para produção depois da aprovação do PIX.`
     : `Pague R$${valor} por PIX para liberar esta arte.`;
@@ -34875,6 +34884,9 @@ function cardPagamentoPendente(p) {
       <div class="pagamentoPendenteTitulo">${titulo}</div>
       <div class="pagamentoPendenteTexto">${texto}</div>
       ${resumoCupom ? `<div class="couponSummary">${htmlEscape(resumoCupom)}</div>` : ``}
+      ${previa ? [["credito","Usar 1 crédito"],["plano","Usar meu plano"],["saldo","Usar saldo"]]
+        .filter(([key]) => p["pode_usar_" + key])
+        .map(([key,label]) => `<button type="button" class="menuPedidoBtn" onclick="usarSaldoNaPrevia(this,'${p.id}','${key}')">${label}</button>`).join("") : ""}
       <button type="button" class="menuPedidoBtn" data-app-payment-cta onclick="copiarPixPedido('${p.id}')">
         Copiar Pix R$${valor}
       </button>
@@ -35019,7 +35031,7 @@ function abrirModalPixQr(id, data) {
     ${resumoCupom ? `<div class="couponSummary">${htmlEscape(resumoCupom)}</div>` : ``}
     <div class="pixQrTexto">
       ${src ? "Escaneie o QR Code ou copie o Pix." : "Copie o código Pix para pagar."}
-      ${chatOrder ? "A criação começa após a confirmação do pagamento." : "Após o pagamento, a imagem será liberada automaticamente."}
+      ${chatOrder && !data.previa_imagem ? "A criação começa após a confirmação do pagamento." : "Após o pagamento, a imagem será liberada automaticamente."}
     </div>
     <button type="button" class="menuPedidoBtn" onclick="copiarPixPedido('${id}')">
       Copiar Pix
@@ -35319,7 +35331,7 @@ function atualizarMenuPedidosTopo(pedidos){
     <div class="menuPedidoItem" data-pedido-id="${p.id}">
       ${p.imagem_url ? `
         <div>
-          <img class="menuPedidoThumb" src="${p.imagem_url}" alt="Arte pronta" oncontextmenu="return false;" draggable="false">
+          ${miniaturaPedido(p, "menuPedidoThumb")}
           ${mostrarPagamentoPendente ? `` : `
           <div class="previewAviso">
             👇 Esta é apenas a prévia da imagem abaixo.<br>
@@ -35347,7 +35359,7 @@ function atualizarMenuPedidosTopo(pedidos){
         ${criacaoEconomica ? `<div class="ajustePedidoBox">Cria\u00e7\u00e3o Econ\u00f4mica — sem altera\u00e7\u00f5es personalizadas.</div>` : ``}
         <div class="menuPedidoStatus">${ajustePendente ? "⏳ Ajustando sua arte..." : textoStatusPedido(p.status)}</div>
         ${pedidoEntregaProblemaHtml(p)}
-        ${mostrarPagamentoPendente ? cardPagamentoPendente(p) : pagamentoPendente ? `<div class="ajustePedidoBox">Pagamento pendente.</div>` : ``}
+        ${mostrarPagamentoPendente ? cardPagamentoPendente(p) : pagamentoPendente ? `<div class="ajustePedidoBox">${p.regra_pagamento_versao === "image_preview_v1" ? "Aguardando prévia." : "Pagamento pendente."}</div>` : ``}
         ${p.status === "pronto" ? `<div class="descLabelInstagram">Sugestão de descrição para Instagram</div>` : ``}
         ${barraProducaoPedido(p)}
         ${p.status === "pronto" ? `
@@ -35479,6 +35491,9 @@ async function carregarHistorico(){
       aprovado_cliente: p.aprovado_cliente,
       pagamento_pendente: p.pagamento_pendente,
       valor_pendente: p.valor_pendente,
+      pode_usar_credito: p.pode_usar_credito,
+      pode_usar_plano: p.pode_usar_plano,
+      pode_usar_saldo: p.pode_usar_saldo,
       motivo_pagamento_pendente: p.motivo_pagamento_pendente,
       requer_pix_antes_criacao: p.requer_pix_antes_criacao,
       demonstracao_apos_pagamento: p.demonstracao_apos_pagamento,
@@ -35542,13 +35557,13 @@ async function carregarHistorico(){
         ID: ${p.id}<br>
         Status: ${ajustePendente ? "⏳ Ajustando sua arte..." : textoStatusPedido(p.status)}<br>
         ${pedidoEntregaProblemaHtml(p)}
-        ${mostrarPagamentoPendente ? cardPagamentoPendente(p) : pagamentoPendente ? `<div class="ajustePedidoBox">Pagamento pendente.</div>` : ``}
+        ${mostrarPagamentoPendente ? cardPagamentoPendente(p) : pagamentoPendente ? `<div class="ajustePedidoBox">${p.regra_pagamento_versao === "image_preview_v1" ? "Aguardando prévia." : "Pagamento pendente."}</div>` : ``}
         ${p.status === "pronto" ? `<div class="descLabelInstagram">Sugestão de descrição para Instagram</div>` : ``}
         ${barraProducaoPedido(p)}
 
         ${p.imagem_url ? `
           <div style="margin-top:10px;text-align:center;">
-            <img src="${p.imagem_url}" class="previewProtegida" alt="Prévia da arte" oncontextmenu="return false;" draggable="false">
+            ${miniaturaPedido(p, "previewProtegida")}
             ${mostrarPagamentoPendente ? `` : `<div class="previewAviso">
   👇 Esta é apenas a prévia da sua arte.<br>
   ${criacaoEconomica

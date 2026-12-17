@@ -603,3 +603,20 @@ body.teste-chat[data-teste-format="image_video"] .delivery-dialog .delivery-opti
 body.teste-chat[data-teste-format="image_video"] .delivery-dialog .delivery-or {
   display: none;
 }
+
+body.teste-chat .teste-protected-art {
+  width: min(320px,100%); box-sizing: border-box; padding: 10px;
+}
+body.teste-chat .teste-open-preview {
+  width: 100%; display: grid; justify-items: center; gap: 8px;
+  padding: 0 0 4px; background: transparent; border: 0; color: var(--teste-ink);
+  font: inherit; font-weight: 650; cursor: zoom-in;
+}
+body.teste-chat .teste-open-preview img {
+  width: 100%; max-height: min(47dvh, 390px); object-fit: contain;
+  background: #121815; border-radius: 8px; pointer-events: none;
+  -webkit-touch-callout: none; user-select: none;
+}
+body.teste-chat .teste-protected-art .teste-pay {
+  min-height: 44px; white-space: normal; height: auto; line-height: 1.32;
+}
