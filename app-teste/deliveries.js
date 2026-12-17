@@ -246,7 +246,7 @@
       const item = doc.createElement('article');
       item.className = 'teste-delivery teste-payment';
       const text = doc.createElement('p');
-      text.textContent = protectedArt ? 'Sua prévia está pronta. Libere a imagem sem marca.' : 'Pague com Pix para iniciar a criação.';
+      text.textContent = order.clip ? 'Prévia sem som. Libere o vídeo de 8 segundos com música e sem marca d’água.' : protectedArt ? 'Sua prévia está pronta. Libere a imagem sem marca.' : 'Pague com Pix para iniciar a criação.';
       const pay = doc.createElement('button');
       pay.type = 'button';
       pay.className = 'teste-pay';
@@ -265,9 +265,9 @@
         image.referrerPolicy = 'no-referrer';
         image.alt = 'Prévia com marca d’água';
         open.addEventListener('contextmenu', event => event.preventDefault());
-        open.append(image, doc.createTextNode('Ampliar prévia'));
+        open.append(image, doc.createTextNode(order.clip ? '▶ Assistir à prévia' : 'Ampliar prévia'));
         open.addEventListener('click', () => {
-          if (auth() === order.paymentCredential && order.paymentPending) app.abrirPreviaProtegida(order.preview);
+          if (auth() === order.paymentCredential && order.paymentPending) app.abrirPreviaProtegida(order.preview, order.clip);
         });
         item.prepend(open);
         card.image = image;
@@ -428,6 +428,13 @@
           continue;
         }
         if (kind !== 'art') continue;
+        if (order.clip) {
+          card.imageButton.remove();
+          card.videoButton.hidden = !order.videoReady;
+          if (card.videoButton.textContent !== '↓ Baixar vídeo · MP4') card.videoButton.textContent = '↓ Baixar vídeo · MP4';
+          card.item.classList.add('teste-video-only');
+          continue;
+        }
         if (card.url !== order.preview) {
           card.url = order.preview;
           if (card.url) card.image.src = card.url;
@@ -455,6 +462,7 @@
       order.paymentPending = current.pagamento_pendente === true || status === 'aguardando_pagamento';
       order.paymentCredential = token;
       order.paymentAmount = Number(current.valor_pendente) || 0;
+      order.clip = current.somente_video === true;
       order.previewFirst = current.regra_pagamento_versao === 'image_preview_v1';
       order.methods = {credito:current.pode_usar_credito, plano:current.pode_usar_plano, saldo:current.pode_usar_saldo};
       order.imageReady = !order.paymentPending && (current.imagem_pronta === true || status === 'pronto');
@@ -521,7 +529,8 @@
         request = false;
         if (auth() !== credential) void refresh();
         else if ([...orders.values()].some(order => !order.ready && !order.failed && !order.missing)) {
-          poll = setTimeout(() => void refresh(), pollMs);
+          const pendingClip = [...orders.values()].some(o => o.clip && !o.ready && !o.failed && !o.missing);
+          poll = setTimeout(() => void refresh(), pendingClip ? 4500 : pollMs);
         }
       }
     }

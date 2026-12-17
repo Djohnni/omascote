@@ -472,7 +472,8 @@
     const isResult = flow === 'resultado';
     const offersMatchPhoto = isMatch || isResult;
     const contract = flow === 'contratacao';
-    const singlePlayer = contract || flow === 'jogador_escudo';
+    const playerClip = flow === 'jogador_escudo';
+    const singlePlayer = contract || playerClip;
     const isMascot = flow === 'mascote_uniforme';
     const isCrest = flow === 'escudo3d';
     const isLineup = flow === 'escalacao';
@@ -772,7 +773,7 @@
       });
       details.push(playerInput('name', 'Nome do jogador', true));
       (contract ? details : optional).push(playerInput('position', 'Posição do jogador', contract));
-      optional.push(playerInput('number', 'Número da camisa', false, { inputMode: 'numeric', maxLength: 3 }));
+      if (!playerClip || delivery !== 'image') optional.push(playerInput('number', 'Número da camisa', false, { inputMode: 'numeric', maxLength: 3 }));
     }
     if (isMascot) {
       details.push(text('mascot_animal', 'Animal ou personagem', 'Mascote · ex.: leão', { required: true }));
@@ -917,9 +918,9 @@
           isDuelo ? h('p', { className: 'teste-heading' },
             'Imagem e vídeo vertical com trilha e narração. Compra avulsa, sem usar créditos de vídeo.') : null,
           delivery === 'image' && !isDuelo ? h('p', { className: 'teste-heading' },
-            'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ' + window.parent.omascotePrecoArteChat('image')) : null,
+            (playerClip ? 'Vídeo de 8 s com música. Veja a prévia antes de pagar. Somente MP4 · ' : 'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ') + window.parent.omascotePrecoArteChat('image')) : null,
           h('button', { className: 'teste-send', type: 'button', disabled: !!unavailableMessage || multiplePlayers || keepFirst, onClick: send },
-            isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : delivery === 'image' && !isDuelo ? 'Criar minha prévia' : 'Enviar pedido')));
+            isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : playerClip && delivery === 'image' ? 'Criar prévia do vídeo' : delivery === 'image' && !isDuelo ? 'Criar minha prévia' : 'Enviar pedido')));
   }
 
   mascot.Form = props => props.integrated && products.has(props.draft.flow)

@@ -620,3 +620,13 @@ body.teste-chat .teste-open-preview img {
 body.teste-chat .teste-protected-art .teste-pay {
   min-height: 44px; white-space: normal; height: auto; line-height: 1.32;
 }
+
+body.teste-chat .teste-video-only .teste-delivery-video {
+  min-height: 48px;
+  padding: 12px 20px;
+  width: 100%;
+  background: var(--teste-green);
+  color: var(--teste-bg);
+  font-size: 15px;
+  font-weight: 750;
+}

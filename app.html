@@ -90,7 +90,7 @@
   <link rel="stylesheet" href="/vitrine-chat.css?v=20261204-formulario">
   <link rel="stylesheet" href="/product-gallery.css?v=20261130-galerias-1">
   <script defer src="/vitrine-chat.js?v=20261204-formulario"></script>
-  <script defer src="/first-art.js?v=preview-1712"></script>
+  <script defer src="/first-art.js?v=clipe-jogador-1712"></script>
   <script defer src="/analytics-tabs.js?v=20261130-campanha-1"></script>
   <!-- favicon atualizado -->
 
@@ -34816,30 +34816,41 @@ function htmlEstadoVideoPedido(p){
   return "";
 }
 
-function abrirPreviaProtegida(src){
+function abrirPreviaProtegida(src, video = false){
   if(!src) return;
   const dialog = document.createElement("dialog");
-  dialog.setAttribute("aria-label", "Prévia da imagem");
+  dialog.setAttribute("aria-label", video ? "Prévia do vídeo" : "Prévia da imagem");
   dialog.style.cssText = "margin:auto;padding:10px;border:0;border-radius:16px;background:#0c1412;color:#fff;max-width:96vw;max-height:96dvh";
   const close = document.createElement("button");
   close.type = "button";
   close.textContent = "Fechar prévia ×";
   close.style.cssText = "display:block;margin:0 0 8px auto;min-height:42px;padding:0 15px;border:0;border-radius:22px;color:white;background:#30433d;font-weight:600;cursor:pointer";
   close.onclick = () => dialog.close();
-  const img = document.createElement("img");
+  const img = document.createElement(video ? "video" : "img");
   img.alt = "Imagem com marca d’água";
   img.draggable = false;
   img.referrerPolicy = "no-referrer";
   img.style.cssText = "display:block;width:min(89vw,620px);max-height:78dvh;object-fit:contain;user-select:none;-webkit-touch-callout:none;pointer-events:none";
-  img.src = src;
+  if(video){
+    const link = new URL(src, location.href);
+    link.searchParams.set("clipe","1");
+    img.playsInline = true;
+    img.muted = img.loop = img.autoplay = img.controls = true;
+    img.setAttribute("controlsList","nodownload noremoteplayback");
+    img.disablePictureInPicture = true;
+    img.style.pointerEvents = "auto";
+    img.poster = src;
+    img.src = link.href;
+  }else img.src = src;
   dialog.oncontextmenu = event => event.preventDefault();
-  dialog.addEventListener("close", () => dialog.remove(), {once:true});
+  dialog.addEventListener("close", () => { if(video){ img.pause(); img.removeAttribute("src"); img.load(); } dialog.remove(); }, {once:true});
   dialog.addEventListener("click", event => {
     if(event.target === dialog) dialog.close();
   });
   dialog.append(close, img);
   document.body.append(dialog);
   dialog.showModal();
+  if(video) img.play().catch(()=>{});
 }
 
 async function liberarPreviaComSaldo(id, metodo){
@@ -34862,6 +34873,8 @@ async function usarSaldoNaPrevia(button, id, metodo){
 function miniaturaPedido(p, css){
   const img = '<img src="' + htmlEscape(p.imagem_url) + '" class="' + css +
     '" alt="Prévia da arte" oncontextmenu="return false" draggable="false" referrerpolicy="no-referrer" style="-webkit-touch-callout:none;user-select:none">';
+  if(p.somente_video) return '<button type="button" style="background:none;border:none;color:inherit;cursor:pointer;width:100%;padding:0" oncontextmenu="return false" onclick="abrirPreviaProtegida(this.firstElementChild.src,true)">' +
+    img + '<span style="display:block;padding:8px">▶ Assistir à prévia sem som</span></button>';
   if(p.regra_pagamento_versao !== "image_preview_v1" || !p.pagamento_pendente) return img;
   return '<button type="button" style="background:none;border:none;color:inherit;cursor:zoom-in;width:100%;padding:0" oncontextmenu="return false" onclick="abrirPreviaProtegida(this.firstElementChild.src)">' +
     img + '<span style="display:block;padding:8px">Ampliar prévia</span></button>';
@@ -34875,7 +34888,7 @@ function cardPagamentoPendente(p) {
   const resumoCupom = couponSummaryText(p);
   const exigePixAntesCriacao = pedidoExigePixAntesCriacaoUI(p);
   const previa = p.regra_pagamento_versao === "image_preview_v1";
-  const titulo = previa ? "Libere a imagem sem marca d’água" : "Pague para iniciar a criação";
+  const titulo = p.somente_video ? "Libere o vídeo com música e sem marca d’água" : previa ? "Libere a imagem sem marca d’água" : "Pague para iniciar a criação";
   const texto = exigePixAntesCriacao
     ? `Esta arte de R$${valor} só será enviada para produção depois da aprovação do PIX.`
     : `Pague R$${valor} por PIX para liberar esta arte.`;
@@ -34991,7 +35004,7 @@ async function copiarPixPedido(id) {
       mostrarCodigoPixCopiaManual(data.pix_copia_cola);
       return;
     }
-    alert("Pix copiado. Após o pagamento, a imagem será liberada automaticamente.");
+    alert("Pix copiado. Após o pagamento, sua arte será liberada automaticamente.");
     carregarHistorico();
   }catch(e){
     alert(e.message || "Erro ao copiar Pix.");
@@ -35031,7 +35044,7 @@ function abrirModalPixQr(id, data) {
     ${resumoCupom ? `<div class="couponSummary">${htmlEscape(resumoCupom)}</div>` : ``}
     <div class="pixQrTexto">
       ${src ? "Escaneie o QR Code ou copie o Pix." : "Copie o código Pix para pagar."}
-      ${chatOrder && !data.previa_imagem ? "A criação começa após a confirmação do pagamento." : "Após o pagamento, a imagem será liberada automaticamente."}
+      ${chatOrder && !data.previa_imagem ? "A criação começa após a confirmação do pagamento." : "Após o pagamento, sua arte será liberada automaticamente."}
     </div>
     <button type="button" class="menuPedidoBtn" onclick="copiarPixPedido('${id}')">
       Copiar Pix
@@ -35332,7 +35345,7 @@ function atualizarMenuPedidosTopo(pedidos){
       ${p.imagem_url ? `
         <div>
           ${miniaturaPedido(p, "menuPedidoThumb")}
-          ${mostrarPagamentoPendente ? `` : `
+          ${mostrarPagamentoPendente || p.somente_video ? `` : `
           <div class="previewAviso">
             👇 Esta é apenas a prévia da imagem abaixo.<br>
             ${criacaoEconomica
@@ -35369,14 +35382,14 @@ function atualizarMenuPedidosTopo(pedidos){
   <button class="btnCopiar" onclick="copiarDescricaoTopo('${p.id}')">📋</button>
 </div>
 
-${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">Sua entrega inclui imagem + vídeo.</div>` : ``}
+${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">${p.somente_video ? "Vídeo de 8 segundos com música · MP4" : "Sua entrega inclui imagem + vídeo."}</div>` : ``}
 ${pagamentoPendente ? `
 ` : aprovado ? `
-<button type="button" class="menuPedidoBtn" data-pedido-download data-pedido-id="${p.id}" onclick="baixarPedido('${p.id}')">🖼️ Baixar imagem</button>
+${p.somente_video ? "" : `<button type="button" class="menuPedidoBtn" data-pedido-download data-pedido-id="${p.id}" onclick="baixarPedido('${p.id}')">🖼️ Baixar imagem</button>`}
 ${videoPronto ? `<button type="button" class="menuPedidoBtn menuPedidoBtnVideo" data-pedido-video-download data-pedido-id="${p.id}" onclick="baixarVideoPedido('${p.id}')">🎬 Baixar vídeo</button>` : htmlEstadoVideoPedido(p)}
 <div class="pedidoDownloadFeedback" data-pedido-download-status data-pedido-id="${p.id}" aria-live="polite"></div>
 ` : `
-<button type="button" class="menuPedidoBtn" data-pedido-download data-pedido-id="${p.id}" onclick="aprovarPedido('${p.id}')">🖼️ Baixar imagem</button>
+${p.somente_video ? "" : `<button type="button" class="menuPedidoBtn" data-pedido-download data-pedido-id="${p.id}" onclick="aprovarPedido('${p.id}')">🖼️ Baixar imagem</button>`}
 ${videoPronto ? `<button type="button" class="menuPedidoBtn menuPedidoBtnVideo" data-pedido-video-download data-pedido-id="${p.id}" onclick="aprovarEBaixarVideoPedido('${p.id}')">🎬 Baixar vídeo</button>` : htmlEstadoVideoPedido(p)}
 <div class="pedidoDownloadFeedback" data-pedido-download-status data-pedido-id="${p.id}" aria-live="polite"></div>
 ${criacaoEconomica ? `
@@ -35503,6 +35516,7 @@ async function carregarHistorico(){
       pode_pedir_ajuste: p.pode_pedir_ajuste,
       ajuste_automatico_usado: p.ajuste_automatico_usado,
       motivo_ajuste: p.motivo_ajuste,
+      somente_video: p.somente_video,
       video_pronto: p.video_pronto,
       video_status: p.video_generation?.status || ""
     })));
@@ -35564,7 +35578,7 @@ async function carregarHistorico(){
         ${p.imagem_url ? `
           <div style="margin-top:10px;text-align:center;">
             ${miniaturaPedido(p, "previewProtegida")}
-            ${mostrarPagamentoPendente ? `` : `<div class="previewAviso">
+            ${mostrarPagamentoPendente || p.somente_video ? `` : `<div class="previewAviso">
   👇 Esta é apenas a prévia da sua arte.<br>
   ${criacaoEconomica
     ? `A Cria\u00e7\u00e3o Econ\u00f4mica n\u00e3o inclui edi\u00e7\u00e3o personalizada.`
@@ -35595,18 +35609,18 @@ ${p.status === "pronto" ? `
   <button class="btnCopiar" onclick="copiarDescricao('${p.id}')">📋</button>
 </div>
 
-${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">Sua entrega inclui imagem + vídeo.</div>` : ``}
+${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">${p.somente_video ? "Vídeo de 8 segundos com música · MP4" : "Sua entrega inclui imagem + vídeo."}</div>` : ``}
 ${pagamentoPendente ? `
 ` : aprovado ? `
-        <button data-pedido-download data-pedido-id="${p.id}" onclick="baixarPedido('${p.id}')" style="margin-top:8px;padding:8px 12px;border-radius:10px;border:none;background:#2ecc71;color:#fff;font-weight:900;cursor:pointer;width:100%;">
+        ${p.somente_video ? "" : `<button data-pedido-download data-pedido-id="${p.id}" onclick="baixarPedido('${p.id}')" style="margin-top:8px;padding:8px 12px;border-radius:10px;border:none;background:#2ecc71;color:#fff;font-weight:900;cursor:pointer;width:100%;">
           🖼️ Baixar imagem
-        </button>
+        </button>`}
         ${videoPronto ? `<button class="menuPedidoBtn menuPedidoBtnVideo" data-pedido-video-download data-pedido-id="${p.id}" onclick="baixarVideoPedido('${p.id}')">🎬 Baixar vídeo</button>` : htmlEstadoVideoPedido(p)}
         <div class="pedidoDownloadFeedback" data-pedido-download-status data-pedido-id="${p.id}" aria-live="polite"></div>
 ` : `
-        <button data-pedido-download data-pedido-id="${p.id}" onclick="aprovarPedido('${p.id}')" style="margin-top:8px;padding:8px 12px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;width:100%;">
+        ${p.somente_video ? "" : `<button data-pedido-download data-pedido-id="${p.id}" onclick="aprovarPedido('${p.id}')" style="margin-top:8px;padding:8px 12px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:900;cursor:pointer;width:100%;">
           🖼️ Baixar imagem
-        </button>
+        </button>`}
         ${videoPronto ? `<button class="menuPedidoBtn menuPedidoBtnVideo" data-pedido-video-download data-pedido-id="${p.id}" onclick="aprovarEBaixarVideoPedido('${p.id}')">🎬 Baixar vídeo</button>` : htmlEstadoVideoPedido(p)}
         <div class="pedidoDownloadFeedback" data-pedido-download-status data-pedido-id="${p.id}" aria-live="polite"></div>
 
