@@ -93,31 +93,20 @@ $('drop').ondrop = e => {
   selecionar(e.dataTransfer.files);
 };
 
-function confirmarCopia(codigo) {
-  if (!$('receipt').hidden && $('code').textContent === codigo) {
-    $('copyStatus').textContent = 'Copiado!';
-  }
-}
-
-function recibo(codigo, copia) {
+function recibo(codigo) {
   $('movie').pause();
   $('pitch').hidden = $('order').hidden = true;
   $('receipt').hidden = false;
   document.body.classList.add('finalizado');
-  $('code').textContent = codigo;
-  const texto = 'Olá! Quero a prévia do meu vídeo de Natal. Pedido ' + codigo + '.';
   if (autorizado) {
-    // O pedido já está registrado. Só o cliente pode escolher abrir e enviar a mensagem.
+    // O código acompanha a mensagem sem aparecer no recibo nem exigir cópia.
+    const texto = 'Olá! Quero a prévia do meu vídeo de Natal. Pedido ' + codigo + '.';
     $('open').href = 'https://wa.me/' + atendimento + '?text=' + encodeURIComponent(texto);
     $('open').hidden = false;
     const telefone = atendimento.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
-    $('contato').textContent = 'Envie o código para ' + telefone + '.';
+    $('contato').textContent = 'Nosso WhatsApp é ' + telefone + '.';
     $('ajuda').open = false;
     $('ajuda').hidden = false;
-    // O link leva o código mesmo com a área de transferência bloqueada.
-    $('copyStatus').textContent = 'Na mensagem';
-    copia?.then(copiado => { if (copiado) confirmarCopia(codigo); });
-    $('copy').textContent = 'Copiar código';
   } else {
     $('done').textContent = 'Simulação concluída.';
     $('notice').hidden = false;
@@ -126,21 +115,6 @@ function recibo(codigo, copia) {
   window.scrollTo(0,0);
 }
 
-$('copy').onclick = async () => {
-  const codigo = $('code').textContent;
-  try {
-    await navigator.clipboard.writeText(codigo);
-    confirmarCopia(codigo);
-  } catch {
-    if ($('receipt').hidden || $('code').textContent !== codigo) return;
-    const range = document.createRange();
-    range.selectNodeContents($('code'));
-    const selecao = window.getSelection();
-    selecao.removeAllRanges();
-    selecao.addRange(range);
-    $('copy').textContent = 'Copie o código selecionado';
-  }
-};
 $('reset').onclick = () => {
   salvar(null);
   form.reset();
@@ -205,34 +179,6 @@ async function registrarLogo(arquivo) {
   return result.codigo;
 }
 
-async function copiarAoEnviar(pedido) {
-  try {
-    if (!autorizado || !navigator.clipboard) return false;
-    // No Safari a escrita precisa começar no toque, antes de aguardar o upload.
-    // Uma resposta sem código rejeita o conteúdo e preserva a cópia anterior.
-    if (navigator.clipboard.write && window.ClipboardItem) {
-      const texto = pedido.then(codigo => {
-        if (!codigo) throw new Error('Pedido sem código');
-        return new Blob([codigo], {type:'text/plain'});
-      });
-      texto.catch(() => {}); // O navegador pode recusar a escrita antes da resposta.
-      try {
-        await navigator.clipboard.write([new ClipboardItem({'text/plain': texto})]);
-        return true;
-      } catch (erro) {
-        if (erro.name === 'NotAllowedError') return false;
-        // Algumas versões só aceitam texto já disponível.
-      }
-    }
-    const codigo = await pedido;
-    if (!codigo || !navigator.clipboard.writeText || ler()?.codigo !== codigo) return false;
-    await navigator.clipboard.writeText(codigo);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 form.onsubmit = async e => {
   e.preventDefault();
   if (enviando || enviar.disabled || $('order').hidden) return;
@@ -242,15 +188,12 @@ form.onsubmit = async e => {
     $('file').focus();
     return;
   }
-  if (local) { recibo('NT-DEMONSTRAÇÃO'); return; }
+  if (local) { recibo(); return; }
   enviando = true;
   situacao();
   try {
-    const pedido = registrarLogo(logo);
-    const copia = copiarAoEnviar(pedido);
-    const codigo = await pedido;
-    if (!codigo) return;
-    recibo(codigo, copia);
+    const codigo = await registrarLogo(logo);
+    if (codigo) recibo(codigo);
   } catch {
     aviso('Não conseguimos confirmar o envio. Confira a conexão e tente de novo com a mesma logo.');
   } finally {

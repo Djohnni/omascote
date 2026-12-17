@@ -12,8 +12,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: blob:; media-src 'self' file:; connect-src 'self' https://api.omascote.com.br; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Vídeo de Natal para empresas | O Mascote</title>
   <link rel="canonical" href="https://omascote.com.br/natal/">
-  <link rel="stylesheet" href="natal.css?v=6">
-  <script src="natal.js?v=5" defer></script>
+  <link rel="stylesheet" href="natal.css?v=7">
+  <script src="natal.js?v=6" defer></script>
 </head>
 <body>
   <div id="test" hidden>Simulação local · nenhum pedido será enviado</div>
@@ -56,10 +56,6 @@
       </svg>
       <h2 id="done" tabindex="-1">Logo <em>recebida!</em></h2>
       <p class="intro" id="notice" hidden>Teste local. WhatsApp desativado.</p>
-      <div class="note code-row">
-        <strong id="code"></strong>
-        <span id="copyStatus" role="status"></span>
-      </div>
       <a class="primary" id="open" rel="noreferrer noopener" hidden>
         <span>Para receber sua arte, é só clicar em</span>
         <strong>
@@ -74,7 +70,6 @@
         <details id="ajuda" hidden>
           <summary class="link">Não abriu?</summary>
           <p id="contato"></p>
-          <button id="copy" type="button" class="link">Copiar código</button>
         </details>
         <button type="button" class="link" id="reset">Novo pedido</button>
       </div>
