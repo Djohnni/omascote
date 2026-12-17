@@ -99,21 +99,20 @@ function recibo(codigo) {
   $('receipt').hidden = false;
   document.body.classList.add('finalizado');
   $('code').textContent = codigo;
-  const texto = 'Olá! Fiz o pedido de Natal ' + codigo + '. Quero receber a prévia do meu vídeo e combinar o valor.';
-  $('message').textContent = texto;
+  const texto = 'Olá! Quero a prévia do meu vídeo de Natal. Pedido ' + codigo + '.';
   if (autorizado) {
     // O pedido já está registrado. Só o cliente pode escolher abrir e enviar a mensagem.
     $('open').href = 'https://wa.me/' + atendimento + '?text=' + encodeURIComponent(texto);
     $('open').hidden = false;
     const telefone = atendimento.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
-    $('contato').textContent = 'Se o WhatsApp não abrir, envie o código para ' + telefone + '.';
-    $('contato').hidden = false;
+    $('contato').textContent = 'Envie o código para ' + telefone + '.';
+    $('ajuda').open = false;
+    $('ajuda').hidden = false;
     $('copy').hidden = !navigator.clipboard?.writeText;
     $('copy').textContent = 'Copiar código';
   } else {
-    $('receiptTitle').textContent = 'Teste local';
     $('done').textContent = 'Simulação concluída.';
-    $('notice').textContent = 'Em produção, aqui aparece a opção de abrir o WhatsApp com a mensagem abaixo. Este teste fica neste PC.';
+    $('notice').textContent = 'Teste local. WhatsApp desativado.';
   }
   $('done').focus({preventScroll:true});
   window.scrollTo(0,0);
