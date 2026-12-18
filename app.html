@@ -18140,6 +18140,7 @@ async function omascoteChatSubmitPreparedOrders(prepared, authContext){
     if (chatCheckout && !duelo) {
       fd.set("art_credit_checkout", "1");
       const kind = modoProgressoPedido(item.order?.fields || item.values) === "image_video" ? "video" : "image";
+      if (kind === "image" && ["escudo3d","mascote_uniforme","proximo_jogo"].includes(item.productKey)) fd.set("arena_clip","10");
       if (kind === "video" && omascoteSaldoPagoArtes()[kind] > 0) fd.set("art_credit_required", "1");
     }
     appendOrderClientRequest(fd, requestId);
@@ -35382,7 +35383,7 @@ function atualizarMenuPedidosTopo(pedidos){
   <button class="btnCopiar" onclick="copiarDescricaoTopo('${p.id}')">📋</button>
 </div>
 
-${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">${p.somente_video ? "Vídeo de 8 segundos com música · MP4" : "Sua entrega inclui imagem + vídeo."}</div>` : ``}
+${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">${p.somente_video ? "Vídeo de " + (p.video_duration_seconds === 10 ? 10 : 8) + " segundos com música · MP4" : "Sua entrega inclui imagem + vídeo."}</div>` : ``}
 ${pagamentoPendente ? `
 ` : aprovado ? `
 ${p.somente_video ? "" : `<button type="button" class="menuPedidoBtn" data-pedido-download data-pedido-id="${p.id}" onclick="baixarPedido('${p.id}')">🖼️ Baixar imagem</button>`}
@@ -35517,6 +35518,7 @@ async function carregarHistorico(){
       ajuste_automatico_usado: p.ajuste_automatico_usado,
       motivo_ajuste: p.motivo_ajuste,
       somente_video: p.somente_video,
+      video_duration_seconds: p.video_duration_seconds,
       video_pronto: p.video_pronto,
       video_status: p.video_generation?.status || ""
     })));
@@ -35609,7 +35611,7 @@ ${p.status === "pronto" ? `
   <button class="btnCopiar" onclick="copiarDescricao('${p.id}')">📋</button>
 </div>
 
-${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">${p.somente_video ? "Vídeo de 8 segundos com música · MP4" : "Sua entrega inclui imagem + vídeo."}</div>` : ``}
+${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">${p.somente_video ? "Vídeo de " + (p.video_duration_seconds === 10 ? 10 : 8) + " segundos com música · MP4" : "Sua entrega inclui imagem + vídeo."}</div>` : ``}
 ${pagamentoPendente ? `
 ` : aprovado ? `
         ${p.somente_video ? "" : `<button data-pedido-download data-pedido-id="${p.id}" onclick="baixarPedido('${p.id}')" style="margin-top:8px;padding:8px 12px;border-radius:10px;border:none;background:#2ecc71;color:#fff;font-weight:900;cursor:pointer;width:100%;">

@@ -139,8 +139,8 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=clipe-jogador-1712');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=escudo-fundo-1712');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=arena10-1812');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=arena10-1812');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
@@ -425,7 +425,7 @@
       measure('ajuda', {}, {once:'chat_ajuda'});
       openChat();
       if (!hasAccountSession() || visitorHasAccess()) {
-        showNotice('Escolha uma imagem e envie os dados. Você vê a prévia antes de pagar pelo original.');
+        showNotice('Escolha uma arte e envie os dados. Você vê a prévia antes de pagar pelo original.');
       } else nativeApp.document.getElementById('firstArtStart')?.click();
     }
   }
@@ -474,7 +474,7 @@
     chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=clipe-jogador-1712');
+    install(doc, 'theme', '/app-teste/engine.css?v=arena10-1812');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);
@@ -504,7 +504,7 @@
       if (event.data?.type === 'omascote-chat:create-order' || event.data?.type === 'omascote-chat:create-order-batch') {
         const draft = event.data.draft || event.data.items?.[0]?.draft;
         orders.set(event.data.requestId, {
-          product:draft?.flow,
+          product:draft?.flow, variant:draft?.values?.photo_mode || 'Sem foto',
           mode:draft?.values?.delivery_mode === 'image_video' ? 'image_video' : 'image'
         });
       }
@@ -548,7 +548,7 @@
         const order = orders.get(event.data.requestId);
         orders.delete(event.data.requestId);
         if (!order) return;
-        if (event.data.result?.ok) deliveries.track(event.data.result.orders || [], order.mode, order.product);
+        if (event.data.result?.ok) deliveries.track(event.data.result.orders || [], order.mode, order.product, order.variant);
         else if (!event.data.result?.loginInterrompido) measure('pedido_erro', { produto:order.product, formato:order.mode });
       });
     };

@@ -40,6 +40,14 @@
     ['escalacao', galleryExample('Escalação', 'E1')],
     ['patrocinador', galleryExample('Patrocinadores', 'S1')]
   ]);
+  const arenaModes = { Mascote:'P1', Jogador:'P2', Time:'P3', 'Sem foto':'P4' };
+  function arenaSample(product, mode = 'Mascote') {
+    const code = product === 'mascote_uniforme' ? 'M' : product === 'escudo3d' ? 'E' :
+      product === 'proximo_jogo' ? (arenaModes[matchPhotoAliases[mode] || mode] || 'P4') : '';
+    if (!code) return null;
+    const path = '/media/arena-10s/' + code;
+    return {video:path + '.mp4', poster:path + '.jpg', code};
+  }
   function videoExample(product) {
     if (product === 'mascote_uniforme') {
       const option = window.parent.OmascoteMascotExamples?.options[0];
@@ -53,7 +61,7 @@
     return products.get(product);
   }
   const productOrder = [...products.keys()];
-  const catalogQuestion = 'Qual destas imagens você quer criar?';
+  const catalogQuestion = 'Qual destas artes você quer criar?';
   const catalogRange = `Escolha uma opção de 1 a ${productOrder.length}.`;
   const catalogButtons = productOrder.map((id, index) => `${index + 1}. ${products.get(id).name}`);
   const normalizedCatalogButtons = catalogButtons.map(normalizeMessage);
@@ -98,7 +106,7 @@
   const imageMode = () => document.body.dataset.testeFormat !== 'image_video';
   window.OmascoteTestCatalog = {
     supports: product => products.has(product),
-    videoExample,
+    videoExample, arenaSample,
     draftTitle(draft) {
       const name = products.get(draft.flow)?.name;
       if (draft.flow !== 'proximo_jogo') return name;
@@ -191,8 +199,9 @@
           expand(false);
         };
         let media;
-        if (!imageMode()) {
-          const { video:source, poster } = videoExample(product) || {};
+        const clip = imageMode() && arenaSample(product);
+        if (!imageMode() || clip) {
+          const { video:source, poster } = clip || videoExample(product) || {};
           if (!source) {
             panel.textContent = 'Exemplo em vídeo indisponível.';
             return;
@@ -227,6 +236,28 @@
           openProduct.addEventListener('click', () => openListProduct(product));
           openProduct.append(media);
           panel.replaceChildren(openProduct);
+        } else if (clip && product === 'proximo_jogo') {
+          const modes = document.createElement('div');
+          modes.className = 'teste-photo-options';
+          modes.setAttribute('role','group');
+          modes.setAttribute('aria-label','Amostras de Próximo Jogo');
+          for (const [mode,label] of matchPhotoChoices) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = label;
+            button.setAttribute('aria-pressed',String(mode === 'Mascote'));
+            button.addEventListener('click', () => {
+              const next = arenaSample(product,mode);
+              for (const option of modes.children) option.setAttribute('aria-pressed',String(option === button));
+              media.pause();
+              media.poster = next.poster;
+              media.src = next.video;
+              media.setAttribute('aria-label','Próximo Jogo · ' + label);
+              media.play().catch(()=>{});
+            });
+            modes.append(button);
+          }
+          panel.replaceChildren(modes, media);
         } else panel.replaceChildren(media);
         revealInConversation(panel);
       });
@@ -502,6 +533,7 @@
       isCrest || isMascot ? values.delivery_mode : '';
     const [format, setFormat] = React.useState(() => document.body.dataset.testeFormat || 'image');
     const delivery = fixedFormat || format;
+    const clip = delivery === 'image' && arenaSample(flow,activePhotoChoice);
     const incompatibleFormat = fixedFormat && fixedFormat !== format;
     const unavailable = delivery === 'image_video' && !props.canVideo && !selectedVideo;
     const [error, setError] = React.useState(null);
@@ -895,6 +927,12 @@
           offersMatchPhoto ? h('div', { className: 'teste-photo-options', role: 'group', 'aria-label': 'Foto da arte' },
             matchPhotoChoices.map(([mode, label]) => h('button', { type: 'button', key: mode,
               'aria-pressed': activePhotoChoice === mode, onClick: () => chooseMatchPhoto(mode) }, label))) : null,
+          clip ? h('details', { className:'arena-sample', key:clip.code, onToggle:e=>{
+            if(!e.currentTarget.open) e.currentTarget.querySelector('video')?.pause();
+          } },
+            h('summary',null,'Assistir à amostra · 10 s' + (isMatch ? ' · ' + selectedMatch.name : '')),
+            h('video',{ controls:true,playsInline:true,preload:'none',src:clip.video,poster:clip.poster,
+              'aria-label':'Amostra de ' + products.get(flow).name + ' com música' })) : null,
           uploadItems.length ? h('div', { className: 'teste-attachments' },
             error?.attachment ? validationNotice() : null, uploadItems.map(field => attachment(field))) : null,
           offersMascotInput ? h('div', null,
@@ -918,9 +956,9 @@
           isDuelo ? h('p', { className: 'teste-heading' },
             'Imagem e vídeo vertical com trilha e narração. Compra avulsa, sem usar créditos de vídeo.') : null,
           delivery === 'image' && !isDuelo ? h('p', { className: 'teste-heading' },
-            (playerClip ? 'Vídeo de 8 s com música e o escudo em movimento atrás do jogador. Veja a prévia antes de pagar. Somente MP4 · ' : 'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ') + window.parent.omascotePrecoArteChat('image')) : null,
+            (clip ? 'Vídeo vertical de 10 s com música. Veja a prévia sem som e com marca d’água antes de pagar. Entrega em MP4 · ' : playerClip ? 'Vídeo de 8 s com música e o escudo em movimento atrás do jogador. Veja a prévia antes de pagar. Somente MP4 · ' : 'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ') + window.parent.omascotePrecoArteChat('image')) : null,
           h('button', { className: 'teste-send', type: 'button', disabled: !!unavailableMessage || multiplePlayers || keepFirst, onClick: send },
-            isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : playerClip && delivery === 'image' ? 'Criar prévia do vídeo' : delivery === 'image' && !isDuelo ? 'Criar minha prévia' : 'Enviar pedido')));
+            isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : (clip || playerClip) && delivery === 'image' ? 'Criar prévia do vídeo' : delivery === 'image' && !isDuelo ? 'Criar minha prévia' : 'Enviar pedido')));
   }
 
   mascot.Form = props => props.integrated && products.has(props.draft.flow)

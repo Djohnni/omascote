@@ -107,7 +107,7 @@
       const win = doc.defaultView;
       const autoPlay = !win.matchMedia('(prefers-reduced-motion: reduce)').matches && !win.navigator.connection?.saveData;
       panel.append(presentation);
-      const example = win.OmascoteTestCatalog?.videoExample(order.product) ||
+      const example = win.OmascoteTestCatalog?.arenaSample?.(order.product,order.variant) || win.OmascoteTestCatalog?.videoExample(order.product) ||
         win.OmascoteTestCatalog?.videoExample('escudo3d');
       const dialog = doc.createElement('dialog');
       dialog.className = 'teste-first-image-example';
@@ -246,7 +246,7 @@
       const item = doc.createElement('article');
       item.className = 'teste-delivery teste-payment';
       const text = doc.createElement('p');
-      text.textContent = order.clip ? 'Prévia sem som. Libere o vídeo de 8 segundos com música e sem marca d’água.' : protectedArt ? 'Sua prévia está pronta. Libere a imagem sem marca.' : 'Pague com Pix para iniciar a criação.';
+      text.textContent = order.clip ? `Prévia sem som. Libere o vídeo de ${order.seconds === 10 ? 10 : 8} segundos com música e sem marca d’água.` : protectedArt ? 'Sua prévia está pronta. Libere a imagem sem marca.' : 'Pague com Pix para iniciar a criação.';
       const pay = doc.createElement('button');
       pay.type = 'button';
       pay.className = 'teste-pay';
@@ -463,6 +463,7 @@
       order.paymentCredential = token;
       order.paymentAmount = Number(current.valor_pendente) || 0;
       order.clip = current.somente_video === true;
+      order.seconds = Number(current.video_duration_seconds);
       order.previewFirst = current.regra_pagamento_versao === 'image_preview_v1';
       order.methods = {credito:current.pode_usar_credito, plano:current.pode_usar_plano, saldo:current.pode_usar_saldo};
       order.imageReady = !order.paymentPending && (current.imagem_pronta === true || status === 'pronto');
@@ -536,13 +537,13 @@
     }
 
     function remember() {
-      const saved = [...orders.values()].slice(-20).map(({ id, mode, product, createdAt, startedAt, requiresAccount }) =>
-        ({ id, mode, product, createdAt, startedAt, requiresAccount }));
+      const saved = [...orders.values()].slice(-20).map(({ id, mode, product, variant, createdAt, startedAt, requiresAccount }) =>
+        ({ id, mode, product, variant, createdAt, startedAt, requiresAccount }));
       try { sessionStorage.setItem(storageKey, JSON.stringify(saved)); }
       catch { /* Delivery still works when storage is unavailable. */ }
     }
 
-    function track(resultOrders, mode, product) {
+    function track(resultOrders, mode, product, variant) {
       const credential = auth();
       for (const order of resultOrders.filter(order => validId.test(order?.id || ''))) {
         const id = String(order.id);
@@ -550,6 +551,7 @@
         const record = existing || { id, mode, createdAt: Date.now() };
         record.mode ??= mode;
         record.product ??= product;
+        record.variant ??= variant;
         if (order.requiresAccount === true) record.requiresAccount = true;
         if (!record.paymentCredential) Object.assign(record, {
           paymentPending: order.paymentPending === true,
