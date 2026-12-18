@@ -145,6 +145,16 @@ body.teste-chat .lab-welcome:has(> .teste-welcome) > :not(.teste-welcome) {
 }
 body.teste-chat .teste-welcome p { margin: 0; min-height: 1.5em; }
 body.teste-chat .teste-welcome ol { margin: 6px 0 0; padding-inline-start: 24px; list-style: decimal; }
+body.teste-chat .teste-outros { margin: 4px 0 0; }
+body.teste-chat .teste-outros summary {
+  display:flex; align-items:center; width:fit-content; min-height:38px;
+  list-style:none; cursor:pointer; color:var(--teste-green); font-size:14px; font-weight:600;
+}
+body.teste-chat .teste-outros summary::-webkit-details-marker { display:none; }
+body.teste-chat .teste-outros summary:hover,
+body.teste-chat .teste-outros summary:focus-visible,
+body.teste-chat .teste-outros[open] summary { text-decoration:underline; text-underline-offset:3px; }
+body.teste-chat .teste-outros ol { margin-top:0; }
 body.teste-chat .teste-welcome li::marker { color: var(--teste-green); }
 body.teste-chat .teste-welcome-row { display: flex; align-items: center; gap: 6px; }
 body.teste-chat .teste-welcome button {

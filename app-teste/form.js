@@ -34,15 +34,15 @@
     ['mascote_uniforme', { name: 'Mascote do Time', example: '/media/vitrine/mascote-lobos-da-serra.webp' }],
     ['jogador_escudo', galleryExample('Jogador + Escudo', 'J1')],
     ['proximo_jogo', galleryExample('Próximo Jogo', 'P1')],
-    ['resultado', galleryExample('Resultado do Jogo', 'R1')],
     ['escudo3d', { name: 'Escudo 3D', example: '/media/escudo3d/capa-10s-20261001.webp' }],
+    ['resultado', galleryExample('Resultado do Jogo', 'R1')],
     ['contratacao', galleryExample('Contratação ou Renovação', 'C1')],
     ['escalacao', galleryExample('Escalação', 'E1')],
     ['patrocinador', galleryExample('Patrocinadores', 'S1')]
   ]);
   const arenaModes = { Mascote:'P1', Jogador:'P2', Time:'P3', 'Sem foto':'P4' };
   function arenaSample(product, mode = 'Mascote') {
-    const code = product === 'mascote_uniforme' ? 'M' : product === 'escudo3d' ? 'E' :
+    const code = product === 'jogador_escudo' ? 'J' : product === 'mascote_uniforme' ? 'M' : product === 'escudo3d' ? 'E' :
       product === 'proximo_jogo' ? (arenaModes[matchPhotoAliases[mode] || mode] || 'P4') : '';
     if (!code) return null;
     const path = '/media/arena-10s/' + code;
@@ -61,6 +61,8 @@
     return products.get(product);
   }
   const productOrder = [...products.keys()];
+  const featuredCount = 4;
+  const moreProducts = 'Outros produtos';
   const catalogQuestion = 'Qual destas artes você quer criar?';
   const catalogRange = `Escolha uma opção de 1 a ${productOrder.length}.`;
   const catalogButtons = productOrder.map((id, index) => `${index + 1}. ${products.get(id).name}`);
@@ -82,11 +84,11 @@
     const match = numberedChoice.exec(message);
     if (!match) return null;
     const lastReply = history.filter(entry => entry?.role === 'assistant').pop();
-    const catalogInChat = [catalogQuestion, catalogRange].includes(lastReply?.text);
+    const catalogInChat = [catalogQuestion, catalogRange, moreProducts].includes(lastReply?.text);
     const explicitChoice = match[2] || /\bopcao\b/.test(message);
     if (draft && !explicitChoice) return null;
     const welcomeIsActive = !lastReply?.flow && !lastReply?.buttons?.length &&
-      document.querySelector('.teste-welcome ol:not([hidden])');
+      document.querySelector('.teste-welcome > div:not([hidden]) > ol');
     if (!catalogInChat && !welcomeIsActive) return null;
     return match[1] ? Number(match[1]) : ordinals.indexOf(match[2]) + 1;
   }
@@ -157,10 +159,24 @@
   }
 
   function welcomeOptions() {
-    const choices = document.createElement('ol');
-    choices.setAttribute('aria-label', 'Artes disponíveis');
+    const choices = document.createElement('div');
     choices.hidden = true;
+    const main = document.createElement('ol');
+    main.setAttribute('aria-label','Artes disponíveis');
+    const more = document.createElement('details');
+    more.className = 'teste-outros';
+    const label = document.createElement('summary');
+    label.textContent = moreProducts;
+    const extras = document.createElement('ol');
+    extras.start = featuredCount + 1;
+    extras.setAttribute('aria-label',moreProducts);
+    more.append(label,extras);
+    choices.append(main,more);
     let closeExample;
+    more.addEventListener('toggle', () => {
+      if (!more.open) extras.querySelector('.teste-welcome-toggle[aria-expanded="true"]')?.click();
+      else revealInConversation(more);
+    });
 
     for (const [product, { name, example }] of products) {
       const item = document.createElement('li');
@@ -263,7 +279,7 @@
       });
       row.append(select, toggle);
       item.append(row, panel);
-      choices.append(item);
+      (main.children.length < featuredCount ? main : extras).append(item);
     }
     return choices;
   }
@@ -355,7 +371,10 @@
     const imageMessage = catalogMessage(message);
     if (!request.files?.length && (imageRequest.test(imageMessage) || imageOptions.test(imageMessage))) {
       if (format === 'image_video') window.dispatchEvent(new Event('omascote:teste-select-image'));
-      return chatReply(catalogQuestion, catalogButtons);
+      return chatReply(catalogQuestion, [...catalogButtons.slice(0,featuredCount),moreProducts]);
+    }
+    if (!request.files?.length && imageMessage === normalizeMessage(moreProducts)) {
+      return chatReply(moreProducts, catalogButtons.slice(featuredCount));
     }
     if (!request.files?.length && greetings.test(message)) {
       return chatReply(request.draft
@@ -956,9 +975,9 @@
           isDuelo ? h('p', { className: 'teste-heading' },
             'Imagem e vídeo vertical com trilha e narração. Compra avulsa, sem usar créditos de vídeo.') : null,
           delivery === 'image' && !isDuelo ? h('p', { className: 'teste-heading' },
-            (clip ? 'Vídeo vertical de 10 s com música. Veja a prévia sem som e com marca d’água antes de pagar. Entrega em MP4 · ' : playerClip ? 'Vídeo de 8 s com música e o escudo em movimento atrás do jogador. Veja a prévia antes de pagar. Somente MP4 · ' : 'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ') + window.parent.omascotePrecoArteChat('image')) : null,
+            (clip && playerClip ? 'Vídeo de 10 s com música e o escudo girando atrás do jogador. Veja a prévia sem som e com marca d’água antes de pagar. Entrega em MP4 · ' : clip ? 'Vídeo vertical de 10 s com música. Veja a prévia sem som e com marca d’água antes de pagar. Entrega em MP4 · ' : 'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ') + window.parent.omascotePrecoArteChat('image')) : null,
           h('button', { className: 'teste-send', type: 'button', disabled: !!unavailableMessage || multiplePlayers || keepFirst, onClick: send },
-            isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : (clip || playerClip) && delivery === 'image' ? 'Criar prévia do vídeo' : delivery === 'image' && !isDuelo ? 'Criar minha prévia' : 'Enviar pedido')));
+            isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : clip ? 'Criar prévia do vídeo' : delivery === 'image' && !isDuelo ? 'Criar minha prévia' : 'Enviar pedido')));
   }
 
   mascot.Form = props => props.integrated && products.has(props.draft.flow)

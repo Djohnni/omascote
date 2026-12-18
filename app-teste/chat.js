@@ -139,8 +139,8 @@
     doc.body.dataset.testeFormat = format;
     doc.body.dataset.testePhotoMode = requestedPhotoMode;
     doc.body.dataset.testeAnnouncement = requestedAnnouncement;
-    const theme = install(doc, 'theme', '/app-teste/engine.css?v=arena10-1812');
-    const skin = install(doc, 'skin', '/app-teste/form.js?v=arena10-1812');
+    const theme = install(doc, 'theme', '/app-teste/engine.css?v=quatro10-1812');
+    const skin = install(doc, 'skin', '/app-teste/form.js?v=quatro10-1812');
     if (boundChatDocument !== doc) {
       boundChatDocument = doc;
       if (engine.getAttribute('aria-busy') !== 'true') startStartupChecks();
@@ -474,7 +474,7 @@
     chatFrame = frame;
     trackComposerDialogs(doc);
     doc.body.classList.add('teste-engine');
-    install(doc, 'theme', '/app-teste/engine.css?v=arena10-1812');
+    install(doc, 'theme', '/app-teste/engine.css?v=quatro10-1812');
     install(doc, 'order-guard', '/app-teste/order-guard.js?v=7');
     deliveries.connect(app);
     installModelChoices(app);

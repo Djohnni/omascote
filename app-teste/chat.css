@@ -216,7 +216,7 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .footer .composer .chat-whatsapp { color: #72e0a3; }
 .footer .composer .chat-whatsapp:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .footer .composer svg { width: 20px; height: 20px; }
-.products { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+.products { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
 .products button { display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: #c9d8ce; }
 .products button[aria-pressed="true"] { color: var(--green); }
 .products svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
