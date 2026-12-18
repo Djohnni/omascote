@@ -918,7 +918,7 @@
           isDuelo ? h('p', { className: 'teste-heading' },
             'Imagem e vídeo vertical com trilha e narração. Compra avulsa, sem usar créditos de vídeo.') : null,
           delivery === 'image' && !isDuelo ? h('p', { className: 'teste-heading' },
-            (playerClip ? 'Vídeo de 8 s com música. Veja a prévia antes de pagar. Somente MP4 · ' : 'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ') + window.parent.omascotePrecoArteChat('image')) : null,
+            (playerClip ? 'Vídeo de 8 s com música e o escudo em movimento atrás do jogador. Veja a prévia antes de pagar. Somente MP4 · ' : 'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ') + window.parent.omascotePrecoArteChat('image')) : null,
           h('button', { className: 'teste-send', type: 'button', disabled: !!unavailableMessage || multiplePlayers || keepFirst, onClick: send },
             isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : playerClip && delivery === 'image' ? 'Criar prévia do vídeo' : delivery === 'image' && !isDuelo ? 'Criar minha prévia' : 'Enviar pedido')));
   }
