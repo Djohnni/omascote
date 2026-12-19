@@ -82,10 +82,13 @@
   <script defer src="/mascot-video-examples.js?v=20261130-campanha-1"></script>
   <link rel="stylesheet" href="/tester-image-bonus.css?v=20261130-vitrine-mobile-1">
   <script defer src="/tester-image-bonus.js?v=20261205-visitante-1"></script>
-  <link rel="stylesheet" href="/admin-orders.css?v=20261218-video-1">
-  <script defer src="/admin-orders.js?v=20261218-video-1"></script>
+  <link rel="stylesheet" href="/admin-orders.css?v=conversao-1912">
+  <script defer src="/admin-conversion.js?v=conversao-1912"></script>
+  <script defer src="/admin-orders.js?v=conversao-1912"></script>
   <link rel="stylesheet" href="/social-browser-help.css?v=20261205-cadastro49">
-  <script defer src="/campaign-analytics.js?v=20261205-chat"></script>
+  <script defer src="/campaign-analytics.js?v=conversao-1912"></script>
+  <link rel="stylesheet" href="/video-preview.css?v=conversao-1912">
+  <script defer src="/video-preview.js?v=conversao-1912"></script>
   <script defer src="/social-browser-help.js?v=20261205-cadastro48"></script>
   <link rel="stylesheet" href="/vitrine-chat.css?v=20261204-formulario">
   <link rel="stylesheet" href="/product-gallery.css?v=20261130-galerias-1">
@@ -34817,7 +34820,7 @@ function htmlEstadoVideoPedido(p){
   return "";
 }
 
-function abrirPreviaProtegida(src, video = false){
+function abrirPreviaProtegida(src, video = false, offer = null){
   if(!src) return;
   const dialog = document.createElement("dialog");
   dialog.setAttribute("aria-label", video ? "Prévia do vídeo" : "Prévia da imagem");
@@ -34837,7 +34840,8 @@ function abrirPreviaProtegida(src, video = false){
     link.searchParams.set("clipe","1");
     img.playsInline = true;
     img.muted = false;
-    img.loop = img.controls = true;
+    img.controls = true;
+    img.loop = !offer;
     img.setAttribute("controlsList","nodownload noremoteplayback");
     img.disablePictureInPicture = true;
     img.style.pointerEvents = "auto";
@@ -34850,6 +34854,7 @@ function abrirPreviaProtegida(src, video = false){
     if(event.target === dialog) dialog.close();
   });
   dialog.append(close, img);
+  if(video && offer) window.OmascoteVideoPreview.attach(dialog, img, offer);
   document.body.append(dialog);
   dialog.showModal();
   if(video) img.play().catch(()=>{});
@@ -34875,7 +34880,11 @@ async function usarSaldoNaPrevia(button, id, metodo){
 function miniaturaPedido(p, css){
   const img = '<img src="' + htmlEscape(p.imagem_url) + '" class="' + css +
     '" alt="Prévia da arte" oncontextmenu="return false" draggable="false" referrerpolicy="no-referrer" style="-webkit-touch-callout:none;user-select:none">';
-  if(p.somente_video) return '<button type="button" style="background:none;border:none;color:inherit;cursor:pointer;width:100%;padding:0" oncontextmenu="return false" onclick="abrirPreviaProtegida(this.firstElementChild.src,true)">' +
+  const unpaidClip = p.somente_video && p.pagamento_pendente && Number(p.valor_pendente) > 0 && /^[a-zA-Z0-9_-]{1,120}$/.test(p.id);
+  const clipAction = unpaidClip && window.OmascoteVideoPreview ?
+    'data-clip-id="' + p.id + '" data-amount="' + Number(p.valor_pendente) + '" onclick="OmascoteVideoPreview.historyClip(this)"' :
+    'onclick="abrirPreviaProtegida(this.firstElementChild.src,true)"';
+  if(p.somente_video) return '<button type="button" style="background:none;border:none;color:inherit;cursor:pointer;width:100%;padding:0" oncontextmenu="return false" ' + clipAction + '>' +
     img + '<span style="display:block;padding:8px">▶ Assistir à prévia' + (p.narracao_ia ? ' com som' : '') + '</span></button>';
   if(p.regra_pagamento_versao !== "image_preview_v1" || !p.pagamento_pendente) return img;
   return '<button type="button" style="background:none;border:none;color:inherit;cursor:zoom-in;width:100%;padding:0" oncontextmenu="return false" onclick="abrirPreviaProtegida(this.firstElementChild.src)">' +
@@ -34991,33 +35000,39 @@ function mostrarCodigoPixCopiaManual(texto){
   modal.setAttribute("aria-hidden", "false");
 }
 
-async function copiarPixPedido(id) {
+async function copiarPixPedido(id, currentCode) {
+  if(!currentCode) window.OmascoteVideoPreview?.record(id,'pix_historico');
   try{
-    const data = await gerarPixPedido(id);
+    const data = currentCode ? {pix_copia_cola:currentCode} : await gerarPixPedido(id);
     if(!data?.pix_copia_cola){
+      window.OmascoteVideoPreview?.record(id,'pix_erro');
       alert("Pix ainda não disponível para este pedido.");
       return;
     }
 
     const copiado = await copiarTextoPix(data.pix_copia_cola);
-    if(copiado) window.OmascoteCampaign?.track("pix_copiado", {}, {once:"pix_copiado:" + id});
+    if(copiado) window.OmascoteCampaign?.track("pix_copiado", {}, {once:"pix_copiado:" + id,orderRef:id});
     if(!copiado){
-      abrirModalPixQr(id, data);
+      window.OmascoteVideoPreview?.record(id,'copia_manual');
+      if(!currentCode) abrirModalPixQr(id, data);
       mostrarCodigoPixCopiaManual(data.pix_copia_cola);
       return;
     }
     alert("Pix copiado. Após o pagamento, sua arte será liberada automaticamente.");
     carregarHistorico();
   }catch(e){
+    window.OmascoteVideoPreview?.record(id,'pix_erro');
     alert(e.message || "Erro ao copiar Pix.");
   }
 }
 
 async function verQrCodePedido(id) {
+  window.OmascoteVideoPreview?.record(id,'pix_historico');
   try{
     const data = await gerarPixPedido(id);
 
     if(!data?.qr_code_base64){
+      window.OmascoteVideoPreview?.record(id,'pix_erro');
       alert("QR Code ainda não disponível. Use Copiar Pix.");
       return;
     }
@@ -35025,6 +35040,7 @@ async function verQrCodePedido(id) {
     abrirModalPixQr(id, data);
     carregarHistorico();
   }catch(e){
+    window.OmascoteVideoPreview?.record(id,'pix_erro');
     alert(e.message || "Erro ao abrir QR Code.");
   }
 }
@@ -35048,7 +35064,7 @@ function abrirModalPixQr(id, data) {
       ${src ? "Escaneie o QR Code ou copie o Pix." : "Copie o código Pix para pagar."}
       ${chatOrder && !data.previa_imagem ? "A criação começa após a confirmação do pagamento." : "Após o pagamento, sua arte será liberada automaticamente."}
     </div>
-    <button type="button" class="menuPedidoBtn" onclick="copiarPixPedido('${id}')">
+    <button type="button" class="menuPedidoBtn" data-copy-order-pix>
       Copiar Pix
     </button>
   `;
@@ -35056,8 +35072,10 @@ function abrirModalPixQr(id, data) {
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
   modal.dataset.pixOrderId = id;
+  const copyButton = body.querySelector("[data-copy-order-pix]");
+  if(copyButton) copyButton.onclick = () => copiarPixPedido(id, data.pix_copia_cola);
   if(chatOrder) document.getElementById("pixQrCloseBtn")?.focus({ preventScroll:true });
-  window.OmascoteCampaign?.track("pix_aberto", {}, {once:"pix_aberto:" + id});
+  window.OmascoteCampaign?.track("pix_aberto", {}, {once:"pix_aberto:" + id,orderRef:id});
 }
 
 function saldoPixModalAberto(){
@@ -35192,14 +35210,16 @@ async function copiarPixSaldoAtual() {
   }
 }
 
-function fecharModalPixQr() {
+function fecharModalPixQr(confirmed = false) {
   const modal = document.getElementById("pixQrModal");
   if(!modal) return;
 
   pararPollingSaldoPix();
   saldoPixAtual = null;
+  const orderId = modal.dataset.pixOrderId;
   delete modal.dataset.pixOrderId;
   modal.classList.remove("open");
+  if(confirmed !== true && orderId) window.OmascoteVideoPreview?.ask(orderId);
   modal.setAttribute("aria-hidden", "true");
 }
 

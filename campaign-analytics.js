@@ -44,7 +44,7 @@
     'versao', 'modelo', 'formulario', 'validacao', 'pedido_aceito', 'bonus_usado',
     'pix_aberto', 'pix_confirmado', 'download', 'saida_observada',
     'chat_pronto','chat_erro','pedido_erro','login_confirmado','login_erro','login_fechado',
-    'login_tentado','arte_exibida','pix_copiado', ...chatActions
+    'login_tentado','arte_exibida','pix_copiado','video_previa', ...chatActions
   ]);
   const products = new Set([
     'mascote_uniforme','escudo3d','proximo_jogo','resultado','jogador_escudo',
@@ -135,13 +135,15 @@
     const name = 'campanha_' + step;
     const google = {...dimensions, ...detail, etapa_campanha:step};
     // The correlation identifiers are for the site's collector only.
-    if (googleWindow.OmascoteAnalyticsReady) googleWindow.gtag?.('event',name,google);
-    else if (!test && googleQueue.length < 72) googleQueue.push([name,google]);
+    if (step !== 'video_previa') {
+      if (googleWindow.OmascoteAnalyticsReady) googleWindow.gtag?.('event',name,google);
+      else if (!test && googleQueue.length < 72) googleQueue.push([name,google]);
+    }
     if (stage) visit.stage = step;
     if (stage) visit.product = product;
     save();
     if (!endpoint || test) return;
-    const reference = step === 'pedido_aceito' && /^[a-zA-Z0-9_-]{1,120}$/.test(orderRef) ? orderRef : '';
+    const reference = ['pedido_aceito','video_previa','pix_aberto','pix_copiado'].includes(step) && /^[a-zA-Z0-9_-]{1,120}$/.test(orderRef) ? orderRef : '';
     if (batch.length < 72) batch.push({
       e:name, p:{...google, evento_id:randomId(), ocorrido_em_ms:Date.now(), marca_etapa:stage ? 1 : 0,
         ...(reference ? {pedido_ref:reference} : {})},

@@ -1,0 +1,29 @@
+dialog.clipPlayer {
+  box-sizing:border-box; overflow:auto; box-shadow:0 20px 60px #0006;
+  width:min(96vw, 510px, max(310px, calc((100dvh - 155px)*.5625 + 20px)));
+}
+dialog.clipPlayer::backdrop { background:rgba(2,12,9,.82); }
+dialog.clipPlayer video {
+  width:100% !important; max-height:max(92px,calc(96dvh - 145px)) !important;
+  border-radius:10px; aspect-ratio:9/16; object-fit:contain; background:#030906;
+}
+dialog.clipPlayer .clipUnlock {
+  display:block; width:100%; margin:10px 0 0; padding:12px 6px; min-height:50px;
+  color:#042819; background:#5af0a3; border:0; border-radius:12px;
+  font:750 clamp(14px,4.4vw,17px)/1.25 system-ui,sans-serif; cursor:pointer;
+}
+dialog.clipPlayer .clipUnlock:hover { background:#89ffc4; }
+dialog.clipPlayer .clipUnlock:disabled { opacity:.72; cursor:wait; }
+dialog.clipPlayer [role=status]:not(:empty) { padding:7px 4px; font:14px/1.4 system-ui,sans-serif; color:#ffe7b8; }
+.clipSurvey {
+  display:flex; flex-flow:row wrap; gap:6px; padding:12px 0 0; margin-top:4px;
+  border-top:1px solid #859f943b; font:14px/1.4 system-ui,sans-serif; text-align:left;
+}
+.clipSurvey span { display:block; width:100%; font-weight:650; margin-bottom:3px; }
+body .clipSurvey button {
+  display:inline-flex; align-items:center; width:auto; min-height:38px; padding:8px 10px;
+  border:1px solid #c0dace; border-radius:12px; background:#f1f8f5; color:#184631;
+  box-shadow:none; margin:0; font:550 13px/1.35 system-ui,sans-serif; white-space:normal; cursor:pointer;
+}
+body .clipSurvey button:last-child { background:transparent; border-color:transparent; color:inherit; text-decoration:underline; }
+body .clipSurvey button:hover { border-color:#179562; }

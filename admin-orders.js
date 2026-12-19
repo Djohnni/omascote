@@ -13,6 +13,10 @@
   dialog.id = 'adminOrdersDialog'; dialog.className = 'adminOrdersDialog'; dialog.setAttribute('aria-labelledby', 'adminOrdersTitle');
   dialog.innerHTML = `
     <header class="adminOrdersHeader"><div><span>ACESSO DO ADMINISTRADOR</span><h2 id="adminOrdersTitle">Pedidos dos clientes</h2><p>Veja imagens e vídeos mesmo antes do pagamento.</p><a href="/campaign-dashboard.html">Análise de campanhas</a> · <a href="/time/admin/" target="_top">Homenagens</a></div><button type="button" data-admin-close>Fechar</button></header>
+    <nav class="adminViews" aria-label="Seções do painel">
+      <button type="button" data-orders-view aria-pressed="true">Pedidos</button>
+      <button type="button" data-conversion-view aria-pressed="false">Conversão dos vídeos</button>
+    </nav>
     <div class="adminOrdersBody">
       <form class="adminOrdersFilters">
         <label>De<input type="date" name="desde" required></label><label>Até<input type="date" name="ate" required></label>
@@ -27,7 +31,8 @@
       <div class="adminOrdersSummary" aria-label="Resumo dos pedidos encontrados"></div>
       <div class="adminOrdersList" aria-label="Pedidos encontrados"></div>
       <footer class="adminOrdersFooter"><div><p data-admin-page></p><small data-admin-updated>Atualização automática a cada 30 segundos enquanto o painel estiver aberto.</small></div><div><button type="button" data-admin-previous>Anterior</button><button type="button" data-admin-next>Próxima</button></div></footer>
-    </div>`;
+    </div>
+    <div class="adminOrdersBody adminConversion" hidden></div>`;
   document.body.append(dialog);
   const viewer = document.createElement('dialog'); viewer.className = 'adminOrdersPhoto'; viewer.setAttribute('aria-labelledby', 'adminMediaTitle');
   viewer.innerHTML = '<header><strong id="adminMediaTitle"></strong><button type="button">Fechar</button></header><p role="status"></p><img alt="Imagem gerada para o cliente"><video controls playsinline controlslist="nodownload" preload="none" aria-label="Vídeo do pedido"></video>';
@@ -43,13 +48,30 @@
   let allowed = false, page = 1, pages = 1, revision = 0, controller, observer, session = '', loading = false, openedFromLink = false;
   const urls = new Set(), imageQueue = []; let imageRequests = 0;
   const element = (tag, text, className) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (className) node.className = className; return node; };
+  const conversionHost = dialog.querySelector('.adminConversion');
+  const ordersHost = dialog.querySelector('.adminOrdersBody');
+  const ordersTab = dialog.querySelector('[data-orders-view]'), conversionTab = dialog.querySelector('[data-conversion-view]');
+  const conversion = window.createAdminConversion?.(conversionHost, {element, day, date, money, refresh:load});
+  if (!conversion) conversionTab.hidden = true;
+  function showReport(show) {
+    conversionHost.hidden = !show;
+    ordersHost.hidden = show;
+    ordersTab.setAttribute('aria-pressed',String(!show));
+    conversionTab.setAttribute('aria-pressed',String(show));
+    dialog.querySelector('h2').textContent = show ? 'Conversão dos vídeos' : 'Pedidos dos clientes';
+    dialog.querySelector('.adminOrdersHeader p').textContent = show ? 'Acompanhe as prévias, o Pix e as respostas dos clientes.' : 'Veja imagens e vídeos mesmo antes do pagamento.';
+    dialog.scrollTop = 0;
+    void load();
+  }
+  ordersTab.onclick = () => showReport(false);
+  conversionTab.onclick = () => showReport(true);
   function clearImages() { observer?.disconnect(); imageQueue.length = 0; urls.forEach(url => URL.revokeObjectURL(url)); urls.clear(); }
-  function cleanup() { revision++; controller?.abort(); clearImages(); list.replaceChildren(); dialog.querySelector('.adminOrdersSummary').replaceChildren(); notice.textContent = ''; viewer.close(); clearMedia(); session = ''; }
+  function cleanup() { conversion?.clear(); loading = false; revision++; controller?.abort(); clearImages(); list.replaceChildren(); dialog.querySelector('.adminOrdersSummary').replaceChildren(); notice.textContent = ''; viewer.close(); clearMedia(); session = ''; }
   function setAccount(account) {
     allowed = account?.tester_bonus_admin === true;
     entry.hidden = !allowed;
     if (!allowed) { cleanup(); if (dialog.open) dialog.close(); }
-    if (allowed && !openedFromLink && new URLSearchParams(location.search).get('painel') === 'pedidos') { openedFromLink = true; open(); }
+    if (allowed && !openedFromLink && new URLSearchParams(location.search).get('painel') === 'pedidos') { openedFromLink = true; open(new URLSearchParams(location.search).get('aba') === 'conversao'); }
   }
   async function request(path, signal) {
     const auth = session;
@@ -154,7 +176,13 @@
   async function load() {
     if (!allowed || !dialog.open) return;
     const stamp = ++revision; controller?.abort(); controller = new AbortController(); imageQueue.length = 0; observer?.disconnect();
-    loading = true; notice.textContent = 'Consultando pedidos…'; list.setAttribute('aria-busy', 'true');
+    loading = true;
+    if (!conversionHost.hidden) {
+      try { await conversion.load(request,controller.signal); }
+      finally { if (stamp === revision) loading = false; }
+      return;
+    }
+    notice.textContent = 'Consultando pedidos…'; list.setAttribute('aria-busy', 'true');
     const params = new URLSearchParams(new FormData(form)); params.set('pagina', String(page)); params.set('limite', '25');
     try {
       const response = await request('/admin/pedidos?' + params, controller.signal), data = await response.json();
@@ -164,8 +192,8 @@
     } catch (error) { if (stamp === revision && error.name !== 'AbortError') notice.textContent = error.message; }
     finally { if (stamp === revision) { loading = false; list.setAttribute('aria-busy', 'false'); } }
   }
-  function open() { if (!allowed || !token()) return; session = token(); if (!dialog.open) dialog.showModal(); page = 1; void load(); }
-  entry.addEventListener('click', open);
+  function open(report = false) { if (!allowed || !token()) return; session = token(); if (!dialog.open) dialog.showModal(); page = 1; showReport(Boolean(report && conversion)); }
+  entry.addEventListener('click', () => open());
   form.addEventListener('submit', event => { event.preventDefault(); page = 1; void load(); });
   dialog.querySelector('[data-admin-refresh]').addEventListener('click', () => void load());
   dialog.querySelector('[data-admin-close]').addEventListener('click', () => dialog.close());

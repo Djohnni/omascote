@@ -67,3 +67,53 @@
   .adminOrderState { grid-column:1/-1; flex-direction:row; flex-wrap:wrap; align-items:center; }
   .adminOrdersFooter { align-items:flex-start; flex-direction:column; }
 }
+
+#adminOrdersDialog [hidden] { display:none !important; }
+#adminOrdersDialog .adminViews {
+  display:flex; position:static; width:100%; height:auto; align-items:center; justify-content:flex-start;
+  gap:6px; padding:12px 24px 0; background:#fff; border:0; box-shadow:none;
+}
+#adminOrdersDialog .adminViews button { width:auto; margin:0; color:#315747; border-color:transparent; }
+#adminOrdersDialog .adminViews button[aria-pressed=true] { color:#075531; background:#def5e8; border-color:#a6d3ba; }
+#adminOrdersDialog .conversionFilters { grid-template-columns:1fr 1fr 2fr auto; }
+#adminOrdersDialog .conversionPresets { display:flex; gap:6px; margin:10px 0; flex-wrap:wrap; }
+#adminOrdersDialog .conversionPresets button { min-height:36px; font-size:13px; padding:5px 10px; width:auto; }
+#adminOrdersDialog .conversionStatus,#adminOrdersDialog .conversionMeta,#adminOrdersDialog .conversionPanel p {
+  color:#486655; font:14px/1.45 Arial,sans-serif; text-align:left; margin:10px 0 14px;
+}
+#adminOrdersDialog .conversionSummary {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; color:#edfff6; border-radius:14px;
+  background:#10382c; padding:20px;
+}
+.conversionSummary > div { display:grid; gap:4px; align-content:start; }
+#adminOrdersDialog .conversionSummary strong { font-size:clamp(19px,3.8vw,30px); color:#8bf9bd; word-break:normal; }
+#adminOrdersDialog .conversionSummary small { font-size:13px; color:#d0e6dc; }
+#adminOrdersDialog .conversionSummary span { font-size:14px; font-weight:600; color:white; }
+.conversionGrid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+#adminOrdersDialog .conversionPanel {
+  display:block; background:white; color:#173c2e; border:1px solid #d7e4de; border-radius:14px; padding:20px;
+  margin:0 0 16px; text-align:left; min-width:0;
+}
+#adminOrdersDialog .conversionPanel h3 { color:#123c2c; text-align:left; font:700 19px/1.25 Arial,sans-serif; margin:0; }
+#adminOrdersDialog .conversionBar { display:grid; grid-template-columns:1fr auto 65px; align-items:center; gap:5px 8px; margin:16px 0; font-size:14px; }
+#adminOrdersDialog .conversionBar small { text-align:right; color:#456151; font-size:13px; }
+.conversionBar > span:last-child { grid-column:1/-1; background:#edf3ef; height:7px; border-radius:7px; overflow:hidden; }
+.conversionBar i { display:block; height:100%; background:#098955; border-radius:7px; }
+.conversionSide .conversionBar { margin:10px 0 !important; }
+.conversionSide .conversionBar i { background:#ad581c; }
+.conversionLine { display:flex; justify-content:space-between; gap:10px; padding:5px 0; font-size:14px; border-bottom:1px solid #eff5f1; }
+.conversionTable { overflow:auto; }
+#adminOrdersDialog .conversionTable table { border-collapse:collapse; width:100%; font-size:14px; color:#173c2e; }
+#adminOrdersDialog .conversionTable :is(th,td) { white-space:nowrap; padding:10px; text-align:right; border-bottom:1px solid #dbe6df; }
+#adminOrdersDialog .conversionTable th { background:#eff7f2; color:#1f4837; }
+#adminOrdersDialog .conversionTable :is(th,td):first-child { text-align:left; }
+@media(max-width:760px) {
+  #adminOrdersDialog .adminViews { padding:10px 12px 0; gap:2px; }
+  #adminOrdersDialog .adminViews button { padding:8px; font-size:13px; }
+  #adminOrdersDialog .conversionSummary,#adminOrdersDialog .conversionFilters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #adminOrdersDialog .conversionSummary { padding:14px; gap:16px 10px; }
+  #adminOrdersDialog .conversionSummary span,#adminOrdersDialog .conversionSummary small { font-size:12px; }
+  #adminOrdersDialog .conversionGrid { grid-template-columns:minmax(0,1fr); gap:0; }
+  #adminOrdersDialog .conversionPanel { padding:14px; }
+  #adminOrdersDialog .adminOrdersHeader { position:static; }
+}

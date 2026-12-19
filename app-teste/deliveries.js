@@ -273,9 +273,11 @@
           open.classList.add('teste-play-preview');
           open.setAttribute('aria-label', order.narrated ? 'Assistir à prévia com som' : 'Assistir à prévia');
           pay.classList.add('teste-unlock-clip');
+          card.offer = app.OmascoteVideoPreview?.register(order.id, order.paymentAmount, item,
+            () => order.paymentPending && auth() === order.paymentCredential);
         } else open.append(doc.createTextNode('Ampliar prévia'));
         open.addEventListener('click', () => {
-          if (auth() === order.paymentCredential && order.paymentPending) app.abrirPreviaProtegida(order.preview, order.clip);
+          if (auth() === order.paymentCredential && order.paymentPending) app.abrirPreviaProtegida(order.preview, order.clip, card.offer);
         });
         item.prepend(open);
         card.image = image;
@@ -309,6 +311,7 @@
         if (card.busy || !credential || order.paymentCredential !== credential || !order.paymentPending) return;
         card.busy = true;
         pay.disabled = true;
+        if (card.offer) app.OmascoteVideoPreview.record(order.id, 'pix_cartao');
         feedback.textContent = 'Abrindo Pix…';
         try {
           const pix = await app.gerarPixPedido(order.id);
@@ -317,6 +320,7 @@
           app.abrirModalPixQr(order.id, { ...pix, previa_imagem:protectedArt });
           feedback.textContent = '';
         } catch {
+          if (card.offer) app.OmascoteVideoPreview.record(order.id, 'pix_erro');
           feedback.textContent = 'Não foi possível abrir o Pix agora. Tente novamente.';
           void refresh();
         } finally {
@@ -417,6 +421,7 @@
         attach(card, anchor, order, showCompanion);
         if (showCompanion && !hasCompanion && !anchor.nextElementSibling) added = true;
         if ((kind === 'art' || kind === 'preview') && scroll?.contains(anchor)) {
+          if (kind === 'preview' && order.clip) app.OmascoteVideoPreview?.record(order.id, 'cartao');
           window.OmascoteCampaign?.track('arte_exibida', { formato:order.mode }, {once:'arte_exibida:' + order.id});
         }
         if (kind === 'pix' || kind === 'preview') {
@@ -491,7 +496,7 @@
       }
       if (wasPending && current.pagamento_pendente === false && !order.paymentPending && !order.failed) {
         const modal = app.document.getElementById('pixQrModal');
-        if (modal?.dataset.pixOrderId === order.id && modal.classList.contains('open')) app.fecharModalPixQr();
+        if (modal?.dataset.pixOrderId === order.id && modal.classList.contains('open')) app.fecharModalPixQr(true);
       }
     }
 

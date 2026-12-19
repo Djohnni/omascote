@@ -9,9 +9,9 @@ for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
 }
 
 const names = [
-  'ia4EstaEmModoApp', 'ia4AppModeHeaders', 'ia4Escudo3dBrindeGratisNoApp',
+  'ia4EstaEmModoApp', 'ia4AppModeHeaders', 'imagemCobertaPeloBonus', 'pedidoExigePixAntesCriacaoUI',
   'formatCleanProductPrice', 'cardPagamentoPendente', 'gerarPixPedido',
-  'copiarPixPedido', 'verQrCodePedido', 'usarSaldoPedido', 'abrirModalPixQr'
+  'copiarPixPedido', 'verQrCodePedido', 'liberarPreviaComSaldo', 'abrirModalPixQr'
 ];
 const source = names.map(name => {
   const match = html.match(new RegExp(`^(?:async )?function ${name}\\([^]*?^}`, 'm'));
@@ -23,14 +23,19 @@ function makeContext(search, referrer = '') {
   const calls = [];
   const alerts = [];
   const nodes = {
-    pixQrModal: { classList: { add() {} }, setAttribute() {} },
-    pixQrBody: { innerHTML: '' }
+    pixQrModal: { classList: { add() {} }, setAttribute() {}, dataset:{} },
+    copy: {},
+    pixQrBody: { innerHTML: '', querySelector: () => nodes.copy }
   };
   const context = vm.createContext({
     URLSearchParams, window: { location: { search } },
-    document: { referrer, getElementById: id => nodes[id] },
+    document: { body:{classList:{contains: () => false}}, referrer, getElementById: id => nodes[id] },
     token: 'local-test-only', API_BASE: 'https://example.test',
-    brindeEscudo3dAppDisponivel: true,
+    omascotePrepararAcessoApp: async () => {},
+    omascoteRequisicaoComAcessoApp: async makeRequest => {
+      const response = await makeRequest();
+      return {response,data:await response.json()};
+    },
     couponSummaryText: () => '', htmlEscape: text => text,
     pedidoEconomicoAntesPagamentoUI: p => p.modalidade_criacao === 'economica',
     ia4LerJsonSeguro: response => response.json(), ia4TratarAuthInvalida: () => '',
@@ -42,7 +47,7 @@ function makeContext(search, referrer = '') {
     fetch: async (url, options) => {
       calls.push({ url, options });
       return { ok: true, json: async () => ({
-        ok: true, pix_copia_cola: 'PIX-LOCAL-TEST',
+        ok: true, pagamento_pendente:false, pix_copia_cola: 'PIX-LOCAL-TEST',
         qr_code_base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z8HkAAAAASUVORK5CYII='
       }) };
     }
@@ -58,21 +63,25 @@ async function verify() {
   ]) {
     const { context: c, calls, alerts, nodes } = makeContext(search, referrer);
     assert.equal(c.ia4EstaEmModoApp(), app);
-    const card = c.cardPagamentoPendente({ id: 'teste', valor_pendente: 8 });
+    const card = c.cardPagamentoPendente({ id: 'teste', valor_pendente: 8, pagamento_pendente:true,
+      regra_pagamento_versao:'image_preview_v1', pode_usar_saldo:true });
     assert.match(card, /Copiar Pix R\$8/);
     assert.match(card, /Ver QR Code/);
-    assert.match(card, /Usar saldo Meu Clube FC/);
+    assert.match(card, /Usar saldo/);
     assert.doesNotMatch(card, /indisponível/);
     const economic = c.cardPagamentoPendente({ id: 'teste', valor_pendente: 4, modalidade_criacao: 'economica' });
     assert.match(economic, /Copiar Pix R\$4/);
     assert.doesNotMatch(economic, /Usar saldo/);
     assert.equal(c.formatCleanProductPrice({ id: 'contratacao', price: 8 }), 'R$8,00');
-    assert.equal(c.formatCleanProductPrice({ id: 'escudo3d', price: 8 }), app ? 'Grátis no app' : 'R$8,00');
+    assert.equal(c.formatCleanProductPrice({ id: 'escudo3d', price: 8 }), 'R$8,00');
     await c.copiarPixPedido('teste');
     assert.ok(calls.some(call => call.copied === 'PIX-LOCAL-TEST'));
     await c.verQrCodePedido('teste');
     assert.match(nodes.pixQrBody.innerHTML, /QR Code Pix/);
-    await c.usarSaldoPedido('teste');
+    await nodes.copy.onclick();
+    assert.equal(calls.filter(call => call.copied === 'PIX-LOCAL-TEST').length,2);
+    assert.equal(calls.filter(call => call.url).length,2, 'O Pix aberto deve ser reutilizado ao copiar');
+    await c.liberarPreviaComSaldo('teste','saldo');
     const requests = calls.filter(call => call.url);
     assert.equal(requests.length, 3);
     assert.ok(requests[2].url.endsWith('/pagar-com-saldo'));
@@ -82,11 +91,11 @@ async function verify() {
     }
     c.token = '';
     await c.gerarPixPedido('teste');
-    await c.usarSaldoPedido('teste');
+    await c.verQrCodePedido('teste');
     assert.equal(calls.filter(call => call.url).length, 3);
     assert.ok(alerts.some(text => text.includes('Faça login')));
   }
-  console.log('OK - scripts validos; Pix, QR e saldo em navegador, flag app, flag alternativa e TWA; login e brinde preservados');
+  console.log('OK - scripts validos; Pix, QR e saldo em navegador, flag app, flag alternativa e TWA; login e preços atuais preservados');
 }
 
 verify().then(() => {
@@ -102,6 +111,8 @@ verify().then(() => {
   function pedidoEconomicoAntesPagamentoUI(){ return false; }
   function ia4LerJsonSeguro(r){ return r.json(); }
   function ia4TratarAuthInvalida(){ return ''; }
+  async function omascotePrepararAcessoApp(){}
+  async function omascoteRequisicaoComAcessoApp(fn){ const response=await fn(); return {response,data:await response.json()}; }
   function pararPollingSaldoPix(){}
   function refreshMe(){}
   function carregarHistorico(){}
