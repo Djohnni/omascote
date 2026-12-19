@@ -15,6 +15,9 @@
 #adminOrdersDialog .adminOrdersFilters label { display:flex; flex-direction:column; gap:5px; margin:0; padding:0; color:#173c2e; font-size:13px; font-weight:700; min-width:0; }
 #adminOrdersDialog input,#adminOrdersDialog select { width:100%; min-width:0; min-height:44px; margin:0; border:1px solid #abc2b4; border-radius:8px; background:#fff !important; color:#173c2e !important; box-shadow:none !important; padding:10px; font:14px Arial,sans-serif; }
 #adminOrdersDialog .adminOrdersPrimary { background:#087d43; color:#fff; border-color:#087d43; }
+#adminOrdersDialog .adminOrderPlay { display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-top:4px; width:auto; max-width:100%; }
+#adminOrdersDialog .adminOrderPlay::before { content:""; border-top:6px solid transparent; border-bottom:6px solid transparent; border-left:9px solid currentColor; }
+#adminOrdersDialog .adminOrderPlay:hover { background:#075e34; }
 .adminOrdersNotice { min-height:22px; margin:14px 0; color:#805318; }
 .adminOrdersSummary { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin:12px 0 20px; }
 .adminOrdersSummary > div { display:flex; flex-direction:column; gap:3px; padding:12px; border:1px solid #dbe6df; border-radius:10px; background:#f8fbf9; }
@@ -44,15 +47,18 @@
 .adminOrdersFooter small { color:#587365; font-size:11px; }
 .adminOrdersFooter > div:last-child { display:flex; gap:8px; }
 .adminOrdersPhoto { width:min(850px,calc(100% - 24px)); padding:16px; text-align:center; }
-.adminOrdersPhoto button { display:block; margin:0 0 10px auto; }
-.adminOrdersPhoto img { display:block; max-width:100%; max-height:calc(100dvh - 130px); height:auto; margin:auto; object-fit:contain; }
-.adminOrdersPhoto img:not([src]) { display:none; }
+.adminOrdersPhoto > header { display:flex; position:static; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; text-align:left; }
+.adminOrdersPhoto > header strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.adminOrdersPhoto > header button { width:auto; flex:none; margin:0; }
+.adminOrdersPhoto img,.adminOrdersPhoto video { display:block; max-width:100%; max-height:calc(100dvh - 130px); height:auto; margin:auto; object-fit:contain; }
+.adminOrdersPhoto video { width:100%; background:#071c14; border-radius:8px; }
+.adminOrdersPhoto img:not([src]),.adminOrdersPhoto video:not([src]),.adminOrdersPhoto p:empty { display:none; }
 @media(max-width:760px) {
   .adminOrdersHeader { padding:16px; }
   #adminOrdersDialog h2 { font-size:22px; }
   .adminOrdersBody { padding:14px; }
   .adminOrdersFilters { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .adminOrdersSearch { grid-column:1/-1; }
+  .adminOrdersSearch,.adminOrdersMediaFilter { grid-column:1/-1; }
   .adminOrdersSummary { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
   .adminOrdersSummary > div { padding:9px; }
   .adminOrderCard { grid-template-columns:76px minmax(0,1fr); gap:10px; padding:10px; }

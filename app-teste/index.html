@@ -17,7 +17,7 @@
       const recursosAnteriores = ['time', 'dividir', 'avaliar', 'pedido', 'pedidos', 'copa_embed',
         'futebol_batch_bridge', 'chat_preview', 'payment_id',
         'collection_id', 'preference_id', 'time_a', 'time_b', 'data_hora'];
-      if (params.get('ranking') === 'times' || ['copacolombia', 'copa-colombia'].includes(params.get('origem')) ||
+      if (params.get('painel') === 'pedidos' || params.get('ranking') === 'times' || ['copacolombia', 'copa-colombia'].includes(params.get('origem')) ||
           recursosAnteriores.some(key => params.has(key))) {
         entrada.pathname = '/app2';
         location.replace(entrada.href);
@@ -54,7 +54,7 @@
       </nav>
     </header>
     <section class="content" aria-label="Conversa">
-      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="autoplay; identity-credentials-get; clipboard-write" data-src="/app2.html?chat_preview=1&amp;chat_assets=quatro10-1812"></iframe>
+      <iframe id="engine" title="Conversa e pedidos do O Mascote" aria-busy="true" allow="autoplay; identity-credentials-get; clipboard-write" data-src="/app2.html?chat_preview=1&amp;chat_assets=admin-video-1812"></iframe>
       <div id="startup">
         <p id="startup-status" role="status">Preparando o chat…</p>
         <button id="startup-retry" type="button" hidden>Tentar de novo</button>
