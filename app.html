@@ -34836,7 +34836,8 @@ function abrirPreviaProtegida(src, video = false){
     const link = new URL(src, location.href);
     link.searchParams.set("clipe","1");
     img.playsInline = true;
-    img.muted = img.loop = img.autoplay = img.controls = true;
+    img.muted = false;
+    img.loop = img.controls = true;
     img.setAttribute("controlsList","nodownload noremoteplayback");
     img.disablePictureInPicture = true;
     img.style.pointerEvents = "auto";
@@ -34875,7 +34876,7 @@ function miniaturaPedido(p, css){
   const img = '<img src="' + htmlEscape(p.imagem_url) + '" class="' + css +
     '" alt="Prévia da arte" oncontextmenu="return false" draggable="false" referrerpolicy="no-referrer" style="-webkit-touch-callout:none;user-select:none">';
   if(p.somente_video) return '<button type="button" style="background:none;border:none;color:inherit;cursor:pointer;width:100%;padding:0" oncontextmenu="return false" onclick="abrirPreviaProtegida(this.firstElementChild.src,true)">' +
-    img + '<span style="display:block;padding:8px">▶ Assistir à prévia sem som</span></button>';
+    img + '<span style="display:block;padding:8px">▶ Assistir à prévia' + (p.narracao_ia ? ' com som' : '') + '</span></button>';
   if(p.regra_pagamento_versao !== "image_preview_v1" || !p.pagamento_pendente) return img;
   return '<button type="button" style="background:none;border:none;color:inherit;cursor:zoom-in;width:100%;padding:0" oncontextmenu="return false" onclick="abrirPreviaProtegida(this.firstElementChild.src)">' +
     img + '<span style="display:block;padding:8px">Ampliar prévia</span></button>';
@@ -34889,7 +34890,7 @@ function cardPagamentoPendente(p) {
   const resumoCupom = couponSummaryText(p);
   const exigePixAntesCriacao = pedidoExigePixAntesCriacaoUI(p);
   const previa = p.regra_pagamento_versao === "image_preview_v1";
-  const titulo = p.somente_video ? "Libere o vídeo com música e sem marca d’água" : previa ? "Libere a imagem sem marca d’água" : "Pague para iniciar a criação";
+  const titulo = p.somente_video ? "Libere o vídeo com música" + (p.narracao_ia ? " e narração por IA" : "") + " e sem marca d’água" : previa ? "Libere a imagem sem marca d’água" : "Pague para iniciar a criação";
   const texto = exigePixAntesCriacao
     ? `Esta arte de R$${valor} só será enviada para produção depois da aprovação do PIX.`
     : `Pague R$${valor} por PIX para liberar esta arte.`;
@@ -35383,7 +35384,7 @@ function atualizarMenuPedidosTopo(pedidos){
   <button class="btnCopiar" onclick="copiarDescricaoTopo('${p.id}')">📋</button>
 </div>
 
-${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">${p.somente_video ? "Vídeo de " + (p.video_duration_seconds === 10 ? 10 : 8) + " segundos com música · MP4" : "Sua entrega inclui imagem + vídeo."}</div>` : ``}
+${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">${p.somente_video ? "Vídeo de " + (p.video_duration_seconds === 10 ? 10 : 8) + " segundos com música" + (p.narracao_ia ? " e narração por IA" : "") + " · MP4" : "Sua entrega inclui imagem + vídeo."}</div>` : ``}
 ${pagamentoPendente ? `
 ` : aprovado ? `
 ${p.somente_video ? "" : `<button type="button" class="menuPedidoBtn" data-pedido-download data-pedido-id="${p.id}" onclick="baixarPedido('${p.id}')">🖼️ Baixar imagem</button>`}
@@ -35518,6 +35519,7 @@ async function carregarHistorico(){
       ajuste_automatico_usado: p.ajuste_automatico_usado,
       motivo_ajuste: p.motivo_ajuste,
       somente_video: p.somente_video,
+      narracao_ia: p.narracao_ia,
       video_duration_seconds: p.video_duration_seconds,
       video_pronto: p.video_pronto,
       video_status: p.video_generation?.status || ""
@@ -35611,7 +35613,7 @@ ${p.status === "pronto" ? `
   <button class="btnCopiar" onclick="copiarDescricao('${p.id}')">📋</button>
 </div>
 
-${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">${p.somente_video ? "Vídeo de " + (p.video_duration_seconds === 10 ? 10 : 8) + " segundos com música · MP4" : "Sua entrega inclui imagem + vídeo."}</div>` : ``}
+${videoPago && !pagamentoPendente ? `<div class="pedidoEntregaVideoInfo">${p.somente_video ? "Vídeo de " + (p.video_duration_seconds === 10 ? 10 : 8) + " segundos com música" + (p.narracao_ia ? " e narração por IA" : "") + " · MP4" : "Sua entrega inclui imagem + vídeo."}</div>` : ``}
 ${pagamentoPendente ? `
 ` : aprovado ? `
         ${p.somente_video ? "" : `<button data-pedido-download data-pedido-id="${p.id}" onclick="baixarPedido('${p.id}')" style="margin-top:8px;padding:8px 12px;border-radius:10px;border:none;background:#2ecc71;color:#fff;font-weight:900;cursor:pointer;width:100%;">

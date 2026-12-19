@@ -246,7 +246,7 @@
       const item = doc.createElement('article');
       item.className = 'teste-delivery teste-payment';
       const text = doc.createElement('p');
-      text.textContent = order.clip ? `Prévia sem som. Libere o vídeo de ${order.seconds === 10 ? 10 : 8} segundos com música e sem marca d’água.` : protectedArt ? 'Sua prévia está pronta. Libere a imagem sem marca.' : 'Pague com Pix para iniciar a criação.';
+      text.textContent = order.clip ? `${order.narrated ? 'Prévia com música e narração por IA.' : 'Sua prévia está pronta.'} Libere o vídeo de ${order.seconds === 10 ? 10 : 8} segundos sem marca d’água.` : protectedArt ? 'Sua prévia está pronta. Libere a imagem sem marca.' : 'Pague com Pix para iniciar a criação.';
       const pay = doc.createElement('button');
       pay.type = 'button';
       pay.className = 'teste-pay';
@@ -265,7 +265,7 @@
         image.referrerPolicy = 'no-referrer';
         image.alt = 'Prévia com marca d’água';
         open.addEventListener('contextmenu', event => event.preventDefault());
-        open.append(image, doc.createTextNode(order.clip ? '▶ Assistir à prévia' : 'Ampliar prévia'));
+        open.append(image, doc.createTextNode(order.clip ? (order.narrated ? '▶ Assistir à prévia com som' : '▶ Assistir à prévia') : 'Ampliar prévia'));
         open.addEventListener('click', () => {
           if (auth() === order.paymentCredential && order.paymentPending) app.abrirPreviaProtegida(order.preview, order.clip);
         });
@@ -463,6 +463,7 @@
       order.paymentCredential = token;
       order.paymentAmount = Number(current.valor_pendente) || 0;
       order.clip = current.somente_video === true;
+      order.narrated = current.narracao_ia === true;
       order.seconds = Number(current.video_duration_seconds);
       order.previewFirst = current.regra_pagamento_versao === 'image_preview_v1';
       order.methods = {credito:current.pode_usar_credito, plano:current.pode_usar_plano, saldo:current.pode_usar_saldo};

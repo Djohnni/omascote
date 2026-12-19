@@ -46,7 +46,7 @@
       product === 'proximo_jogo' ? (arenaModes[matchPhotoAliases[mode] || mode] || 'P4') : '';
     if (!code) return null;
     const path = '/media/arena-10s/' + code;
-    return {video:path + '.mp4', poster:path + '.jpg', code};
+    return {video:path + '.mp4?v=voz-1912', poster:path + '.jpg', code, credits:'/creditos-videos.html#' + code[0]};
   }
   function videoExample(product) {
     if (product === 'mascote_uniforme') {
@@ -275,6 +275,15 @@
           }
           panel.replaceChildren(modes, media);
         } else panel.replaceChildren(media);
+        if (clip) {
+          const credits = document.createElement('a');
+          credits.className = 'arena-credits';
+          credits.href = clip.credits;
+          credits.target = '_blank';
+          credits.rel = 'noopener';
+          credits.textContent = 'Narração por IA · Créditos da música';
+          panel.append(credits);
+        }
         revealInConversation(panel);
       });
       row.append(select, toggle);
@@ -951,7 +960,8 @@
           } },
             h('summary',null,'Assistir à amostra · 10 s' + (isMatch ? ' · ' + selectedMatch.name : '')),
             h('video',{ controls:true,playsInline:true,preload:'none',src:clip.video,poster:clip.poster,
-              'aria-label':'Amostra de ' + products.get(flow).name + ' com música' })) : null,
+              'aria-label':'Amostra de ' + products.get(flow).name + ' com música e narração por IA' }),
+            h('a',{ className:'arena-credits',href:clip.credits,target:'_blank',rel:'noopener' },'Créditos da música')) : null,
           uploadItems.length ? h('div', { className: 'teste-attachments' },
             error?.attachment ? validationNotice() : null, uploadItems.map(field => attachment(field))) : null,
           offersMascotInput ? h('div', null,
@@ -975,7 +985,7 @@
           isDuelo ? h('p', { className: 'teste-heading' },
             'Imagem e vídeo vertical com trilha e narração. Compra avulsa, sem usar créditos de vídeo.') : null,
           delivery === 'image' && !isDuelo ? h('p', { className: 'teste-heading' },
-            (clip && playerClip ? 'Vídeo de 10 s com música e o escudo girando atrás do jogador. Veja a prévia sem som e com marca d’água antes de pagar. Entrega em MP4 · ' : clip ? 'Vídeo vertical de 10 s com música. Veja a prévia sem som e com marca d’água antes de pagar. Entrega em MP4 · ' : 'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ') + window.parent.omascotePrecoArteChat('image')) : null,
+            (clip ? 'Vídeo de 10 s com música e narração por IA. ' + (playerClip ? 'O escudo gira atrás do jogador. ' : '') + 'Assista à prévia com som e marca d’água antes de pagar. Entrega em MP4 · ' : 'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ') + window.parent.omascotePrecoArteChat('image')) : null,
           h('button', { className: 'teste-send', type: 'button', disabled: !!unavailableMessage || multiplePlayers || keepFirst, onClick: send },
             isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : clip ? 'Criar prévia do vídeo' : delivery === 'image' && !isDuelo ? 'Criar minha prévia' : 'Enviar pedido')));
   }

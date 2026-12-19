@@ -180,6 +180,7 @@ body.teste-chat .teste-welcome .teste-welcome-toggle {
 }
 body.teste-chat .arena-sample { margin:6px 0 12px; border:1px solid #385548; border-radius:12px; overflow:hidden; background:#12241c; }
 body.teste-chat .arena-sample summary { cursor:pointer; padding:11px 12px; color:var(--teste-green); font-weight:600; font-size:13px; }
+body.teste-chat a.arena-credits { display:block; color:var(--teste-green); font-size:12px; text-align:center; padding:5px 4px 10px; text-underline-offset:3px; }
 body.teste-chat .arena-sample video { display:block; margin:0 auto 10px; background:#050908; width:min(100%,235px,30vh); aspect-ratio:9/16; border-radius:9px; }
 body.teste-chat .teste-welcome-example video { margin:8px auto; aspect-ratio:9/16; width:135px; background:#090f0c; }
 body.teste-chat .teste-welcome-example { margin: 4px 0 8px; font-size: 13px; }
