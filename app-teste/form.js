@@ -46,7 +46,7 @@
       product === 'proximo_jogo' ? (arenaModes[matchPhotoAliases[mode] || mode] || 'P4') : '';
     if (!code) return null;
     const path = '/media/arena-10s/' + code;
-    return {video:path + '.mp4?v=voz-1912', poster:path + '.jpg', code, credits:'/creditos-videos.html#' + code[0]};
+    return {video:path + '.mp4?v=voz-1912', poster:path + '.jpg', code};
   }
   function videoExample(product) {
     if (product === 'mascote_uniforme') {
@@ -215,7 +215,8 @@
           expand(false);
         };
         let media;
-        const clip = imageMode() && arenaSample(product);
+        let exampleMode = 'Mascote';
+        const clip = imageMode() && arenaSample(product, exampleMode);
         if (!imageMode() || clip) {
           const { video:source, poster } = clip || videoExample(product) || {};
           if (!source) {
@@ -264,6 +265,7 @@
             button.setAttribute('aria-pressed',String(mode === 'Mascote'));
             button.addEventListener('click', () => {
               const next = arenaSample(product,mode);
+              exampleMode = mode;
               for (const option of modes.children) option.setAttribute('aria-pressed',String(option === button));
               media.pause();
               media.poster = next.poster;
@@ -276,13 +278,16 @@
           panel.replaceChildren(modes, media);
         } else panel.replaceChildren(media);
         if (clip) {
-          const credits = document.createElement('a');
-          credits.className = 'arena-credits';
-          credits.href = clip.credits;
-          credits.target = '_blank';
-          credits.rel = 'noopener';
-          credits.textContent = 'Narração por IA · Créditos da música';
-          panel.append(credits);
+          const choose = document.createElement('button');
+          choose.type = 'button';
+          choose.className = 'teste-choose-example';
+          choose.textContent = 'Escolher esse';
+          choose.addEventListener('click', () => {
+            closeExample?.();
+            closeExample = undefined;
+            openListProduct(product, product === 'proximo_jogo' ? { photo_mode: exampleMode } : undefined);
+          });
+          panel.append(choose);
         }
         revealInConversation(panel);
       });
@@ -960,8 +965,7 @@
           } },
             h('summary',null,'Assistir à amostra · 10 s' + (isMatch ? ' · ' + selectedMatch.name : '')),
             h('video',{ controls:true,playsInline:true,preload:'none',src:clip.video,poster:clip.poster,
-              'aria-label':'Amostra de ' + products.get(flow).name + ' com música e narração por IA' }),
-            h('a',{ className:'arena-credits',href:clip.credits,target:'_blank',rel:'noopener' },'Créditos da música')) : null,
+              'aria-label':'Amostra de ' + products.get(flow).name + ' com música e narração por IA' })) : null,
           uploadItems.length ? h('div', { className: 'teste-attachments' },
             error?.attachment ? validationNotice() : null, uploadItems.map(field => attachment(field))) : null,
           offersMascotInput ? h('div', null,
@@ -985,7 +989,7 @@
           isDuelo ? h('p', { className: 'teste-heading' },
             'Imagem e vídeo vertical com trilha e narração. Compra avulsa, sem usar créditos de vídeo.') : null,
           delivery === 'image' && !isDuelo ? h('p', { className: 'teste-heading' },
-            (clip ? 'Vídeo de 10 s com música e narração por IA. ' + (playerClip ? 'O escudo gira atrás do jogador. ' : '') + 'Assista à prévia com som e marca d’água antes de pagar. Entrega em MP4 · ' : 'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ') + window.parent.omascotePrecoArteChat('image')) : null,
+            (clip ? 'Veja a prévia antes de pagar - ' : 'Veja a prévia com marca d’água antes de pagar. Imagem sem marca · ') + window.parent.omascotePrecoArteChat('image')) : null,
           h('button', { className: 'teste-send', type: 'button', disabled: !!unavailableMessage || multiplePlayers || keepFirst, onClick: send },
             isDuelo && dueloPrice ? 'Enviar pedido · ' + dueloPrice : clip ? 'Criar prévia do vídeo' : delivery === 'image' && !isDuelo ? 'Criar minha prévia' : 'Enviar pedido')));
   }

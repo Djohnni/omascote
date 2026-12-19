@@ -180,7 +180,14 @@ body.teste-chat .teste-welcome .teste-welcome-toggle {
 }
 body.teste-chat .arena-sample { margin:6px 0 12px; border:1px solid #385548; border-radius:12px; overflow:hidden; background:#12241c; }
 body.teste-chat .arena-sample summary { cursor:pointer; padding:11px 12px; color:var(--teste-green); font-weight:600; font-size:13px; }
-body.teste-chat a.arena-credits { display:block; color:var(--teste-green); font-size:12px; text-align:center; padding:5px 4px 10px; text-underline-offset:3px; }
+body.teste-chat .teste-welcome .teste-choose-example {
+  display: block; width: min(100%, 210px); min-height: 44px; margin: 8px auto;
+  border-radius: 9px; background: var(--teste-green); color: #103322;
+  font-size: 14px; font-weight: 700; text-align: center;
+}
+body.teste-chat .teste-welcome .teste-choose-example:is(:hover, :focus-visible) {
+  background: #c4fad6; outline: 2px solid var(--teste-green); outline-offset: 2px;
+}
 body.teste-chat .arena-sample video { display:block; margin:0 auto 10px; background:#050908; width:min(100%,235px,30vh); aspect-ratio:9/16; border-radius:9px; }
 body.teste-chat .teste-welcome-example video { margin:8px auto; aspect-ratio:9/16; width:135px; background:#090f0c; }
 body.teste-chat .teste-welcome-example { margin: 4px 0 8px; font-size: 13px; }
@@ -634,6 +641,24 @@ body.teste-chat .teste-open-preview img {
 }
 body.teste-chat .teste-protected-art .teste-pay {
   min-height: 44px; white-space: normal; height: auto; line-height: 1.32;
+}
+body.teste-chat .teste-play-preview { position: relative; padding: 0; cursor: pointer; }
+body.teste-chat .teste-play-preview::before,
+body.teste-chat .teste-play-preview::after {
+  content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+body.teste-chat .teste-play-preview::before {
+  width: 54px; height: 54px; border-radius: 50%; background: #09140fcc;
+  border: 2px solid white; box-shadow: 0 2px 12px #0006;
+}
+body.teste-chat .teste-play-preview::after {
+  border-block: 11px solid transparent; border-left: 17px solid white; margin-left: 2px;
+}
+body.teste-chat .teste-unlock-clip::before {
+  content: ''; display: inline-block; width: 17px; height: 17px; margin-right: 6px;
+  vertical-align: -4px; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Crect x='4' y='10' width='16' height='11' rx='2'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0M12 15v2'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 body.teste-chat .teste-video-only .teste-delivery-video {
