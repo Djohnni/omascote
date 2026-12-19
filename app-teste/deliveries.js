@@ -98,8 +98,8 @@
       const panel = doc.createElement('div');
       panel.className = 'teste-first-image-video';
       const presentation = doc.createElement('video');
-      presentation.src = firstImageMedia + '.mp4';
-      presentation.poster = firstImageMedia + '.jpg';
+      presentation.src = firstImageMedia + '.mp4?v=mc-1912';
+      presentation.poster = firstImageMedia + '.jpg?v=mc-1912';
       presentation.preload = 'none';
       presentation.playsInline = true;
       presentation.controls = true;
